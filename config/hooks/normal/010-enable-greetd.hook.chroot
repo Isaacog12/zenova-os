@@ -1,8 +1,12 @@
 #!/bin/sh
 # Enable the graphical login manager and default-deny inbound firewall.
 # Apply and validate the password-authenticated sudo policy.
+# Enable security auditing. Keep USBGuard disabled until per-device allow-lists
+# and a tested recovery path are supplied.
 set -eu
 chmod 0440 /etc/sudoers.d/zenova-admin
 visudo -cf /etc/sudoers
 systemctl enable greetd.service
 systemctl enable firewalld.service
+systemctl enable auditd.service
+systemctl disable usbguard.service || true
