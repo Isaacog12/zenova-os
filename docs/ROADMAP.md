@@ -8,7 +8,7 @@ Status labels: **[MISSING]** means the feature, implementation, configuration or
 - [x] Initial architecture, security, hardware and installer specifications
 - [x] Debian 13 live-build configuration and package profiles
 - [x] Development ISO built and booted by the project owner in USB Live Mode
-- [ ] Repeatable CI build and checksum verification for the current feature branch
+- [ ] Repeatable CI build and checksum verification for the current main branch
 - [ ] Boot test in QEMU documented
 
 ## M1 — Existing lightweight desktop baseline
@@ -33,7 +33,7 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [x] Override labwc's default desktop left-click menu binding; keep the desktop context menu on right-click
 - [x] Add a searchable GTK4 application-grid launcher prototype and connect it to the menu bar, dock and keyboard shortcut
 - [x] Add automated static checks for desktop dependencies, configuration syntax and pointer bindings
-- [ ] Run the desktop validation script successfully in CI (GitHub Actions workflow added; latest run has not produced jobs or a successful result)
+- [ ] Run desktop validation successfully in GitLab CI for the current main commit
 - [ ] [AWAITING RESULT — manual Live USB/laptop test] Boot and interactively test the dock, launcher, taskbar, workspace switcher, notification history and top panel in Live Mode
 - [ ] [AWAITING RESULT — manual screen-size test] Test Control Center at compact, standard and high-DPI screen sizes
 
