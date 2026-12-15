@@ -27,19 +27,41 @@ pkg="$stage/zenova-desktop"
 install -d "$pkg/DEBIAN" "$pkg/usr/lib/zenova" "$pkg/usr/bin" "$pkg/usr/share/applications" "$pkg/etc/zenova" "$pkg/usr/share/backgrounds/zenova" "$pkg/usr/share/icons/hicolor/scalable/apps" "$pkg/etc/apt/apt.conf.d" "$pkg/etc/apt/sources.list.d" "$pkg/usr/share/keyrings" "$pkg/etc/xdg/autostart"
 
 sed "s/@VERSION@/$version/g" "$template" > "$pkg/DEBIAN/control"
-install -m 0644 "$source_root/etc/zenova/defaults.json" "$pkg/etc/zenova/defaults.json"
+: > "$pkg/DEBIAN/conffiles"
 
-# Carry the verified Zenova repository trust anchor and source forward in
-# package upgrades when the release build has been provisioned with them.
+copy_conffile() {
+  local relative="$1" source="$source_root/$1" mode
+  [[ -s "$source" ]] || return 0
+  mode="$(stat -c '%a' "$source")"
+  install -D -m "$mode" "$source" "$pkg/$relative"
+  printf '/%s\\n' "$relative" >> "$pkg/DEBIAN/conffiles"
+}
+
+# System policy/configuration files are package-managed conffiles: dpkg
+# preserves local administrator edits and stages changed defaults as
+# .dpkg-dist instead of silently overwriting them.
 for relative in \
+  etc/zenova/defaults.json \
   etc/apt/sources.list.d/zenova.list \
-  usr/share/keyrings/zenova-archive-keyring.gpg \
+  etc/apt/apt.conf.d/20auto-upgrades \
   etc/apt/apt.conf.d/52zenova-security-upgrades \
-  etc/apt/apt.conf.d/99zenova-secure-defaults; do
-  if [[ -s "$source_root/$relative" ]]; then
-    install -D -m 0644 "$source_root/$relative" "$pkg/$relative"
-  fi
+  etc/apt/apt.conf.d/99zenova-secure-defaults \
+  etc/audit/auditd.conf \
+  etc/audit/rules.d/zenova.rules \
+  etc/default/zramswap \
+  etc/environment.d/90-zenova-rendering.conf \
+  etc/firewalld/firewalld.conf \
+  etc/firewalld/zones/public.xml \
+  etc/security/limits.d/90-zenova.conf \
+  etc/sudoers.d/zenova-admin \
+  etc/sysctl.d/90-zenova-hardening.conf \
+  etc/xdg/autostart/zenova-first-run.desktop; do
+  copy_conffile "$relative"
 done
+
+# The archive key is managed as a conffile as well, so key rotation can be
+# delivered by a signed package while preserving local trust customizations.
+copy_conffile usr/share/keyrings/zenova-archive-keyring.gpg
 
 # Ship the complete Zenova-owned user-space application set. New desktop
 # utilities, helpers, launchers and artwork become updateable Debian files.
