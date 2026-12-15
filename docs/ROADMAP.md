@@ -61,6 +61,7 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [ ] Keep the existing session selectable until the custom shell is validated
 
 ## M2 — Safe installer
+Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-ARCHITECTURE.md](INSTALLER-ARCHITECTURE.md).
 - [x] Read-only hardware and whole-disk inventory implementation
 - [x] Non-destructive storage-plan preview implementation (kept as a separate utility)
 - [x] Unit tests written for mounted/read-only/small-disk refusal and erase acknowledgement
