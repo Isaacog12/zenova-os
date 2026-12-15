@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import shutil
 import subprocess
-import sys
 
 import gi
 
@@ -43,7 +42,7 @@ window { background: transparent; }
 
 
 APPS = [
-    ("Launcher", "view-app-grid-symbolic", ["wofi", "--show", "drun"]),
+    ("Launcher", "view-app-grid-symbolic", ["python3", "/usr/lib/zenova/launcher.py"]),
     ("Files", "system-file-manager", ["thunar"]),
     ("Browser", "web-browser", ["firefox-esr"]),
     ("Software", "system-software-install", ["gnome-software"]),
