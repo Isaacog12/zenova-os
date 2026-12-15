@@ -100,9 +100,10 @@ class SecurityCenter(Gtk.Application):
             self.add_card(outer, name, status)
         self.add_card(outer, "Application permissions",
                       "Flatpak applications use sandbox permissions. The entries below show each installed app's declared permissions. Review broad filesystem, device and session-bus access before trusting an app.")
-        for app_name, permissions in flatpak_permissions():
+        apps = flatpak_permissions()
+        for app_name, permissions in apps:
             self.add_card(outer, app_name, permissions)
-        if not flatpak_permissions():
+        if not apps:
             self.add_card(outer, "Flatpak applications", "No installed Flatpak applications were found, or Flatpak is unavailable.")
         scroll = Gtk.ScrolledWindow()
         scroll.set_child(outer)
