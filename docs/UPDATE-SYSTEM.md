@@ -92,6 +92,35 @@ secure offline process before the first release. This repository does not
 contain a production signing key. Key expiry, rotation, revocation and
 emergency replacement must be documented before stable production use.
 
+### Reuse an already-downloaded Zenova ISO
+
+An ISO built before the package-bootstrap changes contains the initial Zenova
+desktop files, but it does not have the registered `zenova-desktop` package,
+trusted archive key or active Zenova APT source. After the first signed Pages
+release is live, an installation of that earlier ISO can be upgraded without
+downloading another 1.6 GB image:
+
+1. Copy the exact Pages repository URL and signing fingerprint from the
+   project's GitLab settings/release information.
+2. Download the small bootstrap helper and inspect it:
+   ```bash
+   REPO_URL="https://<confirmed-gitlab-pages-host>/<project>/apt"
+   curl --fail --show-error --location "$REPO_URL/bootstrap-zenova-updates.sh" \
+     -o /tmp/bootstrap-zenova-updates.sh
+   less /tmp/bootstrap-zenova-updates.sh
+   ```
+3. Run it with the independently confirmed full fingerprint:
+   ```bash
+   sudo bash /tmp/bootstrap-zenova-updates.sh "$REPO_URL" "<FULL_KEY_FINGERPRINT>"
+   ```
+
+The helper downloads the public key over HTTPS, checks its fingerprint before
+trusting it, adds an APT source using `signed-by=`, refreshes metadata, and
+asks APT to install the signed `zenova-desktop` package. APT verifies the
+repository's signed InRelease metadata before installation. No new ISO is
+needed for this one-time bootstrap. Do not run it until the first signed
+repository release and fingerprint have been independently confirmed.
+
 ### Provisioning the archive key
 
 On a trusted Linux or WSL machine with GnuPG installed, run the repository's
