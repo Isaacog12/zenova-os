@@ -49,7 +49,25 @@ def checks() -> list[tuple[str, str]]:
     usbguard = command("systemctl", "is-active", "usbguard.service")
     updates = command("systemctl", "is-enabled", "unattended-upgrades.service")
     secure_boot = command("mokutil", "--sb-state")
+    listeners = command("ss", "-lntup")
+    enabled_services = command("systemctl", "list-unit-files", "--state=enabled", "--type=service", "--no-legend")
+    block_devices = command("lsblk", "-o", "NAME,TYPE,FSTYPE,MOUNTPOINTS")
+    tpm = command("systemd-cryptenroll", "--tpm2-device=list")
+    cmdline = command("cat", "/proc/cmdline")
+    mitigations = command("cat", "/sys/devices/system/cpu/vulnerabilities/meltdown")
+    runtime_sysctls = "\\n".join(
+        f"{key}: {command(\"sysctl\", \"-n\", key)}"
+        for key in (
+            "kernel.randomize_va_space", "kernel.dmesg_restrict",
+            "kernel.kptr_restrict", "kernel.yama.ptrace_scope",
+            "kernel.unprivileged_bpf_disabled", "kernel.perf_event_paranoid",
+        )
+    )
     return [
+        ("Attack surface", "Listening TCP/UDP sockets:\\n" + listeners + "\\n\\nEnabled services (review remote-access and unused services):\\n" + enabled_services),
+        ("Disk encryption and TPM", "Block-device/filesystem overview:\\n" + block_devices + "\\n\\nTPM2 enrollment capability:\\n" + tpm),
+        ("Boot chain", "Secure Boot:\\n" + secure_boot + "\\nKernel command line:\\n" + cmdline),
+        ("Runtime kernel protections", runtime_sysctls + "\\nCPU vulnerability status:\\n" + mitigations),
         ("AppArmor", apparmor + "\n" + command("aa-status")),
         ("Firewall", firewall + ("\n" + zone if zone else "") + ("\n" + rules if rules else "")),
         ("Security audit logging", audit + "\nAudit rules are installed under /etc/audit/rules.d."),
