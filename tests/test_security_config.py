@@ -97,6 +97,7 @@ class SecurityConfigTests(unittest.TestCase):
 
     def test_incident_response_procedures_exist(self):
         guide = self.read("docs/SECURITY-INCIDENT-RESPONSE.md")
+        source = self.read("config/includes.chroot/usr/lib/zenova/security_center.py")
         self.assertIn("Suspected malware or account compromise", guide)
         self.assertIn("Failed update", guide)
         self.assertIn("Bootloader or startup failure", guide)
