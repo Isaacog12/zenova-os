@@ -51,6 +51,8 @@ class CalamaresConfigurationTests(unittest.TestCase):
         self.assertEqual(config['grubInstall'], 'grub-install')
         self.assertEqual(config['grubCfg'], '/boot/grub/grub.cfg')
         self.assertEqual(config['efiBootloaderId'], 'debian')
+        grub_defaults = ROOT / 'config/includes.chroot/etc/default/grub.d/zenova-os-prober.cfg'
+        self.assertIn('GRUB_DISABLE_OS_PROBER=false', grub_defaults.read_text(encoding='utf-8'))
 
     def test_installer_and_storage_preview_are_separate_apps(self):
         installer = ROOT / 'config/includes.chroot/usr/share/applications/zenova-installer.desktop'
