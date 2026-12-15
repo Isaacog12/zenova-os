@@ -52,6 +52,12 @@ Zenova system.
 - Release publishing is performed by the GitLab `pages` job from a protected
   version tag. GitHub Actions is not part of the production release path.
 
+The GitLab pipeline uses the 50 GB `saas-linux-medium-amd64` hosted runner
+for ISO construction; the 30 GB small runner is reserved for validation and
+repository publishing. The build preflight requires at least 32 GiB free in
+the build workspace and the pipeline checks `dpkg --audit` plus
+`apt-get check` after package installation, before SquashFS/ISO creation.
+
 The GitLab pipeline now has a stable-only tag-based Pages publishing job in a
 stage before ISO construction. It builds and tests the Zenova Debian package,
 creates Packages/Release metadata, signs InRelease and Release.gpg, and deploys
