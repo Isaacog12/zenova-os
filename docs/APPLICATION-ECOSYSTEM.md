@@ -1,6 +1,6 @@
 # Zenova application ecosystem
 
-Zenova presents a consistent first-party application layer on top of well-maintained Linux components. The first release focuses on reliable, clearly branded entry points rather than forking mature applications unnecessarily.
+Zenova presents a consistent first-party application layer on top of well-maintained Linux components. The App Store uses GNOME Software for the catalogue and provides an explicit, user-level Flathub opt-in; it does not silently add third-party sources. The first release focuses on reliable, clearly branded entry points rather than forking mature applications unnecessarily.
 
 | Zenova application | Implementation in this development branch |
 |---|---|
