@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Read-only security status dashboard. It reports state; it does not claim certification."""
+"""Read-only Zenova security dashboard; status output is not a security certification."""
 from __future__ import annotations
+
 import shutil
 import subprocess
+
 import gi
 
 gi.require_version("Gtk", "4.0")
@@ -19,17 +21,40 @@ def command(*args: str) -> str:
         return str(exc)
 
 
+def flatpak_permissions() -> list[tuple[str, str]]:
+    if not shutil.which("flatpak"):
+        return []
+    result = subprocess.run(
+        ["flatpak", "list", "--app", "--columns=application,name"],
+        text=True, capture_output=True, timeout=12, check=False,
+    )
+    apps = []
+    for line in result.stdout.splitlines():
+        fields = line.split("\\t", 1)
+        app_id = fields[0].strip()
+        if not app_id:
+            continue
+        display_name = fields[1].strip() if len(fields) > 1 else app_id
+        permissions = command("flatpak", "info", "--show-permissions", app_id)
+        apps.append((display_name, permissions or "No permission details returned."))
+    return apps
+
+
 def checks() -> list[tuple[str, str]]:
     apparmor = command("aa-enabled")
     firewall = command("firewall-cmd", "--state")
     zone = command("firewall-cmd", "--get-active-zones")
+    audit = command("systemctl", "is-active", "auditd.service")
+    usbguard = command("systemctl", "is-active", "usbguard.service")
     updates = command("systemctl", "is-enabled", "unattended-upgrades.service")
     secure_boot = command("mokutil", "--sb-state")
     return [
-        ("AppArmor", apparmor),
-        ("Firewall", firewall + ("\n" + zone if zone else "")),
+        ("AppArmor", apparmor + "\\n" + command("aa-status")),
+        ("Firewall", firewall + ("\\n" + zone if zone else "")),
+        ("Security audit logging", audit + "\\nAudit rules are installed under /etc/audit/rules.d."),
+        ("USB device control", "USBGuard service: " + usbguard + "\\nDeliberately disabled until a tested device allow-list and recovery path exist."),
         ("APT authentication", "APT secure defaults are configured; APT verifies signed repository metadata."),
-        ("Update policy", "Updates are checked/downloaded for review; installation requires user approval.\n" + updates),
+        ("Update policy", "Updates are checked/downloaded for review; installation requires user approval.\\n" + updates),
         ("Secure Boot", secure_boot),
         ("Kernel hardening", "Configured sysctl hardening is applied at boot; runtime verification is required."),
     ]
@@ -39,9 +64,27 @@ class SecurityCenter(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="name.zenova.SecurityCenter")
 
+    @staticmethod
+    def add_card(parent: Gtk.Box, name: str, status: str):
+        card = Gtk.Frame()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        for prop in ("top", "bottom", "start", "end"):
+            getattr(box, f"set_margin_{prop}")(12)
+        heading = Gtk.Label(label=name)
+        heading.add_css_class("heading")
+        heading.set_xalign(0)
+        detail = Gtk.Label(label=status)
+        detail.set_wrap(True)
+        detail.set_selectable(True)
+        detail.set_xalign(0)
+        box.append(heading)
+        box.append(detail)
+        card.set_child(box)
+        parent.append(card)
+
     def do_activate(self):
         window = Gtk.ApplicationWindow(application=self, title="Zenova Security Center")
-        window.set_default_size(760, 620)
+        window.set_default_size(760, 680)
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         for prop in ("top", "bottom", "start", "end"):
             getattr(outer, f"set_margin_{prop}")(20)
@@ -49,26 +92,18 @@ class SecurityCenter(Gtk.Application):
         title.add_css_class("title-1")
         title.set_xalign(0)
         outer.append(title)
-        note = Gtk.Label(label="Review these controls regularly. A displayed status is not a guarantee that the device is secure.")
+        note = Gtk.Label(label="Review these controls regularly. This dashboard reports system state; it does not certify that the device is secure.")
         note.set_wrap(True)
         note.set_xalign(0)
         outer.append(note)
         for name, status in checks():
-            card = Gtk.Frame()
-            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-            for prop in ("top", "bottom", "start", "end"):
-                getattr(box, f"set_margin_{prop}")(12)
-            heading = Gtk.Label(label=name)
-            heading.add_css_class("heading")
-            heading.set_xalign(0)
-            detail = Gtk.Label(label=status)
-            detail.set_wrap(True)
-            detail.set_selectable(True)
-            detail.set_xalign(0)
-            box.append(heading)
-            box.append(detail)
-            card.set_child(box)
-            outer.append(card)
+            self.add_card(outer, name, status)
+        self.add_card(outer, "Application permissions",
+                      "Flatpak applications use sandbox permissions. The entries below show each installed app's declared permissions. Review broad filesystem, device and session-bus access before trusting an app.")
+        for app_name, permissions in flatpak_permissions():
+            self.add_card(outer, app_name, permissions)
+        if not flatpak_permissions():
+            self.add_card(outer, "Flatpak applications", "No installed Flatpak applications were found, or Flatpak is unavailable.")
         scroll = Gtk.ScrolledWindow()
         scroll.set_child(outer)
         window.set_child(scroll)
