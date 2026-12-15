@@ -34,6 +34,24 @@ In the GitHub repository settings:
 
 The workflow fails closed if signing secrets are missing or the public key does not match the configured fingerprint. It cannot create the production signing key or enable GitHub Pages on the repository owner's behalf.
 
+## One-time setup for an already-installed earlier ISO
+
+An installation created from an older ISO may not yet contain the Zenova APT
+keyring or source. After the first signed Pages release is published, use the
+confirmed repository URL and fingerprint to bootstrap it once:
+
+```bash
+sudo bash scripts/bootstrap-zenova-updates.sh \
+  https://isaacog12.github.io/zenova-os/apt \
+  <FULL_KEY_FINGERPRINT>
+```
+
+The bootstrap downloads the public key over HTTPS, checks its fingerprint
+before trusting it, configures APT with `signed-by=`, refreshes signed metadata
+and installs the current `zenova-desktop` package. Do not run it until Pages
+is live and the fingerprint has been independently confirmed. New tagged ISOs
+embed the key and source during their build and do not need this manual step.
+
 ## What package updates can deliver
 
 The `zenova-desktop` package includes Zenova-owned user-space modules, command wrappers, application launchers, user services, themes, wallpapers, brand assets, first-run entry points, and selected package-managed configuration files. New dependencies declared by the package can be installed by APT.
