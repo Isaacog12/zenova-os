@@ -91,7 +91,7 @@ build-iso:
     - PACKAGE_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/zenova-iso/${CI_PIPELINE_ID}"
     - 'curl --fail --show-error --location --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$ISO_FILE" "${PACKAGE_URL}/$(basename "$ISO_FILE")"'
     - 'curl --fail --show-error --location --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$CI_PROJECT_DIR/zenova-iso/SHA256SUMS" "${PACKAGE_URL}/SHA256SUMS"'
-    - 'printf "Zenova ISO package: %s\\nSHA256SUMS: %s/SHA256SUMS\\n" "$PACKAGE_URL" "$PACKAGE_URL" > "$CI_PROJECT_DIR/zenova-iso/DOWNLOAD.txt"'
+    - 'printf "Zenova ISO package: %s\nSHA256SUMS: %s/SHA256SUMS\n" "$PACKAGE_URL" "$PACKAGE_URL" > "$CI_PROJECT_DIR/zenova-iso/DOWNLOAD.txt"'
     - rm -rf "/work/zenova-build-${CI_JOB_ID}"
   artifacts:
     name: "zenova-live-amd64-${CI_COMMIT_SHORT_SHA}"
