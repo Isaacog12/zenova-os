@@ -30,14 +30,14 @@ This is the release-control checklist for repository workflow. Status distinguis
 - Merge commit for the approved desktop implementation: `18e9660a69479605869e1a878dee98d0edc67d9a`
 - GitLab CI configuration: `.gitlab-ci.yml`
 - Latest CI reliability and runner preflight changes are committed directly to `main` so the connected GitLab pipeline can consume them.
-- No successful GitLab pipeline has yet been verified for the latest updater/package commits. The earlier ISO build predates the new package-installation and update-source wiring. No disposable-VM, installer or physical hardware qualification has been verified.
+- No successful GitLab pipeline has yet been verified for the latest updater/package, graphical greeter, SquashFS validation and medium-runner changes. The earlier ISO build predates these changes. No disposable-VM, installer or physical hardware qualification has been verified.
 
 ## CI and runner qualification
 
 - The pipeline separates validation from ISO construction; the ISO job starts only after validation passes.
-- The configured runner tag is `saas-linux-small-amd64`.
-- The build now performs a private mount/unmount capability preflight before live-build bootstrap, checks device-node access on the build workspace, and checks the generated chroot's writable `/dev/null` before package configuration.
-- The ISO is uploaded to GitLab's Generic Package Registry rather than placed inside the size-limited job-artifact archive. The build now also installs a versioned `zenova-desktop` Debian package into the image so APT can upgrade Zenova-owned user-space files.
+- The ISO build uses `saas-linux-medium-amd64` (50 GB storage); validation and Pages publishing use `saas-linux-small-amd64`.
+- The build now requires 32 GiB free in `/work`, performs a private mount/unmount capability preflight before live-build bootstrap, checks device-node access on the build workspace, checks the generated chroot's writable `/dev/null`, and runs `dpkg --audit` plus `apt-get check` before ISO creation.
+- The ISO is uploaded to GitLab's Generic Package Registry rather than placed inside the size-limited job-artifact archive. The SHA256 manifest is uploaded beside it. The build installs a versioned `zenova-desktop` Debian package and tests the final SquashFS before publishing.
 - Runner capability checks are early diagnostics, not proof that a complete ISO build will succeed.
 - GitLab account availability, runner execution, disk space, package resolution and registry permissions must be confirmed by the actual pipeline.
 
