@@ -4,16 +4,25 @@
 
 The first graphical milestone uses Debian 13 packages:
 - labwc: lightweight Wayland compositor
-- waybar: panel and status modules
+- waybar: panel, workspace/taskbar and system status modules
 - wofi: application launcher
 - foot: terminal
-- Thunar: file manager
+- Thunar with GVfs: file manager and removable-media integration
 - greetd + tuigreet: login manager and text-mode greeter
 - PipeWire + WirePlumber: audio session
-- XDG desktop portals: screen sharing and desktop integration
+- XDG desktop portals: desktop integration, screen sharing and portal permissions
 - NetworkManager applet and Blueman: network and Bluetooth controls
+- swayidle + swaylock: idle screen locking
+- GNOME Software with Debian and Flatpak plugins: application center
+- Zenova Control Center: first Zenova-owned GTK4 system overview and quick-action utility
+- Zenova Installer Preview: graphical disk discovery and non-destructive plan preview
 
-This is an initial integration baseline, not a finished custom desktop shell. Zenova-specific settings, utilities, accessibility, power management, session lifecycle and visual polish will be developed on top of it.
+A branded SVG icon and wallpaper are installed under the system icon and background
+directories. The session uses a dark Adwaita base theme with a Zenova color palette.
+
+This is an initial integration baseline, not a finished custom desktop shell.
+Zenova-specific settings, accessibility, power management, session lifecycle,
+software-center integration and visual polish will continue to be developed.
 
 ## Profiles
 
@@ -26,7 +35,9 @@ list remains available for recovery and low-resource images.
 Skeleton configuration is installed under `/etc/skel/.config` and copied to
 new users by normal account creation. Session autostart is intentionally
 fault-tolerant: an optional tray helper must not prevent the compositor from
-starting.
+starting. The default session starts the polkit authentication agent, creates
+standard user folders, starts the panel and notification daemon, and locks the
+session after an idle timeout.
 
 ## Security and operational requirements
 
@@ -38,3 +49,4 @@ starting.
 - The greeter must not permit automatic login on an installed system.
 - Validate the greetd account and session startup in a VM before release.
 - Test with software rendering and without a discrete GPU.
+- Confirm suspend/resume, lid close, battery reporting and external display behavior.
