@@ -74,6 +74,8 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [x] Configure GRUB installation for UEFI and legacy BIOS, plus OS-prober for other operating systems
 - [x] Configure completion screen with a user-selected reboot action
 - [x] Keep the existing read-only storage preview available separately from the real installer
+- [x] Add a Zenova live Recovery Center that excludes the live USB and mounts supported data partitions read-only
+- [ ] Add encrypted-volume recovery, filesystem repair, bootloader repair and guided data-backup workflows
 - [ ] Verify the Calamares configuration against the installed Debian 13 package in CI
 - [ ] Build the ISO with Calamares and boot the live environment in QEMU
 - [ ] Run automated disposable-disk installs for UEFI and BIOS
