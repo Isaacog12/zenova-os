@@ -34,7 +34,7 @@ grep -q 'APT::Periodic::Unattended-Upgrade "0"' "$updates"
 grep -q 'APT::Periodic::Download-Upgradeable-Packages "1"' "$updates"
 grep -q 'AllowUnauthenticated "false"' "$apt_secure"
 grep -q 'AllowInsecureRepositories "false"' "$apt_secure"
-grep -Fq '${distro_codename}-security' "$policy"
+grep -Fq "\${distro_codename}-security" "$policy"
 grep -q 'Automatic-Reboot "false"' "$policy"
 
 for setting in   'kernel.dmesg_restrict = 1'   'kernel.yama.ptrace_scope = 1'   'kernel.unprivileged_bpf_disabled = 1'   'kernel.randomize_va_space = 2'   'fs.protected_fifos = 2'   'net.ipv4.tcp_syncookies = 1'   'net.ipv4.conf.all.accept_redirects = 0'   'net.ipv4.conf.all.accept_source_route = 0'   'net.ipv6.conf.all.accept_source_route = 0'; do
