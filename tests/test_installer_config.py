@@ -5,6 +5,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 CALAMARES = ROOT / 'config/includes.chroot/etc/calamares'
 PACKAGES = ROOT / 'config/package-lists/zenova-desktop.list.chroot'
+BASE_PACKAGES = ROOT / 'config/package-lists/zenova-base.list.chroot''
 
 def load_yaml(relative):
     with (CALAMARES / relative).open(encoding='utf-8') as handle:
@@ -71,8 +72,11 @@ class CalamaresConfigurationTests(unittest.TestCase):
 
     def test_required_installer_tools_are_in_live_package_profile(self):
         packages = set(PACKAGES.read_text(encoding='utf-8').split())
-        for package in ('calamares', 'rsync', 'squashfs-tools', 'parted', 'ntfs-3g', 'xfsprogs', 'grub-efi-amd64-bin', 'grub-pc-bin', 'efibootmgr', 'os-prober'):
+        for package in ('calamares', 'qt6-wayland', 'rsync', 'squashfs-tools', 'parted', 'dosfstools', 'ntfs-3g', 'xfsprogs', 'grub2-common', 'grub-efi-amd64-bin', 'grub-pc-bin', 'efibootmgr', 'os-prober'):
             self.assertIn(package, packages)
+        base_packages = set(BASE_PACKAGES.read_text(encoding='utf-8').split())
+        self.assertIn('btrfs-progs', base_packages)
+        self.assertIn('cryptsetup', base_packages)
 
 if __name__ == '__main__':
     unittest.main()
