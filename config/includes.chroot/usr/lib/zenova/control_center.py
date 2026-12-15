@@ -358,7 +358,7 @@ class ControlCenter(Gtk.Application):
 
     def notifications_page(self):
         box = self.page("Notifications", "Manage Zenova desktop alerts. Do Not Disturb suppresses pop-up notifications while applications continue running.")
-        box.append(self.card("Notification service", service_state("mako.service")))
+        box.append(self.card("Notification daemon", "mako available" if shutil.which("mako") else "not installed"))
         status = Gtk.Label(label="Choose how Zenova should handle incoming notifications.")
         status.set_xalign(0); status.set_wrap(True); status.add_css_class("muted")
         def run_mako(args, message):
