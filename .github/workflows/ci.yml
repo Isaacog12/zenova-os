@@ -66,8 +66,12 @@ jobs:
             config/includes.chroot/usr/lib/zenova/lock_screen.py \
             config/includes.chroot/usr/lib/zenova/first_run.py \
             config/includes.chroot/usr/lib/zenova/update_manager.py \\
-            scripts/zenova-hardware-compat.py scripts/zenova-performance-report.py \\
-            config/includes.chroot/usr/lib/zenova/zenova-hardware-compat.py \\
+            /usr/lib/zenova/zenova-hardware-compat.py \
+            /usr/lib/zenova/zenova-performance-report.py \
+            /usr/bin/zenova-hardware-compat \
+            /usr/bin/zenova-performance-report \
+            scripts/zenova-hardware-compat.py scripts/zenova-performance-report.py \
+            config/includes.chroot/usr/lib/zenova/zenova-hardware-compat.py \
             config/includes.chroot/usr/lib/zenova/zenova-performance-report.py
 
       - name: Validate desktop files and policies
