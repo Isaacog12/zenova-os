@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Capture a local Zenova startup, memory and service performance snapshot."""
-import argparse, re, shutil, subprocess
+import argparse, glob, re, shutil, subprocess
 from pathlib import Path
 
 def run(args):
@@ -21,6 +21,17 @@ def meminfo():
         if match: values[match.group(1)] = int(match.group(2))
     return values
 
+def read_glob(pattern):
+    result = []
+    for path in glob.glob(pattern):
+        try:
+            value = Path(path).read_text(encoding="utf-8").strip()
+            if value:
+                result.append((path, value))
+        except OSError:
+            pass
+    return result
+
 def build_report():
     m = meminfo()
     total, available = m.get("MemTotal", 0), m.get("MemAvailable", 0)
@@ -39,7 +50,30 @@ def build_report():
              "", "[ACTIVE SERVICES]",
              run(["systemctl", "list-units", "--type=service", "--state=running", "--no-pager", "--no-legend"]) or "Unavailable",
              "", "[POWER PROFILE]", run(["powerprofilesctl", "get"]) or "Utility unavailable",
-             "", "[LIMITATIONS]",
+             "", "[CPU FREQUENCY AND THERMALS]"]
+             "", "[CPU FREQUENCY POLICIES]"]
+    policies = sorted(glob.glob("/sys/devices/system/cpu/cpufreq/policy*"))
+    if policies:
+        for policy in policies[:32]:
+            name = Path(policy).name
+            governor = read(str(Path(policy) / "scaling_governor")) or "unknown"
+            driver = read(str(Path(policy) / "scaling_driver")) or "unknown"
+            current = read(str(Path(policy) / "scaling_cur_freq")) or "unknown"
+            lines.append(f"{name}: driver={driver}; governor={governor}; current_kHz={current}")
+    else:
+        lines.append("No cpufreq policy interface detected.")
+    lines += ["", "[THERMAL ZONES]"]
+    zones = sorted(glob.glob("/sys/class/thermal/thermal_zone*"))
+    if zones:
+        for zone in zones[:24]:
+            name = read(str(Path(zone) / "type")) or Path(zone).name
+            temp = read(str(Path(zone) / "temp")) or "unknown"
+            lines.append(f"{name}: {temp}")
+    else:
+        lines.append("No thermal zones reported.")
+    lines += ["", "[ZRAM DEVICES]", run(["zramctl"]) or "No zramctl data",
+              "", "[BLOCK DEVICE SPACE]", run(["df", "-hT", "/"]) or "Unavailable",
+              "", "[LIMITATIONS]",
              "Point-in-time snapshot, not a controlled benchmark. Boot timing requires a completed systemd boot.",
              "Compare MemAvailable as well as used memory; Linux caches are often reclaimable.",
              "Use the documented identical 4/8/16 GiB VM matrix for comparable results."]
