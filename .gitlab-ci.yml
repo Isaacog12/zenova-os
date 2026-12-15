@@ -117,6 +117,20 @@ pages:
     - cd "$CI_PROJECT_DIR" && VERSION="${CI_COMMIT_TAG#v}" && dpkg --validate-version "$VERSION" && bash scripts/build-zenova-deb.sh "$VERSION" "$CI_PROJECT_DIR/dist/packages"
     - 'test -n "${ZENOVA_APT_SIGNING_KEY_B64:-}" && test -n "${ZENOVA_APT_SIGNING_KEY_PASSPHRASE:-}" && test -n "${ZENOVA_APT_SIGNING_FINGERPRINT:-}" && test -n "${ZENOVA_APT_PUBLIC_KEY_B64:-}" && test -n "${ZENOVA_APT_REPOSITORY_URL:-}"'
     - mkdir -p "$CI_PROJECT_DIR/public/apt"
+    - |
+      cat > "$CI_PROJECT_DIR/public/index.html" <<'HTML'
+      <!doctype html>
+      <html lang="en">
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Zenova OS Package Archive</title>
+      <body>
+        <h1>Zenova OS Package Archive</h1>
+        <p>This public endpoint serves signed Debian packages for Zenova OS.</p>
+        <p><a href="apt/">Open the APT archive</a></p>
+      </body>
+      </html>
+      HTML
     - umask 077
     - KEY_FILE="$CI_PROJECT_DIR/zenova-signing-key.asc"
     - printf '%s' "$ZENOVA_APT_SIGNING_KEY_B64" | base64 --decode > "$KEY_FILE"
