@@ -85,6 +85,13 @@ class UpdateManager(Gtk.Application):
             if not keyring_file.is_file() or not active_source:
                 GLib.idle_add(self._show_bootstrap_required)
                 return
+            installed = subprocess.run(
+                ["dpkg-query", "-W", "-f=${Status}", "zenova-desktop"],
+                text=True, capture_output=True, timeout=15, check=False,
+            )
+            if installed.returncode != 0 or installed.stdout.strip() != "install ok installed":
+                GLib.idle_add(self._show_bootstrap_required)
+                return
             update = subprocess.run(["pkexec", "apt-get", "update"], text=True, capture_output=True, timeout=900, check=False)
             if update.returncode != 0:
                 detail = (update.stderr or update.stdout or "Repository refresh failed.")[-5000:]
