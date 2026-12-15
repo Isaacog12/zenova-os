@@ -107,8 +107,9 @@ pages:
     - cd "$CI_PROJECT_DIR" && bash scripts/validate-desktop.sh
     - cd "$CI_PROJECT_DIR" && bash scripts/validate-security.sh
     - cd "$CI_PROJECT_DIR" && python3 -m unittest discover -s tests -v
+    - cd "$CI_PROJECT_DIR" && bash scripts/configure-zenova-apt-source.sh
     - cd "$CI_PROJECT_DIR" && VERSION="${CI_COMMIT_TAG#v}" && dpkg --validate-version "$VERSION" && bash scripts/build-zenova-deb.sh "$VERSION" "$CI_PROJECT_DIR/dist/packages"
-    - 'test -n "${ZENOVA_APT_SIGNING_KEY_B64:-}" && test -n "${ZENOVA_APT_SIGNING_KEY_PASSPHRASE:-}" && test -n "${ZENOVA_APT_SIGNING_FINGERPRINT:-}"'
+    - 'test -n "${ZENOVA_APT_SIGNING_KEY_B64:-}" && test -n "${ZENOVA_APT_SIGNING_KEY_PASSPHRASE:-}" && test -n "${ZENOVA_APT_SIGNING_FINGERPRINT:-}" && test -n "${ZENOVA_APT_PUBLIC_KEY_B64:-}" && test -n "${ZENOVA_APT_REPOSITORY_URL:-}"'
     - mkdir -p "$CI_PROJECT_DIR/public/apt"
     - umask 077
     - KEY_FILE="$CI_PROJECT_DIR/zenova-signing-key.asc"
