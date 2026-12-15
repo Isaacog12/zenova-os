@@ -6,6 +6,7 @@ import copy
 import json
 import os
 import tempfile
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -26,17 +27,37 @@ ALLOWED_CATEGORIES = {"Internet", "Office", "Graphics", "AudioVideo", "Game", "U
 ACCENT_COLORS = {"violet": "#8b7cff", "blue": "#4d9dff", "teal": "#35c7b0", "rose": "#f078a8", "amber": "#e9ad4f"}
 
 
+def resolve_theme(theme: str) -> str:
+    if theme != "system":
+        return theme
+    try:
+        result = subprocess.run(
+            ["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"],
+            capture_output=True, text=True, timeout=2, check=False,
+        )
+        return "light" if "prefer-light" in result.stdout else "dark"
+    except (OSError, subprocess.TimeoutExpired):
+        return "dark"
+
+
 def theme_css(preferences: dict[str, Any] | None = None) -> bytes:
     preferences = preferences or load_settings()
     appearance = preferences.get("appearance", {})
-    theme = appearance.get("theme", "dark")
+    theme = resolve_theme(appearance.get("theme", "dark"))
+    high_contrast = appearance.get("high_contrast", False)
+    text_scale = appearance.get("text_scale", 100)
     accent = ACCENT_COLORS.get(appearance.get("accent", "violet"), ACCENT_COLORS["violet"])
     if theme == "light":
         background, foreground, surface = "#f4f6fc", "#172033", "#ffffff"
     else:
         background, foreground, surface = "#101629", "#eef0ff", "#17213a"
+    if high_contrast:
+        if theme == "light":
+            background, foreground, surface = "#ffffff", "#000000", "#ffffff"
+        else:
+            background, foreground, surface = "#000000", "#ffffff", "#101010"
     return f"""
-    window {{ background: {background}; color: {foreground}; }}
+    window {{ background: {background}; color: {foreground}; font-size: {text_scale}%; }}
     .zenova-surface, .panel, .navigation, .app-tile {{ background: {surface}; color: {foreground}; border-color: {accent}55; }}
     .nav-title, .brand, .star, #custom-zenova {{ color: {accent}; }}
     .nav-button {{ color: {foreground}; }}
@@ -59,7 +80,7 @@ def apply_gtk_preferences(preferences: dict[str, Any] | None = None) -> None:
         if gtk_settings:
             gtk_settings.set_property(
                 "gtk-application-prefer-dark-theme",
-                preferences.get("appearance", {}).get("theme", "dark") == "dark",
+                resolve_theme(preferences.get("appearance", {}).get("theme", "dark")) == "dark",
             )
     except (ImportError, ValueError, AttributeError):
         pass
