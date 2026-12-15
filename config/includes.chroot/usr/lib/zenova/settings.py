@@ -23,6 +23,41 @@ DEFAULTS: dict[str, Any] = {
 ALLOWED_THEMES = {"dark", "light", "system"}
 ALLOWED_ACCENTS = {"violet", "blue", "teal", "rose", "amber"}
 ALLOWED_CATEGORIES = {"Internet", "Office", "Graphics", "AudioVideo", "Game", "Utility", "System", "Development"}
+ACCENT_COLORS = {"violet": "#8b7cff", "blue": "#4d9dff", "teal": "#35c7b0", "rose": "#f078a8", "amber": "#e9ad4f"}
+
+
+def theme_css(preferences: dict[str, Any] | None = None) -> bytes:
+    preferences = preferences or load_settings()
+    appearance = preferences.get("appearance", {})
+    theme = appearance.get("theme", "dark")
+    accent = ACCENT_COLORS.get(appearance.get("accent", "violet"), ACCENT_COLORS["violet"])
+    if theme == "light":
+        background, foreground, surface = "#f4f6fc", "#172033", "#ffffff"
+    else:
+        background, foreground, surface = "#101629", "#eef0ff", "#17213a"
+    return f"""
+    window {{ background: {background}; color: {foreground}; }}
+    .zenova-surface {{ background: {surface}; color: {foreground}; }}
+    button.suggested-action, .zenova-accent {{ background: {accent}; color: #ffffff; }}
+    selection {{ background: {accent}; color: #ffffff; }}
+    """.encode("utf-8")
+
+
+def apply_gtk_preferences(preferences: dict[str, Any] | None = None) -> None:
+    """Apply the selected color scheme to GTK applications in this user session."""
+    preferences = preferences or load_settings()
+    try:
+        import gi
+        gi.require_version("Gtk", "4.0")
+        from gi.repository import Gtk
+        gtk_settings = Gtk.Settings.get_default()
+        if gtk_settings:
+            gtk_settings.set_property(
+                "gtk-application-prefer-dark-theme",
+                preferences.get("appearance", {}).get("theme", "dark") == "dark",
+            )
+    except (ImportError, ValueError, AttributeError):
+        pass
 
 
 def _merge(base: dict, override: dict) -> dict:
