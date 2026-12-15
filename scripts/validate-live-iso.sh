@@ -50,6 +50,8 @@ for required in \
   /usr/bin/gtkgreet \
   /usr/lib/zenova/live_welcome.py \
   /usr/lib/zenova/update_manager.py \
+  /usr/lib/zenova/user_config_migrate.py \
+  /usr/lib/systemd/user/zenova-config-migrate.service \
   /etc/greetd/config.toml \
   /etc/greetd/environments \
   /etc/wlogout/layout \
