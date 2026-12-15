@@ -44,7 +44,7 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [x] Add running-app taskbar indicators and activate/close actions to the top panel; [ ] add per-icon dock indicators
 - [x] Add launcher categories, favorites and recent applications
 - [x] Add versioned user preferences and atomic persistence foundation
-- [ ] Add explicit schema migration routines and migration tests
+- [x] Add explicit schema migration routines and migration tests
 - [x] Add initial notification and Do Not Disturb controls; [ ] add audio, network, Bluetooth and brightness quick toggles
 - [x] Add Control Center notification controls and Do Not Disturb actions (notification history centre remains pending)
 - [x] Add workspace switching through Waybar and labwc keyboard shortcuts; [ ] add visual workspace overview
@@ -91,7 +91,7 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [ ] Zenova signed update repository and metadata
 - [ ] Signed release manifests and key rotation/recovery plan
 - [ ] Preserve user settings, themes and data through supported upgrades
-- [ ] Versioned configuration schemas and migration tests
+- [x] Versioned configuration schemas and migration tests (desktop preferences v1 to v2)
 - [ ] Failed-update recovery and rollback tests
 - [ ] AppArmor profiles for Zenova-owned services
 - [ ] Secure Boot signing/key enrollment and recovery tests
