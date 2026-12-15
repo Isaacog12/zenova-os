@@ -31,7 +31,7 @@ class UserConfigMigrationTests(unittest.TestCase):
             result = json.loads(waybar.read_text())
             self.assertEqual(result["modules-right"], ["network", "clock", "custom/power"])
             self.assertEqual(result["clock"], {"format": "custom"})
-            self.assertEqual(result["custom/power"]["on-click"], "wlogout")
+            self.assertIn("/usr/lib/zenova/wlogout-layout", result["custom/power"]["on-click"])
             self.assertTrue(waybar.with_name("config.zenova-backup-v1").exists())
             self.assertTrue(style.with_name("style.css.zenova-backup-v1").exists())
             self.assertIn("Power options", menu.read_text())
