@@ -41,3 +41,6 @@ usbutils
 vim-tiny
 less
 python3
+iproute2
+util-linux
+libnotify-bin
