@@ -14,7 +14,7 @@ for file in \
   "$root/config/includes.chroot/etc/skel/.config/labwc/autostart" \
   "$root/config/includes.chroot/etc/greetd/config.toml" \
   "$root/config/includes.chroot/usr/lib/zenova/dock.py" \
-  "$root/config/includes.chroot/usr/lib/zenova/launcher.py"; do
+  "$root/config/includes.chroot/usr/lib/zenova/launcher.py" \\\n  "$root/config/includes.chroot/usr/lib/zenova/settings.py" \\\n  "$root/config/includes.chroot/usr/lib/zenova/control_center.py" \\\n  "$root/config/includes.chroot/etc/zenova/defaults.json"; do
   test -s "$file" || { echo "Missing desktop file: $file" >&2; exit 1; }
 done
 waybar_config="$root/config/includes.chroot/etc/skel/.config/waybar/config"
@@ -26,7 +26,7 @@ grep -Fq '/usr/lib/zenova/dock.py' "$autostart"
 python3 - "$root" <<'PY'
 import json, pathlib, sys, xml.etree.ElementTree as ET
 root = pathlib.Path(sys.argv[1])
-json.loads((root / "config/includes.chroot/etc/skel/.config/waybar/config").read_text())
+json.loads((root / "config/includes.chroot/etc/skel/.config/waybar/config").read_text())\njson.loads((root / "config/includes.chroot/etc/zenova/defaults.json").read_text())
 rc = ET.parse(root / "config/includes.chroot/etc/skel/.config/labwc/rc.xml")
 ET.parse(root / "config/includes.chroot/etc/skel/.config/labwc/menu.xml")
 root_context = rc.find("./mouse/context[@name='Root']")
