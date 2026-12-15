@@ -65,8 +65,7 @@ jobs:
             config/includes.chroot/usr/lib/zenova/control_center.py \
             config/includes.chroot/usr/lib/zenova/lock_screen.py \
             config/includes.chroot/usr/lib/zenova/first_run.py \
-            config/includes.chroot/usr/lib/zenova/update_manager.py \\
-            scripts/zenova-hardware-compat.py scripts/zenova-performance-report.py 
+            config/includes.chroot/usr/lib/zenova/update_manager.py \
             scripts/zenova-hardware-compat.py \
             scripts/zenova-performance-report.py \
             config/includes.chroot/usr/lib/zenova/zenova-hardware-compat.py \
