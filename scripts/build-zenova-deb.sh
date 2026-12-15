@@ -120,6 +120,9 @@ set -e
 if command -v systemctl >/dev/null 2>&1; then
   systemctl --global enable zenova-update-notify.timer >/dev/null 2>&1 || true
   systemctl --global enable zenova-config-migrate.service >/dev/null 2>&1 || true
+  if getent passwd _greetd >/dev/null 2>&1 && getent group video >/dev/null 2>&1 && command -v usermod >/dev/null 2>&1; then
+    usermod -aG video _greetd || true
+  fi
   systemctl daemon-reload >/dev/null 2>&1 || true
 fi
 exit 0
