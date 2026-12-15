@@ -1,0 +1,65 @@
+name: Zenova validation and ISO
+on:
+  push:
+    branches:
+      - feature/zenova-desktop-experience
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: zenova-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build and test tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends bash python3 dpkg-dev
+      - name: Validate shell, desktop configuration and Python
+        run: bash scripts/validate-desktop.sh
+      - name: Validate security configuration
+        run: bash scripts/validate-security.sh
+      - name: Compile installer and desktop modules
+        run: python3 -m py_compile installer/zenova-installer.py installer/storage.py installer/setup.py config/includes.chroot/usr/lib/zenova/*.py
+      - name: Verify installer source copies
+        run: cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py && cmp installer/setup.py config/includes.chroot/usr/lib/zenova/installer_setup.py
+      - name: Build and inspect desktop package
+        run: bash scripts/build-zenova-deb.sh 0.1.0~ci "$GITHUB_WORKSPACE/dist/packages" && dpkg-deb --contents dist/packages/zenova-desktop_0.1.0~ci_all.deb
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zenova-desktop-package
+          path: dist/packages/*.deb
+          if-no-files-found: error
+  build-iso:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install live-build tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends live-build debootstrap squashfs-tools xorriso
+      - name: Configure live image
+        run: |
+          sudo lb config noauto --distribution trixie --architectures amd64 --binary-images iso-hybrid --image-name zenova-live-amd64 --checksums sha256 --iso-application "Zenova OS" --iso-publisher "Zenova Project" --iso-volume "ZENOVA_01" --debian-installer false --archive-areas "main contrib non-free non-free-firmware" --firmware-chroot true --apt-secure true --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor"
+      - name: Build ISO
+        run: |
+          sudo lb bootstrap
+          sudo bash scripts/diagnose-live-build-runner.sh chroot
+          sudo lb chroot
+          sudo lb binary
+      - name: Verify ISO and checksum
+        run: |
+          mkdir -p release
+          sudo cp ./*.iso release/
+          cd release
+          sha256sum *.iso > SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zenova-live-amd64-iso
+          path: release/
+          compression-level: 0
+          if-no-files-found: error
