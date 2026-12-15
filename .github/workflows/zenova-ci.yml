@@ -20,6 +20,8 @@ jobs:
         run: bash scripts/validate-desktop.sh
       - name: Validate security configuration
         run: bash scripts/validate-security.sh
+      - name: Scan repository for accidentally committed secrets
+        run: python3 scripts/check-secrets.py
       - name: Static analysis of security-sensitive Python and shell code
         run: |
           bandit -q -lll -r config/includes.chroot/usr/lib/zenova/security_center.py config/includes.chroot/usr/lib/zenova/update_manager.py
