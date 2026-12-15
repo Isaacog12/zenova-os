@@ -20,6 +20,13 @@ shared-mime-info
 desktop-file-utils
 wdisplays
 firefox-esr
+mousepad
+ristretto
+mpv
+atril
+xarchiver
+fonts-noto-core
+fonts-noto-color-emoji
 gnome-software
 gnome-software-plugin-deb
 gnome-software-plugin-flatpak
