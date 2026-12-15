@@ -39,6 +39,10 @@ class ShareApp(Gtk.Application):
         install.set_halign(Gtk.Align.START)
         install.connect("clicked", self.install_localsend)
         box.append(install)
+        firewall = Gtk.Button(label="Temporarily allow local sharing (1 hour)")
+        firewall.set_halign(Gtk.Align.START)
+        firewall.connect("clicked", self.allow_lan_sharing)
+        box.append(firewall)
         self.status = Gtk.Label(label="LocalSend is an optional app. Install it on your phones from their official app stores.")
         self.status.set_wrap(True); self.status.set_xalign(0)
         box.append(self.status)
@@ -53,6 +57,25 @@ class ShareApp(Gtk.Application):
                 subprocess.Popen(["flatpak", "run", APP_ID], start_new_session=True)
                 return
         self.status.set_text("LocalSend is not installed yet. Install it using the button below.")
+
+    def allow_lan_sharing(self, *_):
+        dialog = Gtk.MessageDialog(transient_for=self.window, modal=True,
+            message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.CANCEL,
+            text="Temporarily allow LocalSend on your local network?")
+        dialog.set_secondary_text("Zenova will allow inbound TCP and UDP port 53317 only from the active local IPv4 subnet. The rules expire after one hour. Do not use this on an untrusted or public network.")
+        dialog.add_button("Allow for one hour", Gtk.ResponseType.ACCEPT)
+        def response(widget, result):
+            widget.destroy()
+            if result != Gtk.ResponseType.ACCEPT:
+                return
+            try:
+                outcome = subprocess.run(["pkexec", "python3", "/usr/lib/zenova/zenova-share-firewall.py"],
+                    capture_output=True, text=True, timeout=25, check=False)
+                self.status.set_text((outcome.stdout or outcome.stderr or "Firewall permission was not applied.").strip())
+            except (OSError, subprocess.TimeoutExpired) as error:
+                self.status.set_text(f"Could not update firewall: {error}")
+        dialog.connect("response", response)
+        dialog.present()
 
     def install_localsend(self, *_):
         if not shutil.which("flatpak") or not shutil.which("foot"):
