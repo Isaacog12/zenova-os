@@ -14,7 +14,7 @@ class SecurityConfigTests(unittest.TestCase):
         for key in ("identity", "privilege", "software_sources", "software_trust", "package_changes"):
             self.assertIn(key, rules)
         self.assertIn("/etc/sudoers.d/", rules)
-        self.assertIn("/etc/apt/sources.list.d/", rules)
+        self.assertIn("/etc/apt/apt.conf.d/", rules)
 
     def test_usbguard_is_installed_but_not_enabled_by_default(self):
         packages = self.read("config/package-lists/zenova-base.list.chroot").splitlines()
