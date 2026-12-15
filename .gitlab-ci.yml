@@ -54,6 +54,7 @@ build-iso:
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb bootstrap
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && bash scripts/diagnose-live-build-runner.sh chroot
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb chroot
+    - cd "/work/zenova-build-${CI_JOB_ID}/source" && test -x chroot/usr/bin/calamares && test -s chroot/etc/calamares/settings.conf && test -s chroot/etc/calamares/modules/partition.conf && test -s chroot/etc/calamares/modules/unpackfs.conf && test -s chroot/etc/calamares/modules/bootloader.conf && test -s chroot/etc/calamares/modules/finished.conf && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/partition/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/bootloader/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/unpackfs/module.desc && test -s chroot/etc/default/grub.d/zenova-os-prober.cfg && test -s chroot/usr/share/applications/zenova-installer.desktop
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb binary
     - mkdir -p "$CI_PROJECT_DIR/zenova-iso"
     - cp "/work/zenova-build-${CI_JOB_ID}/source"/*.iso "$CI_PROJECT_DIR/zenova-iso/"
