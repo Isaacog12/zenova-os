@@ -24,10 +24,22 @@ dpkg --validate-version "$version" >/dev/null || {
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 pkg="$stage/zenova-desktop"
-install -d "$pkg/DEBIAN" "$pkg/usr/lib/zenova" "$pkg/usr/bin" "$pkg/usr/share/applications" "$pkg/etc/zenova" "$pkg/usr/share/backgrounds/zenova"
+install -d "$pkg/DEBIAN" "$pkg/usr/lib/zenova" "$pkg/usr/bin" "$pkg/usr/share/applications" "$pkg/etc/zenova" "$pkg/usr/share/backgrounds/zenova" "$pkg/etc/apt/apt.conf.d" "$pkg/etc/apt/sources.list.d" "$pkg/usr/share/keyrings"
 
 sed "s/@VERSION@/$version/g" "$template" > "$pkg/DEBIAN/control"
 install -m 0644 "$source_root/etc/zenova/defaults.json" "$pkg/etc/zenova/defaults.json"
+
+# Carry the verified Zenova repository trust anchor and source forward in
+# package upgrades when the release build has been provisioned with them.
+for relative in \
+  etc/apt/sources.list.d/zenova.list \
+  usr/share/keyrings/zenova-archive-keyring.gpg \
+  etc/apt/apt.conf.d/52zenova-security-upgrades \
+  etc/apt/apt.conf.d/99zenova-secure-defaults; do
+  if [[ -s "$source_root/$relative" ]]; then
+    install -D -m 0644 "$source_root/$relative" "$pkg/$relative"
+  fi
+done
 
 # Ship the complete Zenova-owned user-space application set. New desktop
 # utilities, helpers, launchers and artwork become updateable Debian files.
