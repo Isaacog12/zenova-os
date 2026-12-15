@@ -14,25 +14,92 @@ case "${file,,}" in
   *) echo "Only Windows .exe and .msi installers/applications are supported." >&2; exit 1 ;;
 esac
 command -v zenity >/dev/null 2>&1 || { echo "Zenova GUI confirmation requires zenity." >&2; exit 1; }
+command -v bwrap >/dev/null 2>&1 || {
+  zenity --error --title="Windows app sandbox unavailable" --text="Zenova refuses to launch Windows applications without bubblewrap isolation."
+  exit 1
+}
+[[ -n "${DISPLAY:-}" ]] || {
+  zenity --error --text="A supported XWayland display is required for this isolated Wine session."
+  exit 1
+}
+[[ "$HOME" == /home/* ]] || { echo "Unsupported home directory for isolated Wine session." >&2; exit 1; }
+
 command -v wine >/dev/null 2>&1 || {
   zenity --question --title="Enable Windows app support" --text="Wine is not installed. Install Wine and Winetricks from the configured Debian repositories?" || exit 0
   pkexec apt-get install --no-install-recommends wine wine64 winetricks
 }
 command -v wine >/dev/null 2>&1 || { zenity --error --text="Wine installation did not provide the wine command."; exit 1; }
-export WINEPREFIX="${WINEPREFIX:-$HOME/.local/share/zenova/wine-prefix}"
-mkdir -p "$(dirname "$WINEPREFIX")"
+
+export WINEPREFIX="$HOME/.local/share/zenova/wine-prefix"
+mkdir -p "$WINEPREFIX/drive_c/zenova-inbox"
+inbox="$WINEPREFIX/drive_c/zenova-inbox"
+safe_name="$(basename -- "$file")"
+cp -- "$file" "$inbox/$safe_name"
+chmod 0600 "$inbox/$safe_name"
+
 if [[ "$action" == install ]]; then
-  zenity --question --title="Install Windows application" --text="Run this Windows installer in your personal Wine environment?\n\n$file\n\nOnly install software you trust." || exit 0
-  wineboot -u
-  case "${file,,}" in
-    *.msi) wine msiexec /i "$file" ;;
-    *.exe) wine "$file" ;;
-  esac
-elif [[ "$action" == run ]]; then
-  case "${file,,}" in
-    *.msi) wine msiexec /i "$file" ;;
-    *.exe) wine "$file" ;;
-  esac
-else
+  zenity --question --title="Install Windows application" --text="Run this Windows installer inside an isolated Wine prefix?\n\n$safe_name\n\nOnly install software you trust." || exit 0
+elif [[ "$action" != run ]]; then
   usage
 fi
+
+network_args=(--unshare-net)
+if zenity --question --title="Windows application network access" --text="Allow this Windows application to access the network? Network access is disabled by default." ; then
+  network_args=(--share-net)
+fi
+
+sandbox() {
+  local args=(
+    --die-with-parent
+    --new-session
+    --unshare-user
+    --unshare-pid
+    --unshare-ipc
+    --unshare-uts
+    "${network_args[@]}"
+    --ro-bind / /
+    --tmpfs /home
+    --dir "$HOME"
+    --dir "$HOME/.local"
+    --dir "$HOME/.local/share"
+    --dir "$HOME/.local/share/zenova"
+    --bind "$WINEPREFIX" "$WINEPREFIX"
+    --dev /dev
+    --proc /proc
+    --tmpfs /tmp
+    --dir /tmp/.X11-unix
+    --ro-bind /tmp/.X11-unix /tmp/.X11-unix
+    --tmpfs /mnt
+    --tmpfs /media
+    --tmpfs /run
+    --dir /run/user
+    --dir "/run/user/$UID"
+    --setenv HOME "$HOME"
+    --setenv WINEPREFIX "$WINEPREFIX"
+    --setenv DISPLAY "$DISPLAY"
+    --setenv PATH "/usr/local/bin:/usr/bin:/bin"
+    --setenv LANG "${LANG:-C.UTF-8}"
+  )
+  if [[ -n "${XAUTHORITY:-}" && -f "$XAUTHORITY" && "$XAUTHORITY" == "$HOME/"* ]]; then
+    args+=(--ro-bind "$XAUTHORITY" "$XAUTHORITY" --setenv XAUTHORITY "$XAUTHORITY")
+  fi
+  if [[ -n "${XDG_RUNTIME_DIR:-}" && -d "$XDG_RUNTIME_DIR/pulse" ]]; then
+    args+=(--ro-bind "$XDG_RUNTIME_DIR/pulse" "/run/user/$UID/pulse")
+  fi
+  if [[ -n "${XDG_RUNTIME_DIR:-}" && -d "$XDG_RUNTIME_DIR/pipewire-0" ]]; then
+    args+=(--ro-bind "$XDG_RUNTIME_DIR/pipewire-0" "/run/user/$UID/pipewire-0")
+  fi
+  if [[ -d /dev/dri ]]; then
+    args+=(--dir /dev/dri --dev-bind /dev/dri /dev/dri)
+  fi
+  bwrap "${args[@]}" -- "$@"
+}
+
+# The executable is copied into the private Wine prefix; the original download
+# directory and the rest of the user's home are hidden inside the sandbox.
+sandbox wineboot -u
+windows_path="C:\\zenova-inbox\\$safe_name"
+case "${safe_name,,}" in
+  *.msi) sandbox wine msiexec /i "$windows_path" ;;
+  *.exe) sandbox wine "$windows_path" ;;
+esac
