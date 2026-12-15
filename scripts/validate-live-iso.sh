@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+iso="${1:-}"
+[[ -n "$iso" && -f "$iso" && -s "$iso" ]] || {
+  echo "Usage: $0 /path/to/zenova.iso" >&2
+  exit 2
+}
+for command in xorriso unsquashfs grep stat; do
+  command -v "$command" >/dev/null 2>&1 || {
+    echo "Missing ISO validation tool: $command" >&2
+    exit 1
+  }
+done
+
+size="$(stat -c '%s' "$iso")"
+(( size >= 100 * 1024 * 1024 )) || {
+  echo "ISO is unexpectedly small ($size bytes)." >&2
+  exit 1
+}
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+echo "[1/4] Checking hybrid ISO boot catalog..."
+xorriso -indev "$iso" -report_el_torito plain > "$tmp/boot-catalog.txt" 2>&1
+grep -Eiq 'El Torito|boot image' "$tmp/boot-catalog.txt" || {
+  cat "$tmp/boot-catalog.txt" >&2
+  echo "ISO boot catalog was not detected." >&2
+  exit 1
+}
+
+echo "[2/4] Extracting the live filesystem image..."
+xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$tmp/filesystem.squashfs" >/dev/null 2>&1
+[[ -s "$tmp/filesystem.squashfs" ]] || {
+  echo "The ISO does not contain a readable live/filesystem.squashfs." >&2
+  exit 1
+}
+
+echo "[3/4] Reading and validating every SquashFS block..."
+unsquashfs -t -no-progress "$tmp/filesystem.squashfs"
+
+echo "[4/4] Checking required installer, greeter, welcome and updater files..."
+unsquashfs -ll "$tmp/filesystem.squashfs" > "$tmp/filesystem-list.txt"
+for required in \
+  /usr/bin/calamares \
+  /etc/calamares/settings.conf \
+  /usr/share/applications/zenova-installer.desktop \
+  /usr/bin/zenova-live-greeter \
+  /usr/bin/gtkgreet \
+  /usr/lib/zenova/live_welcome.py \
+  /usr/lib/zenova/update_manager.py \
+  /etc/greetd/config.toml \
+  /etc/greetd/environments \
+  /usr/share/keyrings/zenova-archive-keyring.gpg \
+  /etc/apt/sources.list.d/zenova.list; do
+  grep -Fq "$required" "$tmp/filesystem-list.txt" || {
+    echo "Required file is missing from the live filesystem: $required" >&2
+    exit 1
+  }
+done
+
+sha256sum "$iso"
+echo "LIVE_ISO_VALIDATION=PASS"
