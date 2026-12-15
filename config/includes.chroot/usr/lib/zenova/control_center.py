@@ -331,7 +331,16 @@ class ControlCenter(Gtk.Application):
             try:
                 save_settings(values)
                 apply_gtk_preferences(load_settings())
-                status.set_text("Appearance saved. Restart Zenova apps to apply all colours consistently.")
+                selected_theme = values["appearance"]["theme"]
+                if selected_theme in {"dark", "light"} and shutil.which("gsettings"):
+                    scheme = "prefer-dark" if selected_theme == "dark" else "prefer-light"
+                    subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", scheme],
+                                   capture_output=True, check=False)
+                if shutil.which("gsettings"):
+                    factor = str(values["appearance"]["text_scale"] / 100)
+                    subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "text-scaling-factor", factor],
+                                   capture_output=True, check=False)
+                status.set_text("Appearance saved. GTK apps will use the selected colour scheme; restart apps if a change is not immediate.")
             except (OSError, ValueError) as error:
                 status.set_text(f"Could not save appearance: {error}")
         save.connect("clicked", save_appearance)
