@@ -1,0 +1,11 @@
+---
+componentName: Zenova
+welcomeStyle: sidebar
+welcomeExpanding: true
+windowExpanding: true
+windowSize: 980px, 640px
+productName: Zenova OS
+shortProductName: Zenova
+version: 0.1.0
+shortVersion: 0.1
+bootloaderEntryName: Zenova
