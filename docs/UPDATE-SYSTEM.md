@@ -198,13 +198,12 @@ not be promised as ordinary desktop package updates until separately packaged
 and tested:
 
 - Changes to the kernel flavor, boot integration, custom driver/firmware stack or hardware-support policy. Routine updates to already-installed Debian kernel, initramfs and firmware packages can arrive through the approved APT upgrade path.
-- Live-build boot configuration, bootloader/GRUB and partition/installer
-  configuration, including Calamares modules and disk-layout behavior.
-- Live-build boot configuration, early-boot/live-session services, the
-  Live Welcome environment and the Calamares installer configuration. The
-  installed-system greetd login configuration and greeter dependencies are
-  packaged and can be updated through APT; changes to the bootable Live USB
-  itself still require a new ISO.
+- Live-build boot configuration, bootloader/GRUB, partition/installer
+  configuration (including Calamares modules and disk-layout behavior),
+  early-boot/live-session services and the Live Welcome environment. These
+  changes to the bootable Live USB require a new ISO. The installed-system
+  greetd login configuration and greeter dependencies are packaged and can
+  be updated through APT.
 - Changes to the base Debian package profile that are not represented as package dependencies. New dependencies declared by the Zenova Debian package can be installed during its approved package upgrade.
 - Existing users' copied `~/.config/labwc`, Waybar, Wofi and other skeleton
   settings. A versioned, additive migration now adds the power-menu module,
