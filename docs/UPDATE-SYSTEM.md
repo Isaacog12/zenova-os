@@ -200,10 +200,17 @@ and tested:
 - Changes to the kernel flavor, boot integration, custom driver/firmware stack or hardware-support policy. Routine updates to already-installed Debian kernel, initramfs and firmware packages can arrive through the approved APT upgrade path.
 - Live-build boot configuration, bootloader/GRUB, partition/installer
   configuration (including Calamares modules and disk-layout behavior),
-  early-boot/live-session services and the Live Welcome environment. These
-  changes to the bootable Live USB require a new ISO. The installed-system
-  greetd login configuration and greeter dependencies are packaged and can
-  be updated through APT.
+  early-boot/live-session services, the Live Welcome environment and the
+  installed-system greetd service wiring. These changes to the bootable Live
+  USB require a new ISO. The greeter executable, wlgreet theme, wallpaper,
+  desktop launcher and declared dependencies are in the updateable package,
+  but an installed system must already have the Zenova greetd command wiring.
+- Base-system configuration files owned by Debian packages (including the
+  firewalld main config, default firewalld zone, auditd main config and
+  zramswap defaults) are installed into the ISO but deliberately not claimed
+  by the Zenova .deb. They need a separate drop-in/migration or a new ISO to
+  change safely; packaging them as a second owner would cause dpkg file
+  conflicts.
 - Changes to the base Debian package profile that are not represented as package dependencies. New dependencies declared by the Zenova Debian package can be installed during its approved package upgrade.
 - Existing users' copied `~/.config/labwc`, Waybar, Wofi and other skeleton
   settings. A versioned, additive migration now adds the power-menu module,
