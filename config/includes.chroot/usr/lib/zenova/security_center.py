@@ -44,6 +44,7 @@ def checks() -> list[tuple[str, str]]:
     apparmor = command("aa-enabled")
     firewall = command("firewall-cmd", "--state")
     zone = command("firewall-cmd", "--get-active-zones")
+    rules = command("firewall-cmd", "--list-all")
     audit = command("systemctl", "is-active", "auditd.service")
     usbguard = command("systemctl", "is-active", "usbguard.service")
     updates = command("systemctl", "is-enabled", "unattended-upgrades.service")
