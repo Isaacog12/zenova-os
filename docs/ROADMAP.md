@@ -54,7 +54,8 @@ encrypt, copy the operating system or install a bootloader.
 - [ ] AppImage integration and FUSE compatibility tests
 - [ ] Wine installer and representative Windows app tests
 - [ ] Proton/Steam opt-in and GPU support tests
-- [ ] Android runtime opt-in and hardware gating
+- [x] Optional Waydroid installation script using Debian Trixie backports, binder check and low-memory warning
+- [ ] Android runtime boot and APK compatibility tests
 
 ## M5 — Release qualification
 - [ ] Hardware test matrix across Intel, AMD, NVIDIA and software rendering
