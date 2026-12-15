@@ -131,6 +131,8 @@ class ZenovaDock(Gtk.Application):
         vertical = position in {"left", "right"}
         dock = Gtk.Box(orientation=Gtk.Orientation.VERTICAL if vertical else Gtk.Orientation.HORIZONTAL, spacing=5)
         dock.add_css_class("dock")
+        dock.set_halign(Gtk.Align.CENTER)
+        dock.set_valign(Gtk.Align.CENTER)
 
         for index, (label, icon_name, command) in enumerate(APPS):
             if index == 4:
