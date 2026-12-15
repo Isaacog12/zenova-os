@@ -24,7 +24,7 @@ Zenova uses Calamares 3.3 from Debian 13 (Trixie) as the disk-installation engin
 - Alongside mode delegates supported partition shrinking and free-space installation to Calamares/KPMCore. Existing Windows or data partitions should not be selected for formatting.
 - Manual partitioning is for users who understand mount points and formatting. The root filesystem must be assigned to `/`; an existing EFI partition should be mounted at `/boot/efi` without formatting it.
 - Automated LUKS options are disabled until Zenova has a fully tested encrypted boot and recovery path.
-- GRUB is configured for UEFI and legacy BIOS. Debian's GRUB EFI package uses the `debian` EFI directory name; Zenova branding remains in the installer UI and boot menu.
+- GRUB is configured for UEFI and legacy BIOS. Debian's GRUB EFI package uses the `debian` EFI directory name; Zenova branding remains in the installer UI and boot menu. The installer does not overwrite the generic EFI fallback boot path.
 - GRUB's OS-prober is enabled to discover other operating systems where supported.
 - A separate read-only Zenova storage preview remains available and never writes to disks.
 
