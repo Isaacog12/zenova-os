@@ -120,15 +120,23 @@ def migrate_labwc_keys(path: Path) -> bool:
     keyboard = root.find("keyboard")
     if keyboard is None:
         return False
-    if keyboard.find("./keybind[@key='XF86PowerOff']") is not None:
-        return False
-    keybind = ET.SubElement(keyboard, "keybind", {"key": "XF86PowerOff"})
-    ET.SubElement(keybind, "action", {"name": "Execute", "command": "wlogout --layout /usr/lib/zenova/wlogout-layout --css /usr/lib/zenova/wlogout-style.css"})
-    _backup(path)
-    ET.indent(tree, space="  ")
-    _atomic_write(path, ET.tostring(root, encoding="unicode") + "\n")
-    return True
-
+    changed = False
+    power_command = "wlogout --layout /usr/lib/zenova/wlogout-layout --css /usr/lib/zenova/wlogout-style.css"
+    escape = keyboard.find("./keybind[@key='W-Escape']")
+    if escape is not None:
+        action = escape.find("./action[@name='Execute']")
+        if action is not None and action.get("command") == "wlogout":
+            action.set("command", power_command)
+            changed = True
+    if keyboard.find("./keybind[@key='XF86PowerOff']") is None:
+        keybind = ET.SubElement(keyboard, "keybind", {"key": "XF86PowerOff"})
+        ET.SubElement(keybind, "action", {"name": "Execute", "command": power_command})
+        changed = True
+    if changed:
+        _backup(path)
+        ET.indent(tree, space="  ")
+        _atomic_write(path, ET.tostring(root, encoding="unicode") + "\n")
+    return changed
 
 def run_migrations(home: Path | None = None) -> list[str]:
     global HOME, MARKER
