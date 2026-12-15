@@ -26,6 +26,11 @@ bluez
 rfkill
 libinput-tools
 fwupd
+lm-sensors
+smartmontools
+nvme-cli
+bolt
+iio-sensor-proxy
 upower
 power-profiles-daemon
 gvfs
