@@ -111,8 +111,24 @@ class UpdateManager(Gtk.Application):
 
     def _install_worker(self):
         try:
-            result = subprocess.run(["pkexec", "apt-get", "upgrade", "-y"], text=True, capture_output=True, timeout=3600, check=False)
-            detail = (result.stdout + "\n" + result.stderr)[-8000:]
+            # Re-check the exact plan immediately before elevation. Never silently
+            # install packages that were not in the list the user reviewed.
+            review = subprocess.run(["apt-get", "-s", "upgrade"], text=True,
+                                    capture_output=True, timeout=120, check=False)
+            if review.returncode != 0:
+                GLib.idle_add(self._show_check_error,
+                              (review.stderr or review.stdout)[-5000:])
+                return
+            current = [line for line in review.stdout.splitlines()
+                       if line.startswith("Inst ")]
+            if current != self.reviewed_updates:
+                GLib.idle_add(self._show_updates, current)
+                GLib.idle_add(self._show_plan_changed)
+                return
+            result = subprocess.run(["pkexec", "apt-get", "upgrade", "-y"],
+                                    text=True, capture_output=True,
+                                    timeout=3600, check=False)
+            detail = (result.stdout + "\\n" + result.stderr)[-8000:]
             GLib.idle_add(self._show_install_result, result.returncode, detail)
         except (OSError, subprocess.TimeoutExpired) as error:
             GLib.idle_add(self._show_install_result, 1, str(error))
