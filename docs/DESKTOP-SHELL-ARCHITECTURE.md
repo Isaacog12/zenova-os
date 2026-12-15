@@ -28,7 +28,7 @@ The first implementation may ship these as a single GTK application with separat
 - Use GTK4 Layer Shell for panels, docks and desktop overlays.
 - Use standard desktop-entry and XDG application conventions for application discovery and launching.
 - Use layer-shell surfaces only for shell-owned surfaces; do not create fake window decorations that interfere with application input.
-- Use supported Wayland protocols for workspaces and foreign toplevel/taskbar state. Detect missing protocol support and degrade gracefully.
+- Use supported Wayland protocols for workspaces and foreign toplevel/taskbar state. Waybar taskbar uses labwc's wlr-foreign-toplevel-management protocol; detect missing protocol support and degrade gracefully.
 - Keep labwc responsible for window placement, focus, keyboard shortcuts and window management.
 - Preserve XWayland for compatible legacy applications.
 
