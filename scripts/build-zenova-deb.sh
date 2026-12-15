@@ -58,7 +58,9 @@ for relative in \
   etc/xdg/autostart/zenova-first-run.desktop \
   etc/greetd/config.toml \
   etc/greetd/environments \
-  etc/greetd/zenova.css; do
+  etc/greetd/zenova.css \
+  etc/wlogout/layout \
+  etc/wlogout/style.css; do
   copy_conffile "$relative"
 done
 
