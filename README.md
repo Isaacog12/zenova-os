@@ -35,7 +35,6 @@ The approved product requirements are recorded in [docs/PRODUCT-SPEC.md](docs/PR
 - `packaging/` and `scripts/`: Zenova Debian package construction, signed APT archive generation and CI validation
 - `tests/`: installer, desktop, security and update-delivery tests
 - `.gitlab-ci.yml`: authoritative validation, signed APT publishing and ISO build pipeline
-- `.gitlab-ci.yml`: GitLab CI build pipeline
 
 ## Build the development live image
 
