@@ -1,23 +1,33 @@
 {
   "layer": "top",
   "position": "top",
-  "height": 34,
+  "height": 36,
   "spacing": 10,
   "modules-left": ["custom/zenova", "wlr/workspaces", "wlr/taskbar"],
   "modules-center": ["clock"],
   "modules-right": ["network", "pulseaudio", "bluetooth", "battery", "memory", "cpu", "tray"],
   "custom/zenova": {
-    "format": "◆  Zenova",
+    "format": "ZENOVA",
     "tooltip": false,
     "on-click": "wofi --show drun"
   },
   "wlr/workspaces": {"format": "{name}", "on-click": "activate"},
-  "wlr/taskbar": {"format": "{icon}", "icon-size": 16, "tooltip-format": "{title}"},
+  "wlr/taskbar": {"format": "{title}", "icon-size": 16, "tooltip-format": "{title}"},
   "clock": {"format": "{:%a, %d %b  %H:%M}", "tooltip": true},
-  "network": {"format-wifi": "  {essid}", "format-ethernet": "󰈀  Wired", "format-disconnected": "󰖪  Offline", "tooltip-format": "{ifname}: {ipaddr}"},
-  "pulseaudio": {"format": "{icon} {volume}%", "format-muted": "󰝟  Muted", "format-icons": {"default": ["", "", ""]}, "on-click": "pavucontrol"},
-  "bluetooth": {"format": "", "format-disabled": "󰂲", "on-click": "blueman-manager"},
-  "battery": {"states": {"warning": 25, "critical": 10}, "format": "{icon} {capacity}%", "format-icons": ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"]},
+  "network": {
+    "format-wifi": "Wi-Fi {essid}",
+    "format-ethernet": "Wired",
+    "format-disconnected": "Offline",
+    "tooltip-format": "{ifname}: {ipaddr}",
+    "on-click": "nm-connection-editor"
+  },
+  "pulseaudio": {
+    "format": "Audio {volume}%",
+    "format-muted": "Audio muted",
+    "on-click": "pavucontrol"
+  },
+  "bluetooth": {"format": "Bluetooth", "format-disabled": "Bluetooth off", "on-click": "blueman-manager"},
+  "battery": {"states": {"warning": 25, "critical": 10}, "format": "Battery {capacity}%", "format-charging": "Charging {capacity}%"},
   "memory": {"format": "RAM {percentage}%"},
   "cpu": {"format": "CPU {usage}%"},
   "tray": {"spacing": 8}
