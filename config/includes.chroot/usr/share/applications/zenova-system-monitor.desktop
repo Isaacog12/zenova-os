@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Zenova System Monitor
+Comment=Monitor system resources and processes
+Exec=gnome-system-monitor
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;
+StartupNotify=true
