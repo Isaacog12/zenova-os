@@ -46,8 +46,8 @@ and updater files. A GitHub-compatible release artifact and checksum publishing
 route remains to be implemented.
 
 A source-level change or a successful package build is not proof that the
-pipeline passed. No successful current-main pipeline, QEMU boot or installer
-run is being claimed until the actual GitLab job and runtime tests succeed.
+pipeline passed. No successful current-main GitHub Actions run, ISO build, QEMU boot or installer
+run is being claimed until the corresponding jobs and runtime tests succeed.
 
 ## Development live-session login
 The live username is `zenova`. Before greetd starts, a systemd unit generates
