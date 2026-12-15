@@ -11,4 +11,11 @@ systemctl enable zenova-live-password.service
 systemctl enable greetd.service
 systemctl enable firewalld.service
 systemctl enable auditd.service
+# Enable optional performance services only when their units are present.
+if systemctl list-unit-files power-profiles-daemon.service --no-legend 2>/dev/null | grep -q power-profiles-daemon.service; then
+    systemctl enable power-profiles-daemon.service
+fi
+if systemctl list-unit-files zramswap.service --no-legend 2>/dev/null | grep -q zramswap.service; then
+    systemctl enable zramswap.service
+fi
 systemctl disable usbguard.service || true
