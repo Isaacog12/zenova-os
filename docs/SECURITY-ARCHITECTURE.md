@@ -57,7 +57,8 @@ The baseline addresses malicious downloads, compromised websites, untrusted loca
 - APT signature verification is enabled in live-build and hardened with explicit APT settings.
 - Firewalld is enabled at boot; the default public zone opens no inbound service.
 - Security updates are downloaded for review; unattended installation is disabled to preserve user approval.
-- Zenova Security Center provides a read-only status overview, reports audit and USBGuard state, and displays declared Flatpak permissions. Interactive permission editing remains pending.
+- Zenova Security Center provides a read-only status overview, reports audit and USBGuard state, displays declared Flatpak permissions, lists listening sockets and enabled services, and reports block-device layout, TPM2 availability, Secure Boot state and selected runtime kernel protections. Interactive permission editing remains pending.
+- A detailed requirement-by-requirement hardening backlog and qualification status is maintained in SECURITY-HARDENING-REQUIREMENTS.md.
 
 ## Qualification gates
 Do not mark a control production-ready until the built ISO has been tested. Required tests include:
