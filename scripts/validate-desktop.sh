@@ -82,9 +82,22 @@ grep -Fq 'usermod -aG video _greetd' "$root/scripts/build-zenova-deb.sh"
 grep -Fq '/usr/sbin/wlgreet' "$root/config/includes.chroot/usr/bin/zenova-live-wlgreet-session"
 grep -Fq '/etc/zenova/wlgreet.toml' "$root/config/includes.chroot/usr/bin/zenova-live-wlgreet-session"
 python3 - "$root" <<'PY'
-import json, pathlib, sys, xml.etree.ElementTree as ET
+import json, pathlib, sys, tomllib, xml.etree.ElementTree as ET
 root = pathlib.Path(sys.argv[1])
 json.loads((root / "config/includes.chroot/etc/skel/.config/waybar/config").read_text())
+tomllib.loads((root / "config/includes.chroot/etc/zenova/wlgreet.toml").read_text())
+layout = (root / "config/includes.chroot/usr/lib/zenova/wlogout-layout").read_text()
+decoder = json.JSONDecoder()
+index = 0
+buttons = []
+while index < len(layout):
+    while index < len(layout) and layout[index].isspace():
+        index += 1
+    if index >= len(layout):
+        break
+    item, index = decoder.raw_decode(layout, index)
+    buttons.append(item)
+assert {item["label"] for item in buttons} == {"lock", "logout", "suspend", "hibernate", "reboot", "shutdown"}, "Power menu actions are incomplete"
 json.loads((root / "config/includes.chroot/etc/zenova/defaults.json").read_text())
 rc = ET.parse(root / "config/includes.chroot/etc/skel/.config/labwc/rc.xml")
 ET.parse(root / "config/includes.chroot/etc/skel/.config/labwc/menu.xml")
