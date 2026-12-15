@@ -17,7 +17,7 @@ validate:
   timeout: 20m
   script:
     - apt-get update
-    - apt-get install -y --no-install-recommends git bash python3 ca-certificates
+    - apt-get install -y --no-install-recommends git bash python3 ca-certificates dpkg-dev
     - cd "$CI_PROJECT_DIR" && bash -n scripts/check-build-host.sh && bash -n scripts/verify-checksum.sh && bash -n scripts/validate-desktop.sh && bash -n scripts/install-windows-compat.sh && bash -n scripts/install-android-compat.sh && bash -n scripts/validate-security.sh && bash -n scripts/zenova-hardware-report.sh && bash -n scripts/diagnose-live-build-runner.sh
     - cd "$CI_PROJECT_DIR" && sh -n config/auto/config
     - cd "$CI_PROJECT_DIR" && test -s config/package-lists/zenova-base.list.chroot && test -s config/package-lists/zenova-desktop.list.chroot
@@ -25,6 +25,10 @@ validate:
     - cd "$CI_PROJECT_DIR" && bash scripts/validate-security.sh
     - cd "$CI_PROJECT_DIR" && python3 -m py_compile installer/zenova-installer.py installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py config/includes.chroot/usr/lib/zenova/installer_gui.py config/includes.chroot/usr/lib/zenova/control_center.py config/includes.chroot/usr/lib/zenova/first_run.py config/includes.chroot/usr/lib/zenova/update_manager.py
     - cd "$CI_PROJECT_DIR" && cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py
+    - cd "$CI_PROJECT_DIR" && bash -n scripts/build-zenova-deb.sh
+    - cd "$CI_PROJECT_DIR" && bash scripts/build-zenova-deb.sh 0.1.0~ci "$CI_PROJECT_DIR/dist/packages"
+    - cd "$CI_PROJECT_DIR" && dpkg-deb --field dist/packages/zenova-desktop_0.1.0~ci_all.deb Package Version Architecture
+    - cd "$CI_PROJECT_DIR" && dpkg-deb --contents dist/packages/zenova-desktop_0.1.0~ci_all.deb | grep -q '/usr/lib/zenova/update_manager.py'
     - cd "$CI_PROJECT_DIR" && python3 -m unittest discover -s tests -v
 
 build-iso:
