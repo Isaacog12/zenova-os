@@ -7,11 +7,11 @@ This audit separates source inspection from a successful CI execution. GitHub Ac
 ## Confirmed pipeline protections
 
 - GitLab validation and ISO build are separate stages; the ISO stage depends on successful validation.
-- The ISO is uploaded to the Generic Package Registry. The GitLab job artifact contains only the checksum manifest and a small download-location text file, avoiding the previous oversized ISO job-artifact upload (HTTP 413).
-- The build is extracted to `/work` rather than the runner's `/builds` workspace, because the latter may be mounted with `nodev`.
+- The retired GitLab pipeline uploaded the ISO to its Generic Package Registry; this is historical and is no longer the active release path.
+- The legacy GitLab build used `/work` to avoid a possible `nodev` workspace. The current GitHub script builds from the checked-out workspace after checking mount/device capabilities.
 - The pipeline probes whether a copied `/dev/null` device node can be used on `/work` before starting live-build.
 - The runner diagnostic now checks that the generated live-build chroot has a writable character-device `/dev/null` before `lb chroot`. It fails early with a direct error instead of allowing package post-install scripts to produce a long series of misleading dpkg failures.
-- The ISO upload uses the GitLab job token and Generic Package Registry rather than the size-limited job-artifact archive.
+- The current GitHub workflow retains the ISO and checksum manifest as a workflow artifact; it does not use GitLab package registry.
 
 ## Corrections made during this audit
 
@@ -23,18 +23,18 @@ This audit separates source inspection from a successful CI execution. GitHub Ac
 - The base and desktop package lists target Debian 13 (Trixie) and include the `non-free-firmware` archive component.
 - The reviewed firmware, GTK4 layer-shell introspection and GNOME Software plugin package names are present in Debian Trixie package metadata.
 - The GitHub Actions workflow is configured to check shell syntax, desktop/security validation scripts, Python compilation, copied installer-source consistency, Debian package construction and unit tests. Its first successful run is still pending.
-- The ISO job now uses the 50 GB `saas-linux-medium-amd64` runner. The 30 GB small runner is retained for validation and Pages publishing.
+- The current GitHub ISO job uses `ubuntu-24.04`; the build script fails early unless at least 32 GiB is free. A GitHub-hosted runner's capacity is not assumed.
 - The build preflight requires 32 GiB free on the `/work` filesystem and checks mount/device-node capabilities before live-build.
 - After `lb chroot`, the pipeline runs `dpkg --audit` and `apt-get check`, then checks the Calamares, wlgreet, Zenova Live Welcome, updater migration and power-menu files.
 - After `lb binary`, `scripts/validate-live-iso.sh` checks the El Torito boot catalog, extracts the actual `live/filesystem.squashfs`, runs `unsquashfs -t` over all SquashFS blocks, and checks the required installer/greeter/updater files.
-- The ISO SHA256 manifest is uploaded alongside the ISO in the Generic Package Registry so the downloaded ISO can be verified.
+- The ISO SHA256 manifest is uploaded alongside the ISO as a GitHub Actions artifact.
 
 ## Still unverified / external blockers
 
 - No successful GitHub Actions run has yet been verified for the current `main` branch. The workflow is active, but the repository's legacy deleted `BuildFailed` workflow continues to report `startup_failure` with zero jobs.
-- The current GitHub Actions workflow builds and validates the Debian package but does not yet build the ISO. A standard GitHub-hosted runner has not been qualified for the project's live-build disk and device requirements. A separate adequately sized ISO build runner is still required.
-- A GitHub-based signed APT repository publishing and ISO artifact retention path has not yet been implemented or verified.
-- No successful current-main pipeline after the latest changes has been verified. No resulting ISO, successful checksum verification, QEMU boot, installer test or physical USB qualification is being claimed.
+- GitHub Actions now defines an on-demand/tag-triggered ISO job using `scripts/build-zenova-iso.sh`. Its real execution remains unverified.
+- A signed APT repository publishing path remains separate; it is not required for ISO construction because the Zenova desktop package is built locally and installed from `config/packages.chroot`. The ISO artifact path is now defined in GitHub Actions.
+- No successful current-main ISO workflow run or resulting ISO is being claimed yet. The build script and integrity gate are committed, but execution remains unverified.
 - GitHub Actions has a newly added active workflow, but the observed push runs are still associated with the deleted legacy `BuildFailed` workflow and create zero jobs. The new workflow has not yet produced a verifiable run.
 
 ## Release rule
@@ -53,4 +53,4 @@ The old GitLab project is being retired by the project owner. Its runner and Pag
 3. The HTTP 413 mitigation is in place by uploading the ISO to the Generic Package Registry, but this depends on registry enablement and job-token package-write permission.
 4. There is no successful current-branch GitLab pipeline evidence. Treat the pipeline as likely to remain blocked/fail until a real run proves otherwise.
 
-The 413 issue has a mitigation, not a verified resolution. The `/dev/null` issue has earlier detection, not a guaranteed runner fix. Package installation and the full ISO build remain unverified. The new SquashFS integrity gate should prevent an internally corrupt live filesystem from being published, but it has not yet been observed passing on a real pipeline run.
+The previous GitLab HTTP 413 and `/dev/null` notes above describe the retired pipeline. The current GitHub build script runs an explicit mount/device preflight, checks the generated chroot's `/dev/null`, verifies package configuration with `dpkg --audit` and `apt-get check`, and then validates the complete ISO data area plus every embedded SquashFS block before upload. These source-level gates are committed; no successful execution is claimed yet.
