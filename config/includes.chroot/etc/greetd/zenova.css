@@ -1,0 +1,9 @@
+window {
+  background-color: #0b1020;
+}
+box#body {
+  background-color: rgba(16, 22, 41, 0.96);
+  border: 1px solid rgba(169, 156, 255, 0.35);
+  border-radius: 18px;
+  padding: 30px;
+}
