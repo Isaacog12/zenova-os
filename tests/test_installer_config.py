@@ -34,6 +34,11 @@ class CalamaresConfigurationTests(unittest.TestCase):
         self.assertEqual(config['efi']['mountPoint'], '/boot/efi')
         self.assertEqual(config['efi']['minimumSize'], '32MiB')
         self.assertFalse(config['enableLuksAutomatedPartitioning'])
+        restrictions = config['directoryFilesystemRestrictions']
+        root_rule = next(rule for rule in restrictions if rule['mountpoint'] == '/')
+        efi_rule = next(rule for rule in restrictions if rule['mountpoint'] == 'efi')
+        self.assertEqual(root_rule['allowedFilesystemTypes'], ['ext4', 'btrfs', 'xfs'])
+        self.assertEqual(efi_rule['allowedFilesystemTypes'], ['fat32'])
 
     def test_live_squashfs_is_the_installer_source(self):
         config = load_yaml('modules/unpackfs.conf')
