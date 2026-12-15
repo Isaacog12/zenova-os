@@ -75,9 +75,11 @@ class ZenovaDock(Gtk.Application):
         self.window = None
         self.images: list[Gtk.Image] = []
         self.buttons: list[Gtk.Button] = []
-        self.preferences = load_settings().get("dock", {})
+        all_preferences = load_settings()
+        self.preferences = all_preferences.get("dock", {})
+        self.reduced_motion = all_preferences.get("appearance", {}).get("reduced_motion", False)
         self.icon_size = int(self.preferences.get("icon_size", 42))
-        self.magnification = bool(self.preferences.get("magnification", True))
+        self.magnification = bool(self.preferences.get("magnification", True)) and not self.reduced_motion
 
     def do_activate(self):
         if self.window:
