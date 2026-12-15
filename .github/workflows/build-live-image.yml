@@ -35,6 +35,8 @@ jobs:
           test -s config/package-lists/zenova-base.list.chroot
           test -s config/package-lists/zenova-desktop.list.chroot
           bash scripts/validate-desktop.sh
+          python3 -m py_compile installer/zenova-installer.py installer/storage.py
+          python3 -m unittest discover -s tests -v
 
       - name: Verify Debian Trixie desktop packages
         run: |
