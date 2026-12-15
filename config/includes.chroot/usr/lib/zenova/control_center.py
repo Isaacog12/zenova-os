@@ -11,6 +11,8 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gdk, Gtk
 
+from settings import load_settings, save_settings
+
 
 CSS = b"""
 window { background: #0b1020; color: #e8edff; }
@@ -101,6 +103,7 @@ class ControlCenter(Gtk.Application):
         pages = [
             ("overview", "Overview", self.overview_page()),
             ("appearance", "Appearance", self.info_page("Appearance", "Zenova uses a dark Adwaita base theme. More theme controls will arrive in a later release.", [("Theme", "Adwaita Dark"), ("Icon set", "Adwaita"), ("Compositor", "labwc / Wayland")])),
+            ("personalization", "Dock & Preferences", self.preferences_page()),
             ("hardware", "Hardware", self.hardware_page()),
             ("security", "Security", self.security_page()),
             ("about", "About Zenova", self.about_page()),
@@ -202,6 +205,68 @@ class ControlCenter(Gtk.Application):
         box = self.page(title, description)
         for key, value in rows:
             box.append(self.card(key, value))
+        return box
+
+    def preferences_page(self):
+        settings = load_settings()
+        dock = settings.get("dock", {})
+        box = self.page(
+            "Dock & Preferences",
+            "Choose how the Zenova dock behaves. Changes are saved to your user profile and take effect the next time the dock starts."
+        )
+
+        position_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        position_label = Gtk.Label(label="Dock position")
+        position_label.set_xalign(0)
+        position_label.set_hexpand(True)
+        position_row.append(position_label)
+        position_select = Gtk.DropDown.new_from_strings(["Bottom", "Left", "Right"])
+        position_select.set_selected({"bottom": 0, "left": 1, "right": 2}.get(dock.get("position", "bottom"), 0))
+        position_row.append(position_select)
+        position_row.add_css_class("panel")
+        box.append(position_row)
+
+        size_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        size_label = Gtk.Label(label="Dock icon size")
+        size_label.set_xalign(0)
+        size_label.set_hexpand(True)
+        size_row.append(size_label)
+        size_select = Gtk.DropDown.new_from_strings(["Small", "Default", "Large"])
+        size_select.set_selected({36: 0, 42: 1, 48: 2}.get(dock.get("icon_size", 42), 1))
+        size_row.append(size_select)
+        size_row.add_css_class("panel")
+        box.append(size_row)
+
+        magnification = Gtk.CheckButton(label="Enable pointer magnification")
+        magnification.set_active(dock.get("magnification", True))
+        magnification.add_css_class("panel")
+        box.append(magnification)
+
+        status = Gtk.Label(label="")
+        status.add_css_class("muted")
+        status.set_xalign(0)
+        save = Gtk.Button(label="Save preferences")
+        save.add_css_class("action")
+        save.set_halign(Gtk.Align.START)
+
+        def save_preferences(_button):
+            position = ["bottom", "left", "right"][position_select.get_selected()]
+            icon_size = [36, 42, 48][size_select.get_selected()]
+            try:
+                save_settings({
+                    "dock": {
+                        "position": position,
+                        "icon_size": icon_size,
+                        "magnification": magnification.get_active()
+                    }
+                })
+                status.set_text("Saved. Restart the dock or sign out and back in to apply.")
+            except (OSError, ValueError) as error:
+                status.set_text(f"Could not save preferences: {error}")
+
+        save.connect("clicked", save_preferences)
+        box.append(save)
+        box.append(status)
         return box
 
     def hardware_page(self):
