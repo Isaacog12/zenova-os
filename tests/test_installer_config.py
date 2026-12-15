@@ -5,7 +5,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 CALAMARES = ROOT / 'config/includes.chroot/etc/calamares'
 PACKAGES = ROOT / 'config/package-lists/zenova-desktop.list.chroot'
-BASE_PACKAGES = ROOT / 'config/package-lists/zenova-base.list.chroot''
+BASE_PACKAGES = ROOT / 'config/package-lists/zenova-base.list.chroot'
 
 def load_yaml(relative):
     with (CALAMARES / relative).open(encoding='utf-8') as handle:
