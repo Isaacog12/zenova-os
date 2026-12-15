@@ -40,6 +40,11 @@ install -m 0644 "$desktop_entry" "$pkg/usr/share/applications/zenova-update-mana
 setup_entry="$source_root/usr/share/applications/zenova-setup.desktop"
 [[ -s "$setup_entry" ]] || { echo "Missing setup desktop entry." >&2; exit 1; }
 install -m 0644 "$setup_entry" "$pkg/usr/share/applications/zenova-setup.desktop"
+for entry in zenova-control-center.desktop zenova-launcher.desktop; do
+  source_entry="$source_root/usr/share/applications/$entry"
+  [[ -s "$source_entry" ]] || { echo "Missing desktop entry: $entry" >&2; exit 1; }
+  install -m 0644 "$source_entry" "$pkg/usr/share/applications/$entry"
+done
 
 mkdir -p "$output_dir"
 output="$output_dir/zenova-desktop_${version}_all.deb"
