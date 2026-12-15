@@ -2,7 +2,7 @@
 
 ## Installer direction
 
-Zenova uses Calamares 3.3 from Debian 13 (Trixie) as the disk-installation engine rather than implementing partition-table, filesystem and bootloader writes in a new GTK program. Calamares is distribution-independent and provides automated alongside/replace/erase and manual partitioning; Zenova supplies its own branding, module configuration and live-image integration.
+Zenova uses Debian 13 (Trixie)'s Calamares 3.3.14 package as the disk-installation engine rather than implementing partition-table, filesystem and bootloader writes in a new GTK program. Calamares is distribution-independent and provides automated alongside/replace/erase and manual partitioning; Zenova supplies its own branding, module configuration and live-image integration.
 
 ## Guided flow
 
