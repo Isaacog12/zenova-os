@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <core>
+    <decoration>server</decoration>
+    <gap>8</gap>
+  </core>
+  <keyboard>
+    <keybind key="W-Return"><action name="Execute" command="foot"/></keybind>
+    <keybind key="W-d"><action name="Execute" command="wofi --show drun"/></keybind>
+    <keybind key="W-e"><action name="Execute" command="thunar"/></keybind>
+    <keybind key="W-q"><action name="Close"/></keybind>
+    <keybind key="W-f"><action name="ToggleMaximize"/></keybind>
+    <keybind key="W-Escape"><action name="Execute" command="wlogout"/></keybind>
+    <keybind key="Print"><action name="Execute" command="grim -g &quot;$(slurp)&quot; - | wl-copy"/></keybind>
+    <keybind key="W-Left"><action name="GoToDesktop" to="left"/></keybind>
+    <keybind key="W-Right"><action name="GoToDesktop" to="right"/></keybind>
+  </keyboard>
+  <mouse>
+    <default/>
+    <context name="Root">
+      <mousebind button="Right" action="Press"><action name="ShowMenu" menu="root-menu"/></mousebind>
+    </context>
+  </mouse>
+</labwc_config>
