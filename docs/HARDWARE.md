@@ -1,25 +1,34 @@
-# Hardware Qualification
+# Hardware support and test policy
 
-## Minimum target
-- x86-64 CPU.
-- 4 GB RAM.
-- 20 GB free disk space recommended for a basic installation; more for applications and snapshots.
-- Integrated graphics supported through available kernel/Mesa drivers; dedicated GPU is optional.
-- UEFI firmware recommended.
+## Initial target
+- x86-64 laptops with 4 GB RAM or more.
+- Integrated graphics are sufficient; a discrete GPU is not required.
+- UEFI systems are the primary target. Legacy BIOS support is a later compatibility task.
+- 20 GiB free disk space is the minimum development installation target; more is recommended.
+
+## Graphics
+Zenova's initial desktop uses labwc on Wayland with Mesa. The live image includes
+open-source Mesa drivers and permits wlroots software-renderer fallback where
+hardware acceleration is unavailable. Software rendering is a compatibility
+fallback, not a performance guarantee. Some systems with broken firmware,
+unsupported display controllers or no usable DRM device may still need a
+separate X11 recovery session.
 
 ## Required test matrix
-- 4 GB RAM + integrated Intel graphics.
-- 4 GB RAM + integrated AMD graphics.
-- 4 GB RAM + supported NVIDIA graphics.
-- 8 GB RAM + integrated graphics.
-- 8 GB RAM + hybrid graphics.
-- Software-rendering fallback without hardware acceleration.
-- Wi-Fi, Bluetooth, audio, webcam, touchpad, suspend/resume and external display.
+- Intel integrated graphics, including older supported generations.
+- AMD integrated graphics and Radeon laptops.
+- NVIDIA systems using the available open drivers; proprietary driver support is
+  not assumed for the initial release.
+- llvmpipe/software-rendering fallback.
+- Wi-Fi, Bluetooth, audio, webcam, touchpad, keyboard, suspend/resume, battery
+  reporting, external displays and multiple display scaling settings.
 
-## Performance qualification
-Targets are measured on reference hardware and are not guarantees for every laptop:
-- Keep idle memory as low as practical; aim below 1.2 GB for the base desktop session.
-- No mandatory heavyweight services in the 4 GB profile.
-- Maintain basic desktop responsiveness under memory pressure.
-- Record boot and application-launch timings in repeatable tests.
-- Measure battery drain against a reference OS on the same hardware and workload.
+## Memory and performance
+The 4 GiB target requires measuring idle RAM, boot time, application launch time,
+and responsiveness on actual devices. The proposed idle memory target is not
+verified yet. Firefox and Android/Windows compatibility runtimes may use
+substantial additional memory; optional runtimes will not be enabled by default.
+
+## Release gate
+No device is declared supported until a repeatable boot, desktop, networking,
+suspend/resume and recovery test has been recorded for that hardware class.
