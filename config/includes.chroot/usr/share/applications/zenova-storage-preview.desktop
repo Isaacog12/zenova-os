@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Zenova Storage Plan Preview
+Comment=Inspect disks and preview a non-destructive installation plan
+Exec=python3 /usr/lib/zenova/installer_gui.py
+Icon=zenova
+Terminal=false
+Categories=System;
