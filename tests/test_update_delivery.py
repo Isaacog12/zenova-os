@@ -21,6 +21,13 @@ class UpdateDeliveryTests(unittest.TestCase):
         self.assertIn("signed-by=/usr/share/keyrings/zenova-archive-keyring.gpg", source)
         self.assertNotIn("trusted=yes", source)
 
+    def test_updater_refuses_to_report_current_when_zenova_source_is_missing(self):
+        source = (ROOT / "config/includes.chroot/usr/lib/zenova/update_manager.py").read_text()
+        self.assertIn('/etc/apt/sources.list.d/zenova.list', source)
+        self.assertIn('/usr/share/keyrings/zenova-archive-keyring.gpg', source)
+        self.assertIn('signed-by=/usr/share/keyrings/zenova-archive-keyring.gpg', source)
+        self.assertIn('_show_bootstrap_required', source)
+
     def test_existing_install_bootstrap_pins_key_before_adding_apt_source(self):
         source = (ROOT / "scripts/bootstrap-zenova-updates.sh").read_text()
         self.assertIn("curl --fail", source)
