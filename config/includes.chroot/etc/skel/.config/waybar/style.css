@@ -54,3 +54,21 @@ tooltip {
   border: 1px solid rgba(154,164,214,0.35);
   border-radius: 8px;
 }
+
+#wlr-taskbar {
+  padding: 0 8px;
+}
+#wlr-taskbar button {
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  padding: 2px 7px;
+  margin: 3px 2px;
+}
+#wlr-taskbar button.active {
+  background: rgba(116, 103, 248, 0.28);
+  border-bottom: 2px solid #a99cff;
+}
+#wlr-taskbar button:hover {
+  background: rgba(255,255,255,0.10);
+}
