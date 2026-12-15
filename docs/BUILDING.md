@@ -51,7 +51,7 @@ run is being claimed until the actual GitLab job and runtime tests succeed.
 
 ## Development live-session login
 The live username is `zenova`. Before greetd starts, a systemd unit generates
-a new random YESCRYPT password for each Live boot. The GTK `gtkgreet` screen
+a new random YESCRYPT password for each Live boot. The graphical `wlgreet` screen
 shows that temporary credential in the branded background; it is not the
 installed user's password. After login, Zenova Live Welcome opens with
 graphical actions for Install Zenova (Calamares), Explore, Recovery and desktop
