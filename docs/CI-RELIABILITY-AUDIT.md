@@ -34,7 +34,7 @@ This audit separates source inspection from a successful CI execution. It does n
 
 ## Release rule
 
-Do not mark CI, ISO build, installer, security or hardware qualification complete until the corresponding current-branch run or test report succeeds. Do not merge the feature branch into `main` on the basis of source inspection alone.
+Do not mark CI, ISO build, installer, security or hardware qualification complete until the corresponding current-branch run or test report succeeds. The approved desktop implementation is already on `main`; future changes should still be reviewed and tested before release.
 
 
 ## Explicit GitLab go/no-go assessment — 2026-12-15
