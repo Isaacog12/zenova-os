@@ -5,7 +5,9 @@
 # and a tested recovery path are supplied.
 set -eu
 chmod 0440 /etc/sudoers.d/zenova-admin
+chmod 0755 /usr/lib/zenova/set-live-password.sh /usr/bin/zenova-live-greeter /usr/bin/zenova-windows-app /usr/bin/zenova-winetricks /usr/bin/zenova-update-notify
 visudo -cf /etc/sudoers
+systemctl enable zenova-live-password.service
 systemctl enable greetd.service
 systemctl enable firewalld.service
 systemctl enable auditd.service
