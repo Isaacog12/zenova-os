@@ -2,7 +2,7 @@
 Type=Application
 Name=Zenova Settings
 Comment=Personalize your Zenova desktop and preferences
-Exec=python3 /usr/lib/zenova/control_center.py
+Exec=python3 /usr/lib/zenova/settings_app.py
 Icon=preferences-system
 Terminal=false
 Categories=Settings;
