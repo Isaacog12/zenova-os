@@ -12,7 +12,7 @@
     <item label="Web browser"><action name="Execute" command="firefox-esr"/></item>
     <separator/>
     <item label="Lock screen"><action name="Execute" command="python3 /usr/lib/zenova/lock_screen.py"/></item>
-    <item label="Power options"><action name="Execute" command="wlogout"/></item>
+    <item label="Power options"><action name="Execute" command="wlogout --layout /usr/lib/zenova/wlogout-layout --css /usr/lib/zenova/wlogout-style.css"/></item>
     <item label="Log out"><action name="Exit"/></item>
   </menu>
 </openbox_menu>
