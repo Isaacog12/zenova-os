@@ -46,6 +46,12 @@ window#waybar {
   font-size: 16px;
   padding: 0 14px 0 8px;
 }
+#custom-power {
+  color: #ffb4bd;
+  font-size: 17px;
+  font-weight: 700;
+  padding: 0 14px 0 8px;
+}
 #battery.warning { color: #ffcc66; }
 #battery.critical { color: #ff7777; }
 tooltip {
