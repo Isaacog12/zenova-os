@@ -54,7 +54,7 @@ class ZenovaLauncher(Gtk.Application):
         super().__init__(application_id="name.zenova.Launcher")
         self.window = None
         self.flow = None
-        self.apps = []
+        self.apps = {}
 
     def do_activate(self):
         if self.window:
@@ -71,6 +71,7 @@ class ZenovaLauncher(Gtk.Application):
 
         window = Gtk.ApplicationWindow(application=self, title="Zenova")
         window.set_default_size(760, 590)
+        window.set_decorated(False)
         window.set_resizable(True)
 
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
@@ -159,7 +160,7 @@ class ZenovaLauncher(Gtk.Application):
                 content.append(label)
                 button.set_child(content)
                 button.set_tooltip_text(name)
-                button.app_info = app
+                self.apps[button] = app
                 button.connect("clicked", self.launch_app)
                 self.flow.append(button)
                 self.apps.append(button)
@@ -171,7 +172,7 @@ class ZenovaLauncher(Gtk.Application):
         query = self.search.get_text().strip().casefold()
         if not query:
             return True
-        app = getattr(button, "app_info", None)
+        app = self.apps.get(button)
         if app is None:
             return False
         name = app.get_display_name().casefold()
@@ -182,7 +183,7 @@ class ZenovaLauncher(Gtk.Application):
         self.flow.invalidate_filter()
 
     def launch_app(self, button):
-        app = getattr(button, "app_info", None)
+        app = self.apps.get(button)
         if app is None:
             return
         try:
