@@ -68,6 +68,6 @@
   "custom/power": {
     "format": "⏻",
     "tooltip": "Power options · shutdown · restart · sleep · lock",
-    "on-click": "wlogout"
+    "on-click": "wlogout --layout /usr/lib/zenova/wlogout-layout --css /usr/lib/zenova/wlogout-style.css"
   }
 }
