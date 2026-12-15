@@ -93,6 +93,13 @@ class SecurityConfigTests(unittest.TestCase):
         self.assertIn('"Disk encryption and TPM"', source)
         self.assertIn('"Runtime kernel protections"', source)
         self.assertIn('"Application isolation"', source)
+        self.assertIn('"Emergency response"', source)
+
+    def test_incident_response_procedures_exist(self):
+        guide = self.read("docs/SECURITY-INCIDENT-RESPONSE.md")
+        self.assertIn("Suspected malware or account compromise", guide)
+        self.assertIn("Failed update", guide)
+        self.assertIn("Bootloader or startup failure", guide)
         self.assertIn('command("ss", "-lntup")', source)
         self.assertIn('command("lsblk", "-o", "NAME,TYPE,FSTYPE,MOUNTPOINTS")', source)
 
