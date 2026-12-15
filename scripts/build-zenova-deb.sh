@@ -120,6 +120,7 @@ cat > "$pkg/DEBIAN/postinst" <<'POSTINST'
 set -e
 if command -v systemctl >/dev/null 2>&1; then
   systemctl --global enable zenova-update-notify.timer >/dev/null 2>&1 || true
+  systemctl --global enable zenova-config-migrate.service >/dev/null 2>&1 || true
   systemctl daemon-reload >/dev/null 2>&1 || true
 fi
 exit 0
