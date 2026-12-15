@@ -39,6 +39,7 @@ tuigreet
 network-manager-gnome
 pipewire
 pipewire-pulse
+pulseaudio-utils
 wireplumber
 pavucontrol
 blueman
