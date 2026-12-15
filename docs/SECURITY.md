@@ -10,7 +10,7 @@ Protect users against malicious applications, untrusted downloads, network attac
 4. Standard user account for daily work; administrator elevation requires authentication.
 5. Firewall enabled by default with unsolicited inbound traffic restricted.
 6. Application sandboxing and explicit permissions where supported.
-7. Security-update notifications and configurable automatic security updates.
+7. Automatic Debian security updates are configured; automatic reboot is disabled so users retain control of restart timing.
 8. Security logs with privacy-conscious retention.
 9. No telemetry by default; diagnostics must be opt-in and documented.
 10. Installer previews every target disk and operation before any modification.
