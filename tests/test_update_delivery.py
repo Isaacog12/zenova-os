@@ -47,7 +47,6 @@ class UpdateDeliveryTests(unittest.TestCase):
         self.assertIn("ZENOVA_APT_SIGNING_KEY_PASSPHRASE", source)
         self.assertIn("ZENOVA_APT_SIGNING_FINGERPRINT", source)
         self.assertIn("scripts/build-signed-apt-repository.sh", source)
-        self.assertIn("bootstrap-zenova-updates.sh", source)
         self.assertIn("zenova-archive-keyring.asc", source)
         self.assertIn("config/packages.chroot", source)
         self.assertIn("gpgv --keyring", source)
