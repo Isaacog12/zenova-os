@@ -1,4 +1,5 @@
 name: Build Zenova development image
+# The workflow validates the current desktop, installer and security baselines.
 
 on:
   workflow_dispatch:
