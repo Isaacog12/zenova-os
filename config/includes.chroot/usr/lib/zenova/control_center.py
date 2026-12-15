@@ -1,0 +1,236 @@
+#!/usr/bin/python3
+"""Zenova Control Center: lightweight GTK4 settings and system overview."""
+from __future__ import annotations
+import os
+import platform
+import shutil
+import subprocess
+from pathlib import Path
+
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gdk, Gtk
+
+
+CSS = b"""
+window { background: #0b1020; color: #e8edff; }
+headerbar { background: #101629; color: #edf1ff; border-bottom: 1px solid #283453; }
+.navigation { background: #101629; padding: 14px; }
+.nav-title { color: #a9a7ff; font-size: 19px; font-weight: 700; padding: 12px 8px 20px; }
+.nav-button { color: #dce4ff; background: transparent; border-radius: 8px; padding: 10px; }
+.nav-button:hover, .nav-button:checked { background: #29345a; }
+.content { padding: 26px; }
+.page-title { font-size: 25px; font-weight: 700; color: #ffffff; }
+.muted { color: #aab6d5; }
+.panel { background: #141e35; border: 1px solid #293653; border-radius: 13px; padding: 17px; }
+.metric { font-size: 21px; font-weight: 700; color: #ffffff; }
+.action { background: #303d70; color: #ffffff; border-radius: 9px; padding: 10px 14px; }
+"""
+
+
+def read_mem_gib() -> str:
+    try:
+        values = {}
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            key, value = line.split(":", 1)
+            values[key] = int(value.strip().split()[0])
+        total = values["MemTotal"] / 1024 / 1024
+        available = values.get("MemAvailable", values["MemFree"]) / 1024 / 1024
+        return f"{available:.1f} / {total:.1f} GiB available"
+    except (OSError, KeyError, ValueError):
+        return "Unavailable"
+
+
+def os_name() -> str:
+    try:
+        for line in Path("/etc/os-release").read_text().splitlines():
+            if line.startswith("PRETTY_NAME="):
+                return line.split("=", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    return "Zenova development image"
+
+
+def service_state(service: str) -> str:
+    try:
+        result = subprocess.run(
+            ["systemctl", "is-active", service],
+            capture_output=True, text=True, timeout=3, check=False,
+        )
+        return result.stdout.strip() or "unknown"
+    except (OSError, subprocess.TimeoutExpired):
+        return "unknown"
+
+
+def launch(command: list[str]) -> None:
+    try:
+        subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        pass
+
+
+class ControlCenter(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="name.zenova.ControlCenter")
+        self.window = None
+        self.stack = None
+
+    def do_activate(self):
+        if self.window:
+            self.window.present()
+            return
+        display = Gdk.Display.get_default()
+        provider = Gtk.CssProvider()
+        provider.load_from_data(CSS)
+        if display:
+            Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+        self.window = Gtk.ApplicationWindow(application=self, title="Zenova Control Center")
+        self.window.set_default_size(1000, 680)
+        shell = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        nav = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
+        nav.add_css_class("navigation")
+        nav.set_size_request(210, -1)
+        brand = Gtk.Label(label="◆  ZENOVA")
+        brand.add_css_class("nav-title")
+        brand.set_xalign(0)
+        nav.append(brand)
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        self.stack.set_hexpand(True)
+        self.stack.set_vexpand(True)
+        pages = [
+            ("overview", "Overview", self.overview_page()),
+            ("appearance", "Appearance", self.info_page("Appearance", "Zenova uses a dark Adwaita base theme. More theme controls will arrive in a later release.", [("Theme", "Adwaita Dark"), ("Icon set", "Adwaita"), ("Compositor", "labwc / Wayland")])),
+            ("hardware", "Hardware", self.hardware_page()),
+            ("security", "Security", self.security_page()),
+            ("about", "About Zenova", self.about_page()),
+        ]
+        for name, title, page in pages:
+            self.stack.add_named(page, name)
+            button = Gtk.ToggleButton(label=title)
+            button.add_css_class("nav-button")
+            button.set_active(name == "overview")
+            button.connect("toggled", self.on_nav, name)
+            nav.append(button)
+        nav.append(Gtk.Box(vexpand=True))
+        version = Gtk.Label(label="A New Era of Computing")
+        version.add_css_class("muted")
+        nav.append(version)
+        shell.append(nav)
+        shell.append(self.stack)
+        self.window.set_child(shell)
+        self.window.present()
+
+    def on_nav(self, button, name):
+        if button.get_active():
+            self.stack.set_visible_child_name(name)
+            parent = button.get_parent()
+            for child in parent:
+                if isinstance(child, Gtk.ToggleButton) and child is not button:
+                    child.set_active(False)
+
+    def page(self, title: str, subtitle: str = ""):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        box.add_css_class("content")
+        heading = Gtk.Label(label=title)
+        heading.add_css_class("page-title")
+        heading.set_xalign(0)
+        box.append(heading)
+        if subtitle:
+            sub = Gtk.Label(label=subtitle)
+            sub.add_css_class("muted")
+            sub.set_xalign(0)
+            sub.set_wrap(True)
+            box.append(sub)
+        return box
+
+    def card(self, heading: str, detail: str):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
+        box.add_css_class("panel")
+        title = Gtk.Label(label=heading)
+        title.set_xalign(0)
+        title.add_css_class("muted")
+        value = Gtk.Label(label=detail)
+        value.set_xalign(0)
+        value.set_wrap(True)
+        value.add_css_class("metric")
+        box.append(title)
+        box.append(value)
+        return box
+
+    def action_button(self, label: str, command: list[str]):
+        button = Gtk.Button(label=label)
+        button.add_css_class("action")
+        button.set_halign(Gtk.Align.START)
+        button.connect("clicked", lambda _button: launch(command))
+        return button
+
+    def overview_page(self):
+        box = self.page("Welcome to Zenova", "Your computer, your workspace. This development build is designed around a lightweight Wayland desktop.")
+        grid = Gtk.Grid(column_spacing=12, row_spacing=12)
+        grid.attach(self.card("Operating system", os_name()), 0, 0, 1, 1)
+        grid.attach(self.card("Desktop session", os.environ.get("XDG_CURRENT_DESKTOP", "labwc / Wayland")), 1, 0, 1, 1)
+        grid.attach(self.card("Memory", read_mem_gib()), 0, 1, 1, 1)
+        grid.attach(self.card("Architecture", platform.machine()), 1, 1, 1, 1)
+        box.append(grid)
+        label = Gtk.Label(label="Quick actions")
+        label.set_xalign(0)
+        label.add_css_class("page-title")
+        box.append(label)
+        actions = Gtk.FlowBox()
+        actions.set_selection_mode(Gtk.SelectionMode.NONE)
+        actions.set_column_spacing(10)
+        actions.set_row_spacing(10)
+        for text, command in [
+            ("Open files", ["thunar"]),
+            ("Open terminal", ["foot"]),
+            ("Open browser", ["firefox-esr"]),
+            ("Sound settings", ["pavucontrol"]),
+            ("Network settings", ["nm-connection-editor"]),
+            ("Bluetooth", ["blueman-manager"]),
+        ]:
+            actions.append(self.action_button(text, command))
+        box.append(actions)
+        return box
+
+    def info_page(self, title, description, rows):
+        box = self.page(title, description)
+        for key, value in rows:
+            box.append(self.card(key, value))
+        return box
+
+    def hardware_page(self):
+        return self.info_page("Hardware", "Detected runtime information. Driver and device diagnostics will be expanded in later releases.", [
+            ("Processor", platform.processor() or "Not reported"),
+            ("Machine", platform.machine()),
+            ("Kernel", platform.release()),
+            ("Memory", read_mem_gib()),
+            ("Root filesystem free space", f"{shutil.disk_usage('/').free / 1024**3:.1f} GiB"),
+        ])
+
+    def security_page(self):
+        apparmor = service_state("apparmor.service")
+        firewall = service_state("firewalld.service")
+        box = self.page("Security", "Zenova's development image includes AppArmor and firewalld. Verify these states on the installed system.")
+        grid = Gtk.Grid(column_spacing=12, row_spacing=12)
+        grid.attach(self.card("AppArmor service", apparmor), 0, 0, 1, 1)
+        grid.attach(self.card("Firewall service", firewall), 1, 0, 1, 1)
+        box.append(grid)
+        note = Gtk.Label(label="This panel reports service state; it does not change firewall rules or security policy.")
+        note.add_css_class("muted")
+        note.set_wrap(True)
+        note.set_xalign(0)
+        box.append(note)
+        return box
+
+    def about_page(self):
+        return self.info_page("About Zenova", "Zenova OS — A New Era of Computing.", [
+            ("Release channel", "Development / pre-alpha"),
+            ("Base system", "Debian 13 (Trixie)"),
+            ("Desktop foundation", "labwc, Wayland and Waybar"),
+            ("Project", "https://github.com/Isaacog12/zenova-os"),
+        ])
+
+
+if __name__ == "__main__":
+    raise SystemExit(ControlCenter().run())
