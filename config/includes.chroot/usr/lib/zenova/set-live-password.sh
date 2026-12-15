@@ -44,18 +44,6 @@ if ! command -v rsvg-convert >/dev/null 2>&1; then
   exit 1
 fi
 rsvg-convert --output /run/zenova-greetd/credential.png /run/zenova-greetd/credential.svg
-cat > /run/zenova-greetd/greeter.css <<'CSS'
-window {
-  background-image: url("file:///run/zenova-greetd/credential.png");
-  background-size: cover;
-  background-position: center;
-}
-box#body {
-  background-color: rgba(9, 13, 25, 0.88);
-  border-radius: 18px;
-  padding: 30px;
-}
-CSS
-chown root:_greetd /run/zenova-greetd/credential.svg /run/zenova-greetd/credential.png /run/zenova-greetd/greeter.css
-chmod 0640 /run/zenova-greetd/credential.svg /run/zenova-greetd/credential.png /run/zenova-greetd/greeter.css
+chown root:_greetd /run/zenova-greetd/credential.svg /run/zenova-greetd/credential.png
+chmod 0640 /run/zenova-greetd/credential.svg /run/zenova-greetd/credential.png
 unset password
