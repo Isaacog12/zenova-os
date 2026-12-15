@@ -30,7 +30,18 @@ jobs:
           bash -n scripts/check-build-host.sh
           bash -n scripts/verify-checksum.sh
           sh -n config/auto/config
+          bash -n scripts/validate-desktop.sh
           test -s config/package-lists/zenova-base.list.chroot
+          test -s config/package-lists/zenova-desktop.list.chroot
+          bash scripts/validate-desktop.sh
+
+      - name: Verify Debian Trixie desktop packages
+        run: |
+          sudo apt-get update
+          while IFS= read -r package; do
+            case "$package" in ""|#*) continue ;; esac
+            apt-cache show "$package" >/dev/null
+          done < config/package-lists/zenova-desktop.list.chroot
 
       - name: Build development live image
         run: |
@@ -39,7 +50,8 @@ jobs:
             --architectures amd64 \
             --binary-images iso-hybrid \
             --debian-installer none \
-            --archive-areas "main contrib non-free non-free-firmware" \
+            --archive-areas "main contrib non-free non-free-firmware" \\
+            --firmware-chroot true \\
             --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us"
           sudo lb build
 
