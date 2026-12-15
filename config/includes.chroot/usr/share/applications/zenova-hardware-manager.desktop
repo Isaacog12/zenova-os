@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Zenova Hardware Manager
+Comment=Inspect devices, drivers and compatibility
+Exec=python3 /usr/lib/zenova/hardware_manager.py
+Icon=computer
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true
