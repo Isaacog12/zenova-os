@@ -23,6 +23,7 @@ class ZenovaWlogoutLayoutTests(unittest.TestCase):
             {"lock", "logout", "suspend", "hibernate", "reboot", "shutdown"},
         )
         actions = {entry["label"]: entry["action"] for entry in entries}
+        self.assertIn("/usr/lib/zenova/lock_screen.py", actions["lock"])
         self.assertIn("systemctl suspend", actions["suspend"])
         self.assertIn("systemctl reboot", actions["reboot"])
         self.assertIn("systemctl poweroff", actions["shutdown"])
