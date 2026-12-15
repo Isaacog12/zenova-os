@@ -145,9 +145,10 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
   GitLab CI.
 - [ ] Provision GitLab Pages and the production signing variables.
 - [ ] Publish the first signed package and verify it upgrades an installed OS.
-- [ ] Migrate existing users' shell configuration safely so future Waybar,
-  labwc, Wofi and session-default changes can arrive without overwriting
-  personal edits.
+- [x] Add a narrow versioned, backup-first migration for the power-menu
+  Waybar/labwc settings so the new power control can reach existing users.
+- [ ] Expand safe user-config migrations to all future Waybar, labwc, Wofi and
+  session defaults without overwriting personal edits.
 - [ ] Design and test a separate kernel, bootloader, installer and major-release
   migration channel; these are not ordinary desktop-package updates.
 
@@ -191,18 +192,18 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 ## Status classification — 2026-12-15
 
 ### MISSING (implementation or release infrastructure still required)
-- [MISSING] Complete desktop shell features still listed above, including full workspace overview, Finder/Explorer layouts, custom login/lock/boot experiences and quick toggles.
+- [MISSING] Complete desktop shell features still listed above, including full workspace overview, Finder/Explorer layouts, audio/network/Bluetooth/brightness quick toggles, and runtime qualification of the new graphical login, lock and Live Welcome screens.
 - [MISSING] Complete installer recovery/repair workflows, encrypted-volume recovery and Wi-Fi credential handoff where required.
 - [MISSING] Production update activation: GitLab Pages URL, generated signing key, protected CI variables, first signed release and installed-system verification.
-- [MISSING] Atomic update/rollback implementation, existing-user session-config migration and major-version migration workflow.
+- [MISSING] Atomic update/rollback implementation and major-version migration workflow; the existing-user configuration migration currently covers only the power-menu additions.
 - [MISSING] Secure Boot signing/enrollment, TPM integration and LUKS2 installer/recovery integration.
 - [MISSING] Complete application isolation, custom AppArmor profiles, USBGuard enrollment/recovery and Android/Waydroid integration.
 - [MISSING] AppImage integration, compatibility database, Proton/Steam integration and remaining application-store features.
 - [MISSING] Public release website/documentation portal, release channels, release checklist and user feedback/bug-reporting process.
-- [MISSING] A reliable CI runner/build route that can perform live-build's required device and mount operations. Current GitLab runner capability is not established.
+- [AWAITING RESULT] GitLab ISO build now uses the 50 GB medium runner with disk, private-mount, chroot package-health and final SquashFS integrity gates; actual current-main execution remains unverified.
 
 ### AWAITING RESULT (implementation exists; evidence still required)
-- [AWAITING RESULT] Current feature-branch validation workflow and Debian package build tests, including the wallpaper gallery and lock-screen package.
+- [AWAITING RESULT] Current main-branch validation workflow and Debian package build tests, including the wallpaper gallery and lock-screen package.
 - [AWAITING RESULT] Successful current-branch ISO build, checksum verification and package-registry upload.
 - [AWAITING RESULT] QEMU boot, desktop session, installer and disposable-disk installation tests.
 - [AWAITING RESULT] Physical laptop/USB boot, input devices, display, sound, Wi-Fi, Bluetooth, suspend/resume, battery and dual-boot tests.
