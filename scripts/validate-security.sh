@@ -82,6 +82,8 @@ bash -n "$root/scripts/audit-attack-surface.sh"
 bash -n "$root/scripts/validate-security.sh"
 bash -n "$root/config/includes.chroot/usr/bin/zenova-update-notify"
 bash -n "$root/config/includes.chroot/usr/bin/zenova-windows-app"
+bash -n "$root/config/includes.chroot/usr/bin/zenova-live-greeter"
+bash -n "$root/config.includes.chroot/usr/lib/zenova/set-live-password.sh"
 bash -n "$root/config/includes.chroot/usr/bin/zenova-winetricks"
 python3 -m py_compile "$security_center" "$updater"
 python3 -m unittest discover -s "$root/tests" -p 'test_security_config.py' -v
