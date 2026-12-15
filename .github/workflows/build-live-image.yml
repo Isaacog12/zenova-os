@@ -41,6 +41,7 @@ jobs:
           bash -n scripts/install-windows-compat.sh
           bash -n scripts/install-android-compat.sh
           bash -n scripts/validate-security.sh
+          bash -n scripts/zenova-hardware-report.sh
           sh -n config/auto/config
           test -s config/package-lists/zenova-base.list.chroot
           test -s config/package-lists/zenova-desktop.list.chroot
