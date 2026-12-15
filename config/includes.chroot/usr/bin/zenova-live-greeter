@@ -1,9 +1,8 @@
 #!/bin/sh
-# The greeter alone can read the one-boot password and display it locally.
+# Graphical greetd greeter for both Live Mode and installed Zenova systems.
 set -eu
-secret=/run/zenova-greetd/password
-if [ -r "$secret" ]; then
-  password="$(cat "$secret")"
-  exec tuigreet --time --remember --asterisks --greeting "Temporary live password: $password" --cmd labwc
+style=/etc/greetd/zenova.css
+if [ -r /run/zenova-greetd/greeter.css ]; then
+  style=/run/zenova-greetd/greeter.css
 fi
-exec tuigreet --time --remember --asterisks --greeting "Zenova Live session" --cmd labwc
+exec labwc --session "gtkgreet -l --style $style"
