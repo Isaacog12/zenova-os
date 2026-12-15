@@ -19,7 +19,7 @@ class UpdateNotificationTests(unittest.TestCase):
     def test_timer_runs_periodically_without_installing_updates(self):
         service = SERVICE.read_text()
         timer = TIMER.read_text()
-        self.assertIn("ExecStart=/usr/bin/zenova-update-notify", service)
+        self.assertIn("ExecStart=/usr/bin/bash /usr/bin/zenova-update-notify", service)
         self.assertIn("OnUnitActiveSec=6h", timer)
         self.assertIn("Persistent=true", timer)
 
