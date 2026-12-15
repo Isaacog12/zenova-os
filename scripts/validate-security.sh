@@ -15,7 +15,7 @@ audit_rules="$root/config/includes.chroot/etc/audit/rules.d/zenova.rules"
 security_center="$root/config/includes.chroot/usr/lib/zenova/security_center.py"
 updater="$root/config/includes.chroot/usr/lib/zenova/update_manager.py"
 
-for package in apparmor apparmor-utils firewalld unattended-upgrades mokutil auditd usbguard; do
+for package in apparmor apparmor-utils firewalld unattended-upgrades mokutil auditd usbguard iproute2 util-linux libnotify-bin; do
   grep -qx "$package" "$base" || { echo "Missing security package: $package" >&2; exit 1; }
 done
 
@@ -67,12 +67,14 @@ for file in "$security_center" "$updater" \
   "$root/docs/USB-DEVICE-SECURITY.md" \
   "$root/docs/SECURITY-HARDENING-REQUIREMENTS.md" \
   "$root/docs/RUNTIME-SECURITY-AUDIT.md" \
-  "$root/scripts/audit-attack-surface.sh"; do
+  "$root/scripts/audit-attack-surface.sh" \
+  "$root/config/includes.chroot/usr/bin/zenova-update-notify"; do
   test -s "$file" || { echo "Missing security file: $file" >&2; exit 1; }
 done
 
 bash -n "$root/scripts/audit-attack-surface.sh"
 bash -n "$root/scripts/validate-security.sh"
+bash -n "$root/config/includes.chroot/usr/bin/zenova-update-notify"
 python3 -m py_compile "$security_center" "$updater"
 python3 -m unittest discover -s "$root/tests" -p 'test_security_config.py' -v
 
