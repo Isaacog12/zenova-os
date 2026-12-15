@@ -46,6 +46,8 @@ def checks() -> list[tuple[str, str]]:
     zone = command("firewall-cmd", "--get-active-zones")
     rules = command("firewall-cmd", "--list-all")
     audit = command("systemctl", "is-active", "auditd.service")
+    audit_status = command("auditctl", "-s")
+    audit_log = command("stat", "-c", "%a %U:%G %n", "/var/log/audit/audit.log")
     usbguard = command("systemctl", "is-active", "usbguard.service")
     updates = command("systemctl", "is-enabled", "unattended-upgrades.service")
     secure_boot = command("mokutil", "--sb-state")
