@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Diagnose device-node and mount access before live-build enters package configuration.
+set -u
+
+ROOT="${1:-chroot}"
+section() { printf '\n===== %s =====\n' "$1"; }
+
+section "Runner identity"
+printf 'CI_RUNNER_DESCRIPTION=%s\n' "${CI_RUNNER_DESCRIPTION:-unknown}"
+printf 'CI_RUNNER_TAGS=%s\n' "${CI_RUNNER_TAGS:-unknown}"
+printf 'container='
+if [ -f /.dockerenv ]; then echo docker; else echo unknown; fi
+uname -a
+
+section "Host /dev/null"
+ls -l /dev/null 2>&1 || true
+stat -c 'type=%F mode=%a major_minor=%t:%T owner=%U:%G' /dev/null 2>&1 || true
+if [ -c /dev/null ] && [ -w /dev/null ] && ( : > /dev/null ) 2>/dev/null; then
+  echo "HOST_DEV_NULL=OK"
+else
+  echo "HOST_DEV_NULL=FAILED"
+fi
+
+section "Host /dev/pts"
+ls -ld /dev/pts /dev/ptmx 2>&1 || true
+findmnt -T /dev/pts 2>&1 || true
+if [ -r /dev/ptmx ] && [ -w /dev/ptmx ]; then
+  echo "HOST_PTMX_ACCESS=OK"
+else
+  echo "HOST_PTMX_ACCESS=FAILED"
+fi
+
+section "Live-build chroot device nodes: $ROOT"
+if [ -d "$ROOT" ]; then
+  for node in null zero random urandom tty ptmx; do
+    if [ -e "$ROOT/dev/$node" ] || [ -L "$ROOT/dev/$node" ]; then
+      ls -l "$ROOT/dev/$node" 2>&1 || true
+      stat -c "$node: type=%F mode=%a major_minor=%t:%T owner=%U:%G" "$ROOT/dev/$node" 2>&1 || true
+    else
+      echo "$node: MISSING"
+    fi
+  done
+  if [ -d "$ROOT/dev/pts" ]; then
+    ls -ld "$ROOT/dev/pts"
+    findmnt -T "$ROOT/dev/pts" 2>&1 || true
+  else
+    echo "chroot /dev/pts: MISSING"
+  fi
+else
+  echo "CHROOT_DIRECTORY_NOT_PRESENT"
+fi
+
+section "Mount capability probe (non-destructive)"
+if command -v unshare >/dev/null 2>&1; then
+  if unshare --mount true >/dev/null 2>&1; then
+    echo "MOUNT_NAMESPACE=AVAILABLE"
+  else
+    echo "MOUNT_NAMESPACE=DENIED"
+  fi
+else
+  echo "MOUNT_NAMESPACE=UNTESTED (unshare unavailable)"
+fi
+
+echo
+echo "Diagnostic completed; no device nodes or mounts were changed."
