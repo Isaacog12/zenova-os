@@ -33,9 +33,9 @@ cat > /run/zenova-greetd/credential.svg <<SVG
   <g font-family="Noto Sans, sans-serif" text-anchor="middle" fill="#f4f5ff">
     <text x="960" y="330" font-size="28" letter-spacing="9" fill="#b8b1ff">A NEW ERA OF COMPUTING</text>
     <text x="960" y="425" font-size="76" font-weight="700">Welcome to Zenova</text>
-    <text x="960" y="485" font-size="28" fill="#c7cbe3">Temporary Live USB sign-in password</text>
-    <text x="960" y="555" font-size="42" font-weight="600" letter-spacing="5">$password</text>
-    <text x="960" y="625" font-size="22" fill="#aeb5d4">Sign in as zenova. This password is regenerated at every Live boot.</text>
+    <text x="960" y="855" font-size="28" fill="#c7cbe3">Temporary Live USB sign-in password</text>
+    <text x="960" y="925" font-size="42" font-weight="600" letter-spacing="5">$password</text>
+    <text x="960" y="985" font-size="22" fill="#aeb5d4">Sign in as zenova. This password is regenerated at every Live boot.</text>
   </g>
 </svg>
 SVG
