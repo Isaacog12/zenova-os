@@ -170,7 +170,8 @@ package. The release process must identify them before publishing a release.
 - [ ] Test package upgrade, user-data preservation, failed-update recovery and rollback.
 - [ ] Implement and test a major-version migration mechanism.
 
-No production repository URL or signing key is configured. The current updater
-does not yet fetch Zenova project releases. Do not publish a release or configure
-an installed machine against the public repository until the security and
-end-to-end test gates above pass.
+GitLab publishing and ISO trust-anchor bootstrap are implemented in source,
+but the production Pages URL, signing key and CI/CD variables are not provisioned
+or verified. The current updater can only see packages from APT sources already
+configured on the machine. Do not claim Zenova project updates are active until
+a signed package is published and verified from an installed system.
