@@ -194,11 +194,18 @@ and tested:
 - Changes to the kernel flavor, boot integration, custom driver/firmware stack or hardware-support policy. Routine updates to already-installed Debian kernel, initramfs and firmware packages can arrive through the approved APT upgrade path.
 - Live-build boot configuration, bootloader/GRUB and partition/installer
   configuration, including Calamares modules and disk-layout behavior.
-- greetd/login and early-boot/live-session services and policies.
+- Live-build boot configuration, early-boot/live-session services, the
+  Live Welcome environment and the Calamares installer configuration. The
+  installed-system greetd login configuration and greeter dependencies are
+  packaged and can be updated through APT; changes to the bootable Live USB
+  itself still require a new ISO.
 - Changes to the base Debian package profile that are not represented as package dependencies. New dependencies declared by the Zenova Debian package can be installed during its approved package upgrade.
 - Existing users' copied `~/.config/labwc`, Waybar, Wofi and other skeleton
-  settings. Updating `/etc/skel` only affects newly created accounts; existing
-  user configuration needs a versioned migration that preserves user edits.
+  settings. A versioned, additive migration now adds the power-menu module,
+  styling, lock/power menu entries and power-key binding to existing Waybar and
+  labwc configurations, preserving user choices and creating backups before
+  edits. This is a narrow migration, not yet a general migration for every
+  future desktop default or preference.
 - Major-release migrations, filesystem layout changes and recovery environment
   changes.
 
