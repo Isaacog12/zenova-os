@@ -13,6 +13,8 @@ Run only in disposable virtual machines or dedicated test hardware. Do not test 
 - AppArmor: aa-enabled and aa-status; verify expected profiles are loaded in enforce mode.
 - Firewall: firewall-cmd --state, firewall-cmd --get-active-zones and firewall-cmd --list-all; scan the VM from a second VM and confirm no unexpected inbound ports.
 - APT: verify valid signed Debian metadata works and unsigned/tampered test repositories are rejected.
+- Live credentials: boot twice and verify the live account receives a different random YESCRYPT password each boot, greetd waits for generation, the password is visible only to the local greeter, and the temporary secret is not stored persistently.
+- Windows sandbox: verify the Wine process cannot read the host home or removable-media mounts, cannot write outside its prefix, has no network by default, and receives network access only after consent. Test display/audio/graphics compatibility and perform sandbox escape testing before enabling this workflow for release.
 - Privileges: confirm standard user cannot use sudo/pkexec without successful authentication.
 - Updates: confirm refresh/download/notification works, and no package is installed before explicit approval.
 - USB: confirm no autorun; qualify any USBGuard policy against keyboard, mouse, storage and network adapters before enabling it.
