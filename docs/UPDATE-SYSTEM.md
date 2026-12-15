@@ -98,28 +98,42 @@ An ISO built before the package-bootstrap changes contains the initial Zenova
 desktop files, but it does not have the registered `zenova-desktop` package,
 trusted archive key or active Zenova APT source. After the first signed Pages
 release is live, an installation of that earlier ISO can be upgraded without
-downloading another 1.6 GB image:
+downloading another 1.6 GB image.
 
-1. Copy the exact Pages repository URL and signing fingerprint from the
-   project's GitLab settings/release information.
-2. Download the small bootstrap helper and inspect it:
-   ```bash
-   REPO_URL="https://<confirmed-gitlab-pages-host>/<project>/apt"
-   curl --fail --show-error --location "$REPO_URL/bootstrap-zenova-updates.sh" \
-     -o /tmp/bootstrap-zenova-updates.sh
-   less /tmp/bootstrap-zenova-updates.sh
-   ```
-3. Run it with the independently confirmed full fingerprint:
-   ```bash
-   sudo bash /tmp/bootstrap-zenova-updates.sh "$REPO_URL" "<FULL_KEY_FINGERPRINT>"
-   ```
+Use the exact Pages repository URL and independently confirmed fingerprint
+from the GitLab project settings. Run these commands in the installed Zenova
+system (not in a temporary Live USB session):
 
-The helper downloads the public key over HTTPS, checks its fingerprint before
-trusting it, adds an APT source using `signed-by=`, refreshes metadata, and
-asks APT to install the signed `zenova-desktop` package. APT verifies the
-repository's signed InRelease metadata before installation. No new ISO is
-needed for this one-time bootstrap. Do not run it until the first signed
-repository release and fingerprint have been independently confirmed.
+```bash
+set -euo pipefail
+REPO_URL="https://<confirmed-gitlab-pages-host>/<project>/apt"
+EXPECTED_FINGERPRINT="<FULL_KEY_FINGERPRINT>"
+
+curl --fail --show-error --location --proto '=https' --tlsv1.2 \
+  "$REPO_URL/zenova-archive-keyring.asc" -o /tmp/zenova-archive-keyring.asc
+ACTUAL_FINGERPRINT="$(gpg --batch --show-keys --with-colons --fingerprint /tmp/zenova-archive-keyring.asc |
+  awk -F: '$1 == "fpr" { print toupper($10); exit }')"
+EXPECTED_FINGERPRINT="$(printf '%s' "$EXPECTED_FINGERPRINT" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
+test -n "$ACTUAL_FINGERPRINT" && test "$ACTUAL_FINGERPRINT" = "$EXPECTED_FINGERPRINT"
+
+sudo install -d -m 0755 /usr/share/keyrings /etc/apt/sources.list.d
+sudo gpg --batch --yes --dearmor \
+  --output /usr/share/keyrings/zenova-archive-keyring.gpg /tmp/zenova-archive-keyring.asc
+sudo chmod 0644 /usr/share/keyrings/zenova-archive-keyring.gpg
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/zenova-archive-keyring.gpg] $REPO_URL stable main" |
+  sudo tee /etc/apt/sources.list.d/zenova.list >/dev/null
+
+sudo apt-get update
+sudo apt-get -o Dpkg::Options::=--force-confold install --no-install-recommends zenova-desktop
+```
+
+The fingerprint comparison happens before the key is trusted. APT then verifies
+the signed InRelease metadata before installing the package. The install
+command preserves existing local configuration files during this first
+bootstrap. Review and approve the APT transaction when prompted. No new ISO is
+needed for this one-time bootstrap. Do not proceed until the first signed
+repository release is live and the fingerprint has been independently
+confirmed.
 
 ### Provisioning the archive key
 
