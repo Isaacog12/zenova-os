@@ -139,6 +139,8 @@ def run_migrations(home: Path | None = None) -> list[str]:
         state = json.loads(MARKER.read_text(encoding="utf-8")) if MARKER.exists() else {}
     except (OSError, json.JSONDecodeError):
         state = {}
+    if not isinstance(state, dict):
+        state = {}
     if state.get("version", 0) >= VERSION:
         return []
 
