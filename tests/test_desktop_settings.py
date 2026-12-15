@@ -31,18 +31,20 @@ class DesktopSettingsTests(unittest.TestCase):
         settings.USER_SETTINGS.parent.mkdir(parents=True)
         settings.USER_SETTINGS.write_text(json.dumps(legacy), encoding="utf-8")
         current = settings.load_settings()
-        self.assertEqual(current["schema_version"], 3)
+        self.assertEqual(current["schema_version"], 4)
         self.assertEqual(current["dock"]["position"], "left")
         self.assertEqual(current["appearance"]["theme"], "light")
         self.assertEqual(current["launcher"]["favorites"], [])
+        self.assertTrue(current["appearance"]["lock_wallpaper"].endswith("01-starry-dunes.svg"))
 
     def test_v2_preferences_gain_accessibility_defaults(self):
         settings.USER_SETTINGS.parent.mkdir(parents=True)
         settings.USER_SETTINGS.write_text(json.dumps({"schema_version": 2, "appearance": {"theme": "system"}}), encoding="utf-8")
         current = settings.load_settings()
-        self.assertEqual(current["schema_version"], 3)
+        self.assertEqual(current["schema_version"], 4)
         self.assertFalse(current["appearance"]["high_contrast"])
         self.assertEqual(current["appearance"]["text_scale"], 100)
+        self.assertIn("lock_wallpaper", current["appearance"])
 
     def test_invalid_accessibility_scale_is_rejected(self):
         with self.assertRaises(ValueError):
@@ -61,7 +63,7 @@ class DesktopSettingsTests(unittest.TestCase):
 
     def test_theme_css_contains_selected_accent(self):
         prefs = settings.migrate_settings({
-            "schema_version": 3,
+            "schema_version": 4,
             "appearance": {"theme": "light", "accent": "teal"},
         })
         css = settings.theme_css(prefs).decode("utf-8")
@@ -74,3 +76,14 @@ class DesktopSettingsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_v3_preferences_gain_lock_screen_wallpaper_default(self):
+        legacy = {"schema_version": 3, "appearance": {"wallpaper": "/tmp/custom.svg"}}
+        migrated = settings.migrate_settings(legacy)
+        self.assertEqual(migrated["schema_version"], 4)
+        self.assertEqual(migrated["appearance"]["wallpaper"], "/tmp/custom.svg")
+        self.assertTrue(migrated["appearance"]["lock_wallpaper"].endswith("01-starry-dunes.svg"))
+
+    def test_invalid_lock_wallpaper_path_is_rejected(self):
+        with self.assertRaises(ValueError):
+            settings.save_settings({"appearance": {"lock_wallpaper": 123}})
