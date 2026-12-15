@@ -40,6 +40,7 @@ class ApplicationEcosystemTests(unittest.TestCase):
         source = (LIB_DIR / "software_installer.py").read_text()
         self.assertIn('["dpkg-deb", "--field"', source)
         self.assertIn('["pkexec", "apt-get", "install", "-y", path]', source)
+        self.assertIn("threading.Thread(target=self.install_worker", source)
 
 if __name__ == "__main__":
     unittest.main()
