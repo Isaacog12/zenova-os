@@ -52,7 +52,7 @@ The live-build ISO remains a hybrid image and includes `live-boot`/`live-config`
 
 ## Qualification status
 
-- Source configuration and package integration are committed on the feature branch.
+- Source configuration and package integration are committed on GitHub main; runtime qualification remains pending.
 - Automated YAML and package-profile tests are added; they still need a successful CI run.
 - No current ISO has been built with this installer configuration and boot-tested.
 - No QEMU disposable-disk installation has been completed.
