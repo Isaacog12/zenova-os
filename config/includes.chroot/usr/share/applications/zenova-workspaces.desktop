@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Zenova Spaces
+Comment=Switch between Zenova workspaces
+Exec=python3 /usr/lib/zenova/workspace_switcher.py
+Icon=preferences-desktop-workspaces
+Terminal=false
+Categories=System;Utility;
