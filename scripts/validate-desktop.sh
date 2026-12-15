@@ -17,6 +17,8 @@ for file in \
   "$root/config/includes.chroot/etc/greetd/config.toml" \
   "$root/config/includes.chroot/etc/greetd/environments" \
   "$root/config/includes.chroot/etc/greetd/zenova.css" \
+  "$root/config/includes.chroot/etc/wlogout/layout" \
+  "$root/config/includes.chroot/etc/wlogout/style.css" \
   "$root/config/includes.chroot/usr/bin/zenova-live-greeter" \
   "$root/config/includes.chroot/usr/lib/zenova/live_welcome.py" \
   "$root/config/includes.chroot/usr/share/applications/zenova-live-welcome.desktop" \
@@ -68,6 +70,9 @@ grep -Fq 'live_welcome.py' "$autostart"
 grep -Fq 'custom/power' "$waybar_config"
 grep -Fq 'wlogout' "$waybar_config"
 grep -Fq 'Power options' "$root/config/includes.chroot/etc/skel/.config/labwc/menu.xml"
+grep -Fq 'systemctl suspend' "$root/config/includes.chroot/etc/wlogout/layout"
+grep -Fq 'systemctl reboot' "$root/config/includes.chroot/etc/wlogout/layout"
+grep -Fq 'systemctl poweroff' "$root/config/includes.chroot/etc/wlogout/layout"
 grep -Fq 'labwc --session' "$root/config/includes.chroot/usr/bin/zenova-live-greeter"
 grep -Fq 'gtkgreet' "$root/config/includes.chroot/usr/bin/zenova-live-greeter"
 python3 - "$root" <<'PY'
