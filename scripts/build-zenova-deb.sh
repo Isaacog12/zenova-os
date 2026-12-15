@@ -24,7 +24,7 @@ dpkg --validate-version "$version" >/dev/null || {
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 pkg="$stage/zenova-desktop"
-install -d "$pkg/DEBIAN" "$pkg/usr/lib/zenova" "$pkg/usr/share/applications" "$pkg/etc/zenova"
+install -d "$pkg/DEBIAN" "$pkg/usr/lib/zenova" "$pkg/usr/lib/systemd/user" "$pkg/usr/bin" "$pkg/usr/share/applications" "$pkg/etc/zenova"
 
 sed "s/@VERSION@/$version/g" "$template" > "$pkg/DEBIAN/control"
 install -m 0644 "$source_root/etc/zenova/defaults.json" "$pkg/etc/zenova/defaults.json"
@@ -38,10 +38,16 @@ done
 desktop_entry="$source_root/usr/share/applications/zenova-update-manager.desktop"
 [[ -s "$desktop_entry" ]] || { echo "Missing update-manager desktop entry." >&2; exit 1; }
 install -m 0644 "$desktop_entry" "$pkg/usr/share/applications/zenova-update-manager.desktop"
+for helper in zenova-windows-app zenova-winetricks zenova-update-notify; do
+  install -m 0644 "$source_root/usr/bin/$helper" "$pkg/usr/bin/$helper"
+done
+for unit in zenova-update-notify.service zenova-update-notify.timer; do
+  install -m 0644 "$root/config/includes.chroot/etc/skel/.config/systemd/user/$unit" "$pkg/usr/lib/systemd/user/$unit"
+done
 setup_entry="$source_root/usr/share/applications/zenova-setup.desktop"
 [[ -s "$setup_entry" ]] || { echo "Missing setup desktop entry." >&2; exit 1; }
 install -m 0644 "$setup_entry" "$pkg/usr/share/applications/zenova-setup.desktop"
-for entry in zenova-control-center.desktop zenova-launcher.desktop zenova-workspaces.desktop zenova-recovery.desktop; do
+for entry in zenova-control-center.desktop zenova-launcher.desktop zenova-workspaces.desktop zenova-recovery.desktop zenova-windows-installer.desktop zenova-winetricks.desktop; do
   source_entry="$source_root/usr/share/applications/$entry"
   [[ -s "$source_entry" ]] || { echo "Missing desktop entry: $entry" >&2; exit 1; }
   install -m 0644 "$source_entry" "$pkg/usr/share/applications/$entry"
