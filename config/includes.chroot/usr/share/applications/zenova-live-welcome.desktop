@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Zenova Welcome
+GenericName=Live Session Welcome
+Comment=Explore Zenova or start the guided installer
+Exec=python3 /usr/lib/zenova/live_welcome.py
+Icon=zenova
+Terminal=false
+Categories=System;
+StartupNotify=true
