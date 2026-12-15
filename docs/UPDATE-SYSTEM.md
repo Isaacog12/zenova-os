@@ -64,8 +64,9 @@ advertised as updater-ready until these pieces are implemented and qualified.
 
 ### Required release secrets and public configuration
 
-Configure these in the selected release host's protected secret store. Do not
-commit private signing keys or passphrases to the repository:
+Configure these as protected GitHub Actions secrets (or the protected secret
+store of the future release host). Do not commit private signing keys or
+passphrases to the repository:
 
 - `ZENOVA_APT_SIGNING_KEY_B64`: base64-encoded ASCII-armored private archive
   key export. Protect it and mask it where GitLab's variable rules permit.
