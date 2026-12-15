@@ -1,14 +1,22 @@
 {
-  "schema_version": 1,
+  "schema_version": 3,
   "dock": {
     "position": "bottom",
     "icon_size": 42,
     "magnification": true,
-    "auto_hide": false
+    "auto_hide": false,
+    "edge_reveal": true
   },
   "appearance": {
     "theme": "dark",
     "accent": "violet",
-    "reduced_motion": false
+    "reduced_motion": false,
+    "high_contrast": false,
+    "text_scale": 100,
+    "wallpaper": "/usr/share/backgrounds/zenova.svg"
+  },
+  "launcher": {
+    "favorites": [],
+    "recent": []
   }
 }
