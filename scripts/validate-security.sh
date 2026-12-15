@@ -63,7 +63,9 @@ grep -q '^max_log_file_action = ROTATE$' "$auditd_conf"
 grep -q 'visudo -cf /etc/sudoers' "$hook"
 grep -q 'Defaults use_pty' "$sudoers"
 grep -q 'Defaults timestamp_timeout=5' "$sudoers"
-if grep -Eq 'NOPASSWD|!authenticate' "$sudoers"; then
+# Ignore comments so explanatory text cannot trigger a false positive.
+active_sudoers="$(sed 's/[[:space:]]*#.*$//' "$sudoers")"
+if grep -Eq 'NOPASSWD|!authenticate' <<<"$active_sudoers"; then
   echo "Unsafe passwordless sudo rule found" >&2
   exit 1
 fi
