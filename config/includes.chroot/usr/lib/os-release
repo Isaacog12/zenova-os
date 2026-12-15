@@ -1,0 +1,13 @@
+NAME="Zenova OS"
+PRETTY_NAME="Zenova OS 0.1 Pre-Alpha (Debian 13 Trixie)"
+ID=zenova
+ID_LIKE=debian
+VERSION="0.1 Pre-Alpha (Trixie)"
+VERSION_ID="0.1"
+VERSION_CODENAME=trixie
+DEBIAN_CODENAME=trixie
+HOME_URL="https://github.com/Isaacog12/zenova-os"
+SUPPORT_URL="https://github.com/Isaacog12/zenova-os/issues"
+BUG_REPORT_URL="https://github.com/Isaacog12/zenova-os/issues"
+ANSI_COLOR="1;34"
+LOGO=zenova
