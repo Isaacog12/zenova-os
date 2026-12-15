@@ -36,6 +36,12 @@ Zenova uses Debian 13 (Trixie)'s Calamares 3.3.14 package as the disk-installati
 - Secure Boot signing/enrollment is not yet qualified; the initial GRUB configuration is not advertised as Secure-Boot-ready.
 - The initial installer profile is amd64. Other architectures are not in this ISO's support scope yet.
 
+## Graphical Live USB entry
+
+The boot-to-session path uses greetd with the GTK-based gtkgreet greeter hosted by labwc. In Live Mode, a per-boot random password is shown on the greeter artwork and is regenerated for each boot. After authentication, the desktop autostart opens the Zenova Live Welcome window. Its actions open Calamares, continue into the live desktop, open Recovery Center, or personalize the live desktop. The Live Welcome is not the disk installer itself; Calamares performs the actual disk installation.
+
+The graphical greeter and welcome flow are source-configured but still require QEMU and physical USB boot tests before release qualification.
+
 ## Live USB
 
 The live session also includes a Zenova Recovery Center for a limited, safe rescue workflow: it excludes the running live medium, inventories data partitions, and offers read-only mounts for supported ext, XFS, Btrfs, NTFS, FAT and exFAT filesystems. It never formats, repairs or writes to a partition. Encrypted volumes, filesystem repair, Windows BitLocker recovery and bootloader repair are not implemented in this tool.
