@@ -27,7 +27,7 @@ jobs:
           bandit -q -lll -r config/includes.chroot/usr/lib/zenova/security_center.py config/includes.chroot/usr/lib/zenova/update_manager.py
           shellcheck scripts/audit-attack-surface.sh scripts/validate-security.sh config/includes.chroot/usr/bin/zenova-update-notify config/includes.chroot/usr/bin/zenova-windows-app config/includes.chroot/usr/bin/zenova-winetricks config/includes.chroot/usr/bin/zenova-live-greeter config/includes.chroot/usr/lib/zenova/set-live-password.sh
       - name: Compile installer and desktop modules
-        run: python3 -m py_compile installer/zenova-installer.py installer/storage.py installer/setup.py config/includes.chroot/usr/lib/zenova/*.py
+        run: python3 -m py_compile scripts/zenova-hardware-compat.py installer/zenova-installer.py installer/storage.py installer/setup.py config/includes.chroot/usr/lib/zenova/*.py
       - name: Verify installer source copies
         run: cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py && cmp installer/setup.py config/includes.chroot/usr/lib/zenova/installer_setup.py
       - name: Build and inspect desktop package
