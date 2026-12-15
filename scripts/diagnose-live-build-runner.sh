@@ -7,6 +7,18 @@ section() { printf '\n===== %s =====\n' "$1"; }
 
 if [ "$ROOT" = "preflight" ]; then
   section "Live-build capability preflight"
+  workspace="${ZENOVA_BUILD_WORKSPACE:-/work}"
+  [[ -d "$workspace" ]] || workspace="$PWD"
+  minimum_gib="${ZENOVA_MIN_BUILD_FREE_GIB:-40}"
+  available_bytes="$(df -PB1 "$workspace" | awk 'NR == 2 { print $4 }')"
+  required_bytes="$((minimum_gib * 1024 * 1024 * 1024))"
+  printf 'BUILD_WORKSPACE=%s\\nFREE_BYTES=%s\\nREQUIRED_BYTES=%s\\n' "$workspace" "$available_bytes" "$required_bytes"
+  if [[ ! "$available_bytes" =~ ^[0-9]+$ ]] || (( available_bytes < required_bytes )); then
+    echo "BUILD_BLOCKED: at least ${minimum_gib} GiB free space is required on the build workspace before live-build starts." >&2
+    df -h "$workspace" >&2 || true
+    exit 1
+  fi
+  echo "BUILD_DISK_SPACE=OK"
   if ! command -v unshare >/dev/null 2>&1 || ! command -v mount >/dev/null 2>&1 || ! command -v umount >/dev/null 2>&1; then
     echo "BUILD_BLOCKED: unshare, mount and umount are required for the live-build preflight." >&2
     exit 1
