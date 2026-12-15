@@ -1,0 +1,27 @@
+* {
+  font-family: "DejaVu Sans", sans-serif;
+  font-size: 12px;
+  min-height: 0;
+}
+window#waybar {
+  background: rgba(10, 15, 30, 0.94);
+  color: #e8edff;
+  border-bottom: 1px solid rgba(120, 145, 210, 0.25);
+}
+#custom-zenova {
+  color: #a9a7ff;
+  font-weight: 700;
+  padding: 0 16px;
+}
+#workspaces button, #clock, #network, #pulseaudio, #bluetooth,
+#battery, #memory, #cpu, #tray {
+  color: #dce4ff;
+  padding: 0 9px;
+  border-radius: 7px;
+}
+#workspaces button.focused {
+  background: #343b68;
+  color: #ffffff;
+}
+#battery.warning { color: #ffcc66; }
+#battery.critical { color: #ff7777; }
