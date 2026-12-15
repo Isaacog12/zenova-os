@@ -55,27 +55,24 @@ def checks() -> list[tuple[str, str]]:
     tpm = command("systemd-cryptenroll", "--tpm2-device=list")
     cmdline = command("cat", "/proc/cmdline")
     mitigations = command("cat", "/sys/devices/system/cpu/vulnerabilities/meltdown")
-    runtime_sysctls = "\\n".join(
-        f"{key}: {command(\"sysctl\", \"-n\", key)}"
-        for key in (
-            "kernel.randomize_va_space", "kernel.dmesg_restrict",
-            "kernel.kptr_restrict", "kernel.yama.ptrace_scope",
-            "kernel.unprivileged_bpf_disabled", "kernel.perf_event_paranoid",
-        )
-    )
+    runtime_sysctls = []
+    for key in (
+        "kernel.randomize_va_space", "kernel.dmesg_restrict",
+        "kernel.kptr_restrict", "kernel.yama.ptrace_scope",
+        "kernel.unprivileged_bpf_disabled", "kernel.perf_event_paranoid",
+    ):
+        runtime_sysctls.append(key + ": " + command("sysctl", "-n", key))
     return [
         ("Attack surface", "Listening TCP/UDP sockets:\\n" + listeners + "\\n\\nEnabled services (review remote-access and unused services):\\n" + enabled_services),
         ("Disk encryption and TPM", "Block-device/filesystem overview:\\n" + block_devices + "\\n\\nTPM2 enrollment capability:\\n" + tpm),
         ("Boot chain", "Secure Boot:\\n" + secure_boot + "\\nKernel command line:\\n" + cmdline),
-        ("Runtime kernel protections", runtime_sysctls + "\\nCPU vulnerability status:\\n" + mitigations),
-        ("AppArmor", apparmor + "\n" + command("aa-status")),
-        ("Firewall", firewall + ("\n" + zone if zone else "") + ("\n" + rules if rules else "")),
-        ("Security audit logging", audit + "\nAudit rules are installed under /etc/audit/rules.d."),
-        ("USB device control", "USBGuard service: " + usbguard + "\nDeliberately disabled until a tested device allow-list and recovery path exist."),
+        ("Runtime kernel protections", "\\n".join(runtime_sysctls) + "\\nCPU vulnerability status:\\n" + mitigations),
+        ("AppArmor", apparmor + "\\n" + command("aa-status")),
+        ("Firewall", firewall + ("\\n" + zone if zone else "") + ("\\n" + rules if rules else "")),
+        ("Security audit logging", audit + "\\nAudit rules are installed under /etc/audit/rules.d."),
+        ("USB device control", "USBGuard service: " + usbguard + "\\nDeliberately disabled until a tested device allow-list and recovery path exist."),
         ("APT authentication", "APT secure defaults are configured; APT verifies signed repository metadata."),
-        ("Update policy", "Updates are checked/downloaded for review; installation requires user approval.\n" + updates),
-        ("Secure Boot", secure_boot),
-        ("Kernel hardening", "Configured sysctl hardening is applied at boot; runtime verification is required."),
+        ("Update policy", "Updates are checked/downloaded for review; installation requires user approval.\\n" + updates),
     ]
 
 
