@@ -55,6 +55,15 @@ class SecurityConfigTests(unittest.TestCase):
         self.assertIn("if current != self.reviewed_updates:", source)
         self.assertIn("self._show_plan_changed", source)
 
+    def test_windows_apps_fail_closed_without_isolation_and_use_bubblewrap(self):
+        helper = self.read("config/includes.chroot/usr/bin/zenova-windows-app")
+        self.assertIn("bwrap", helper)
+        self.assertIn("--unshare-net", helper)
+        self.assertIn("--tmpfs /home", helper)
+        self.assertIn('--bind "$WINEPREFIX" "$WINEPREFIX"', helper)
+        winetricks = self.read("config/includes.chroot/usr/bin/zenova-winetricks")
+        self.assertIn("disabled until a sandboxed workflow is implemented", winetricks)
+
     def test_security_center_reports_usb_and_flatpak_permissions(self):
         source = self.read("config/includes.chroot/usr/lib/zenova/security_center.py")
         self.assertIn('("USB device control"', source)
