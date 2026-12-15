@@ -13,6 +13,8 @@ network-manager
 wpasupplicant
 firmware-linux
 firmware-linux-nonfree
+amd64-microcode
+intel-microcode
 firmware-amd-graphics
 firmware-intel-graphics
 firmware-nvidia-graphics
