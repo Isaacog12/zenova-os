@@ -11,7 +11,7 @@
 
 ## Gate 2 — Live USB boot in QEMU
 
-Boot the ISO in both UEFI and legacy BIOS virtual machines. Confirm the greeter, user session, labwc, Waybar, dock, network controls, file manager and Recovery Center start. Check display scaling, keyboard input, shutdown and reboot.
+Boot the ISO in both UEFI and legacy BIOS virtual machines. Confirm the graphical gtkgreet screen appears (not a text login), the temporary live password is visible, and authentication starts labwc. Confirm the Live Welcome window opens automatically and its Install Zenova action starts Calamares, while Explore and Recovery open their intended screens. Confirm Waybar, dock, network controls and file manager start. Check display scaling, keyboard input, lock, logout, shutdown, reboot and suspend.
 
 ## Gate 3 — Disposable-disk installation
 
