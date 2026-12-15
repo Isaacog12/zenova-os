@@ -3,6 +3,7 @@ name: Zenova CI — source and package checks
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -43,6 +44,7 @@ jobs:
           bash -n scripts/zenova-hardware-report.sh
           bash -n scripts/diagnose-live-build-runner.sh
           bash -n scripts/validate-live-iso.sh
+          bash -n scripts/build-zenova-iso.sh
           sh -n config/auto/config
           sh -n config/hooks/normal/010-enable-greetd.hook.chroot
           find scripts config -type f \( -name '*.sh' -o -name '*.bash' \) -print0 |
@@ -116,3 +118,48 @@ jobs:
           path: dist/packages/zenova-desktop_0.1.0~ci_all.deb
           if-no-files-found: error
           retention-days: 14
+
+  build-live-iso:
+    name: Build and integrity-check Zenova live ISO
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Reclaim runner disk space
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/share/dotnet /usr/local/share/powershell
+          sudo apt-get clean
+          docker system prune --all --force || true
+          df -h /
+
+      - name: Install live-build and ISO validation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            live-build debootstrap squashfs-tools xorriso gnupg \
+            ca-certificates bash coreutils dpkg-dev
+          sudo apt-get clean
+          df -h /
+
+      - name: Build and validate ISO
+        run: |
+          sudo env \
+            ZENOVA_BUILD_WORKSPACE="$GITHUB_WORKSPACE" \
+            ZENOVA_MIN_BUILD_FREE_GIB=32 \
+            ZENOVA_PACKAGE_VERSION=0.1.0~ci \
+            bash scripts/build-zenova-iso.sh "$GITHUB_WORKSPACE/dist/iso"
+
+      - name: Upload integrity-checked ISO and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: zenova-live-amd64-${{ github.sha }}
+          path: |
+            dist/iso/*.iso
+            dist/iso/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
