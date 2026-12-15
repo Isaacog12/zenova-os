@@ -62,26 +62,32 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 
 ## M2 — Safe installer
 - [x] Read-only hardware and whole-disk inventory implementation
-- [x] Non-destructive storage-plan preview implementation
+- [x] Non-destructive storage-plan preview implementation (kept as a separate utility)
 - [x] Unit tests written for mounted/read-only/small-disk refusal and erase acknowledgement
 - [x] First-install setup foundation: account/password validation, IANA time-zone validation, read-only network and hardware inventory, password-free setup summary
 - [x] GTK4 guided setup preview with account, time-zone, network, hardware and final-summary pages
-- [ ] Connect the setup flow to the graphical disk installer and target-system transaction executor
-- [ ] Add Wi-Fi selection and secure in-memory credential handoff to NetworkManager
-- [ ] Apply user creation, password hash, time zone and locale only to the installed target system
-- [ ] CI test run succeeds
-- [ ] Graphical preview validated in QEMU
-- [ ] Transaction executor for partitioning and formatting
-- [ ] Dual boot alongside Windows
-- [ ] Manual partitioning and unallocated-space installation
-- [ ] LUKS2 encryption
-- [ ] Explicit per-operation destructive confirmations
-- [ ] UEFI bootloader installation and recovery
-- [ ] Guided first-run setup and installation experience
-- [ ] Final confirmation screen and post-install setup summary
-- [ ] QEMU runtime tests for account creation, time zone, networking, hardware detection and installed boot
+- [x] Integrate Debian Trixie's Calamares 3.3 installer package and Zenova branding
+- [x] Configure guided locale, keyboard, storage, account, summary, progress and completion pages
+- [x] Configure disk selection, partition selection, alongside/replace/erase/manual modes through Calamares
+- [x] Require an explicit partitioning choice, show the planned operations and require a final pre-install confirmation
+- [x] Configure live SquashFS deployment to the selected target root
+- [x] Configure GRUB installation for UEFI and legacy BIOS, plus OS-prober for other operating systems
+- [x] Configure completion screen with a user-selected reboot action
+- [x] Keep the existing read-only storage preview available separately from the real installer
+- [ ] Verify the Calamares configuration against the installed Debian 13 package in CI
+- [ ] Build the ISO with Calamares and boot the live environment in QEMU
+- [ ] Run automated disposable-disk installs for UEFI and BIOS
+- [ ] Test alongside Windows, existing EFI System Partition reuse and NTFS shrink behavior
+- [ ] Test manual partitioning, formatting confirmation and untouched data partitions
+- [ ] Verify account creation, password application, time zone, locale and installed network behavior
+- [ ] Verify GRUB menu, Windows detection, reboot into installed Zenova and recovery boot
+- [ ] Add Wi-Fi selection and secure in-memory credential handoff if live network setup is not sufficient
+- [ ] Add documented recovery and repair environment
+- [ ] LUKS2 encryption and recovery-key flow (not enabled in this installer profile)
+- [ ] Secure Boot signing and enrollment
+- [ ] Physical laptop/USB Live Mode, install and dual-boot qualification
 
-**Important:** the current installer is preview-only. It cannot partition, format, encrypt, copy the operating system or install a bootloader.
+**Important:** the Calamares installer is now configured in source, but it has not been run against a real disk or boot-tested in the current ISO. The separate Zenova storage-plan preview remains read-only. Do not use this development ISO to install onto a machine containing important data until QEMU and physical-device qualification is complete.
 
 ## M3 — Security, updates and recovery
 - [x] AppArmor enabled in the live boot command line
