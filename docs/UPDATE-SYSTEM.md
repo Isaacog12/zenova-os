@@ -9,9 +9,9 @@ An ISO remains necessary for fresh installation, recovery, kernel/boot architect
 ## Implemented delivery path
 
 - `.github/workflows/release.yml` runs only for version tags matching `v*`.
-- It validates the tag as a Debian package version, verifies the configured public-key fingerprint, embeds the public key and HTTPS APT source into the package, builds the versioned `zenova-desktop` Debian package, signs APT Release/InRelease metadata, validates the signed repository, and deploys the static archive to GitHub Pages.
+- It validates the tag as a Debian package version, verifies the configured public-key fingerprint, embeds the public key and HTTPS APT source into the package, builds the versioned `zenova-desktop` Debian package, signs APT Release/InRelease metadata, validates the signed repository, and publishes the static archive to the `gh-pages` branch of the separate public `Isaacog12/zenova-apt` repository.
 - The workflow also creates a GitHub Release containing the versioned `.deb`, public key and checksum manifest.
-- The APT endpoint is `https://isaacog12.github.io/zenova-os/apt`. It must be enabled and publicly readable for installed devices to retrieve updates without a GitHub login. The source repository itself can remain private; the package archive and its contents are public.
+- The APT endpoint is `https://isaacog12.github.io/zenova-apt/apt`. It must be enabled and publicly readable for installed devices to retrieve updates without a GitHub login. The source repository itself can remain private; the package archive and its contents are public.
 - Installed devices trust only the Zenova archive key in a dedicated keyring through `signed-by=`. APT signature verification remains enabled; no `trusted=yes` or unsigned repository fallback is used.
 - `config/includes.chroot/usr/lib/zenova/update_manager.py` refreshes APT metadata, previews upgrades, then installs only the package names in the reviewed plan. It uses `--only-upgrade` and `--no-remove` to avoid silently adding new packages or removing installed packages.
 - The user-session notification timer checks cached APT metadata every six hours and never installs packages. Debian's normal APT maintenance timers refresh repository metadata.
@@ -21,18 +21,19 @@ An ISO remains necessary for fresh installation, recovery, kernel/boot architect
 
 In the GitHub repository settings:
 
-1. Enable GitHub Pages and select **GitHub Actions** as the deployment source. The Pages site must allow anonymous read access to the published APT files. Availability for a private source repository depends on the GitHub plan and repository settings; if Pages cannot be enabled, use a public static HTTPS archive host and change the release workflow/source URL before tagging.
-2. Create a protected GitHub Actions environment named `github-pages` if your repository settings require explicit environment approval.
+1. In the public `Isaacog12/zenova-apt` repository, enable GitHub Pages and select **Deploy from a branch**, branch `gh-pages`, folder `/ (root)`. The private `zenova-os` source repository does not need Pages.
+2. In `zenova-os` Actions secrets, add `ZENOVA_APT_DEPLOY_TOKEN`: a fine-grained token scoped only to `Isaacog12/zenova-apt` with Contents read/write permission.
 3. Add these GitHub Actions secrets:
    - `ZENOVA_APT_SIGNING_KEY_B64`: base64-encoded ASCII-armored private signing key.
    - `ZENOVA_APT_SIGNING_KEY_PASSPHRASE`: private-key passphrase.
    - `ZENOVA_APT_SIGNING_FINGERPRINT`: full primary-key fingerprint.
    - `ZENOVA_APT_PUBLIC_KEY_B64`: base64-encoded ASCII-armored public key.
+   - `ZENOVA_APT_DEPLOY_TOKEN`: fine-grained token scoped to `zenova-apt` with Contents read/write permission.
 4. Generate the key on a trusted machine using `scripts/generate-zenova-apt-signing-key.sh`. Back up the private key and passphrase offline. Never commit either one or paste them into chat.
 5. Protect version tags and restrict who can create them. A tag such as `v0.1.1` triggers the signed package release.
 6. Confirm that the Pages site is reachable over HTTPS and that `/apt/dists/stable/InRelease` is present and verifies against the published public key before installing a release on a laptop.
 
-The workflow fails closed if signing secrets are missing or the public key does not match the configured fingerprint. It cannot create the production signing key or enable GitHub Pages on the repository owner's behalf.
+The workflow fails closed if signing secrets are missing or the public key does not match the configured fingerprint. Publishing also fails if the deployment token cannot write to the separate archive repository. It cannot create the production signing key or enable GitHub Pages on the repository owner's behalf.
 
 ## One-time setup for an already-installed earlier ISO
 
@@ -42,7 +43,7 @@ confirmed repository URL and fingerprint to bootstrap it once:
 
 ```bash
 sudo bash scripts/bootstrap-zenova-updates.sh \
-  https://isaacog12.github.io/zenova-os/apt \
+  https://isaacog12.github.io/zenova-apt/apt \
   <FULL_KEY_FINGERPRINT>
 ```
 
