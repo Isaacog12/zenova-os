@@ -43,21 +43,80 @@ These are development foundations. The notification timer, updater and signed
 repository builder have not yet passed end-to-end testing on an installed
 Zenova system.
 
-## Repository arrangement
+## Repository arrangement and release path
 
-- `Isaacog12/zenova-os`: private source and release engineering.
-- `Isaacog12/zenova-apt`: public binary package and signed repository content.
+- `Isaacog12/zenova-os`: private source of truth and release engineering.
+- `tife-gt/zenova-os`: GitLab CI build and release pipeline.
+- GitLab Pages: public, static APT archive served from the Pages artifact at
+  `/apt`. The project Pages URL must be enabled and publicly readable.
+- Release publishing is performed by the GitLab `pages` job from a protected
+  version tag. GitHub Actions is not part of the production release path.
 
-The public repository is currently documentation only. A manual, tag-based
-publishing workflow is staged on the private feature branch. It is not available
-for dispatch until that workflow reaches the default branch, and it is not
-activated until the `zenova-production` GitHub environment is configured with
-required reviewers, the encrypted signing-key and passphrase secrets, its
-approved fingerprint, and a narrowly scoped token that can write only to `Isaacog12/zenova-apt`.
-GitHub Pages must also be configured to serve the public repository's
-`gh-pages` branch from its root. None of those account-level settings has been
-configured or verified here. No public keyring package or signed-by source
-configuration is shipped yet. Do not add the repository to installed systems.
+The GitLab pipeline now has a tag-only Pages publishing job. It builds and tests
+the Zenova Debian package, creates Packages/Release metadata, signs InRelease
+and Release.gpg, and deploys the archive. It fails closed when the signing
+secrets are missing. The ISO build can embed the public key and source when the
+public-key variables are configured; without them, the job prints a warning and
+the resulting ISO has no Zenova project APT source.
+
+### Required GitLab CI/CD variables
+
+Configure these in the GitLab project's Settings -> CI/CD -> Variables:
+
+- `ZENOVA_APT_SIGNING_KEY_B64`: base64-encoded ASCII-armored private archive
+  key export. Protect it and mask it where GitLab's variable rules permit.
+- `ZENOVA_APT_SIGNING_KEY_PASSPHRASE`: passphrase for the encrypted private
+  key. Protect and mask it.
+- `ZENOVA_APT_SIGNING_FINGERPRINT`: full primary-key fingerprint, with no
+  spaces. This is not secret.
+- `ZENOVA_APT_PUBLIC_KEY_B64`: base64-encoded ASCII-armored public key for
+  embedding in newly built ISOs. This is public material.
+- `ZENOVA_APT_REPOSITORY_URL`: the exact HTTPS GitLab Pages URL ending in
+  `/apt`, for example the project's actual Pages URL plus `/apt`. Do not
+  guess the URL; confirm it in GitLab Pages settings.
+- `ZENOVA_APT_CHANNEL`: optional `stable` or `beta`; defaults to `stable`.
+
+Protect the release tags (for example `v0.1.1`) and restrict who can create
+them. The Pages job must run only after the protected tag is created. Keep the
+private key outside both repositories, ISO contents, package artifacts and
+public Pages output. The public key fingerprint must match the private key
+fingerprint. Configure GitLab Pages to publish the `public/` artifact and
+allow anonymous read access to the APT files; APT clients cannot use an
+interactive GitLab login.
+
+The public key must be generated and backed up by the project owner using a
+secure offline process before the first release. This repository does not
+contain a production signing key. Key expiry, rotation, revocation and
+emergency replacement must be documented before stable production use.
+
+### What a normal package update can deliver
+
+The `zenova-desktop` package builder now discovers and packages Zenova-owned
+user-space Python modules and helper scripts, Zenova command wrappers,
+application launchers, user systemd units, bundled wallpapers, brand icons,
+first-run entry point, system defaults, and (when provisioned) the APT source
+and public keyring. This is the delivery route for normal desktop features,
+Control Center changes, updater changes, wallpaper changes and other packaged
+Zenova applications.
+
+The following remain image/base-system or migration-level changes and must
+not be promised as ordinary desktop package updates until separately packaged
+and tested:
+
+- Linux kernel, initramfs, firmware and hardware enablement.
+- Live-build boot configuration, bootloader/GRUB and partition/installer
+  configuration, including Calamares modules and disk-layout behavior.
+- greetd/login and early-boot/live-session services and policies.
+- Base Debian package-profile changes and additions/removals of large system
+  dependencies.
+- Existing users' copied `~/.config/labwc`, Waybar, Wofi and other skeleton
+  settings. Updating `/etc/skel` only affects newly created accounts; existing
+  user configuration needs a versioned migration that preserves user edits.
+- Major-release migrations, filesystem layout changes and recovery environment
+  changes.
+
+Those changes need a new ISO or a separately designed, tested migration
+package. The release process must identify them before publishing a release.
 
 ## User experience still required
 
@@ -99,11 +158,11 @@ configuration is shipped yet. Do not add the repository to installed systems.
 - [x] Fail-closed signed APT repository metadata builder (requires an external key).
 - [x] Background cached-metadata check and desktop notification timer (not runtime tested).
 - [ ] Build and inspect the package in a successful CI run.
-- [x] Add a manual, release-tag-based APT publishing workflow for stable/beta channels (requires protected environment setup).
-- [ ] Choose and provision the official repository hosting endpoint and configure GitHub Pages to serve gh-pages.
-- [ ] Configure a required-reviewer production environment, deploy token scoped only to zenova-apt, encrypted signing-key and passphrase secrets, and approved fingerprint.
-- [ ] Establish and document the production archive signing-key lifecycle.
-- [ ] Publish the first signed release and verify it from a clean Debian Trixie amd64 environment.
+- [x] Add a GitLab tag-based Pages publishing job for signed APT archives (requires protected signing variables and Pages setup).
+- [ ] Enable GitLab Pages for the project, confirm the public Pages URL, and configure anonymous APT access.
+- [ ] Configure protected release tags and protected signing-key/passphrase variables plus the approved fingerprint.
+- [ ] Generate and securely back up the production archive signing key; complete its expiry, rotation and revocation plan.
+- [ ] Publish the first GitLab Pages signed release and verify it from a clean Debian Trixie amd64 environment.
 - [ ] Ship the public key and signed-by APT source in a tested Zenova release.
 - [ ] Implement stable/beta channels and signed Zenova release metadata.
 - [ ] Extend the updater with release notes, package selection and restart information.
