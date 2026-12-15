@@ -6,6 +6,7 @@
 - Parse every Calamares YAML file and test the expected show/exec sequence.
 - Verify every configured Calamares module exists in the built image.
 - Verify the live SquashFS path exists in the ISO.
+- Run `scripts/validate-live-iso.sh` against the final ISO; it must verify the boot catalog, extract the actual `live/filesystem.squashfs`, pass `unsquashfs -t` over every block, and confirm the installer, graphical greeter, Live Welcome and update bootstrap are present.
 - Verify the Zenova installer desktop entry, branding stylesheet, GRUB configuration and read-only recovery app are present.
 - Run Python unit tests and shell validators.
 
