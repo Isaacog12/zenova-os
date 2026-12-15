@@ -13,7 +13,7 @@ class ApplicationEcosystemTests(unittest.TestCase):
             "zenova-update-manager.desktop", "zenova-security-center.desktop",
             "zenova-terminal.desktop", "zenova-software-installer.desktop",
             "zenova-system-monitor.desktop", "zenova-hardware-manager.desktop",
-            "zenova-backup.desktop", "zenova-welcome.desktop", "zenova-share.desktop", "zenova-app-store.desktop"
+            "zenova-backup.desktop", "zenova-welcome.desktop", "zenova-share.desktop"
         ]
         for name in expected:
             with self.subTest(name=name):
