@@ -24,6 +24,8 @@ for file in \
   "$root/config/includes.chroot/etc/skel/.config/mako/config" \
   "$root/config/includes.chroot/usr/lib/zenova/setup_wizard.py" \
   "$root/config/includes.chroot/usr/share/applications/zenova-setup.desktop" \
+  "$root/config/includes.chroot/usr/share/applications/zenova-control-center.desktop" \
+  "$root/config/includes.chroot/usr/share/applications/zenova-launcher.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-update-manager.desktop" \
   "$root/config/includes.chroot/etc/zenova/defaults.json"; do
   test -s "$file" || { echo "Missing desktop file: $file" >&2; exit 1; }
