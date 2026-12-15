@@ -31,10 +31,22 @@ class DesktopSettingsTests(unittest.TestCase):
         settings.USER_SETTINGS.parent.mkdir(parents=True)
         settings.USER_SETTINGS.write_text(json.dumps(legacy), encoding="utf-8")
         current = settings.load_settings()
-        self.assertEqual(current["schema_version"], 2)
+        self.assertEqual(current["schema_version"], 3)
         self.assertEqual(current["dock"]["position"], "left")
         self.assertEqual(current["appearance"]["theme"], "light")
         self.assertEqual(current["launcher"]["favorites"], [])
+
+    def test_v2_preferences_gain_accessibility_defaults(self):
+        settings.USER_SETTINGS.parent.mkdir(parents=True)
+        settings.USER_SETTINGS.write_text(json.dumps({"schema_version": 2, "appearance": {"theme": "system"}}), encoding="utf-8")
+        current = settings.load_settings()
+        self.assertEqual(current["schema_version"], 3)
+        self.assertFalse(current["appearance"]["high_contrast"])
+        self.assertEqual(current["appearance"]["text_scale"], 100)
+
+    def test_invalid_accessibility_scale_is_rejected(self):
+        with self.assertRaises(ValueError):
+            settings.save_settings({"appearance": {"text_scale": 500}})
 
     def test_launcher_favorites_and_recent_are_persisted(self):
         saved = settings.save_settings({"launcher": {"favorites": ["org.example.Editor"], "recent": ["org.example.Terminal"]}})
@@ -49,7 +61,7 @@ class DesktopSettingsTests(unittest.TestCase):
 
     def test_theme_css_contains_selected_accent(self):
         prefs = settings.migrate_settings({
-            "schema_version": 2,
+            "schema_version": 3,
             "appearance": {"theme": "light", "accent": "teal"},
         })
         css = settings.theme_css(prefs).decode("utf-8")
