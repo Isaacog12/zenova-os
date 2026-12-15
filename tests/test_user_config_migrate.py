@@ -24,7 +24,7 @@ class UserConfigMigrationTests(unittest.TestCase):
             menu.parent.mkdir(parents=True)
             menu.write_text('<openbox_menu><menu id="root-menu"><item label="Files"/></menu></openbox_menu>')
             rc = home / ".config/labwc/rc.xml"
-            rc.write_text('<labwc_config><keyboard><keybind key="W-Return"/></keyboard></labwc_config>')
+            rc.write_text('<labwc_config><keyboard><keybind key="W-Return"/><keybind key="W-Escape"><action name="Execute" command="wlogout"/></keybind></keyboard></labwc_config>')
 
             changed = run_migrations(home)
 
@@ -36,6 +36,7 @@ class UserConfigMigrationTests(unittest.TestCase):
             self.assertTrue(style.with_name("style.css.zenova-backup-v1").exists())
             self.assertIn("Power options", menu.read_text())
             self.assertIn("XF86PowerOff", rc.read_text())
+            self.assertIn("/usr/lib/zenova/wlogout-layout", rc.read_text())
             self.assertEqual(json.loads((home / ".config/zenova/migrations.json").read_text())["version"], 1)
             self.assertEqual(len(changed), 4)
 
