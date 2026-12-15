@@ -25,8 +25,8 @@ command -v bwrap >/dev/null 2>&1 || {
 [[ "$HOME" == /home/* ]] || { echo "Unsupported home directory for isolated Wine session." >&2; exit 1; }
 
 command -v wine >/dev/null 2>&1 || {
-  zenity --question --title="Enable Windows app support" --text="Wine is not installed. Install Wine and Winetricks from the configured Debian repositories?" || exit 0
-  pkexec apt-get install --no-install-recommends wine wine64 winetricks
+  zenity --question --title="Enable Windows app support" --text="Wine is not installed. Install Wine from the configured Debian repositories?" || exit 0
+  pkexec apt-get install --no-install-recommends wine wine64
 }
 command -v wine >/dev/null 2>&1 || { zenity --error --text="Wine installation did not provide the wine command."; exit 1; }
 
@@ -86,7 +86,7 @@ sandbox() {
   if [[ -n "${XDG_RUNTIME_DIR:-}" && -d "$XDG_RUNTIME_DIR/pulse" ]]; then
     args+=(--ro-bind "$XDG_RUNTIME_DIR/pulse" "/run/user/$UID/pulse")
   fi
-  if [[ -n "${XDG_RUNTIME_DIR:-}" && -d "$XDG_RUNTIME_DIR/pipewire-0" ]]; then
+  if [[ -n "${XDG_RUNTIME_DIR:-}" && -S "$XDG_RUNTIME_DIR/pipewire-0" ]]; then
     args+=(--ro-bind "$XDG_RUNTIME_DIR/pipewire-0" "/run/user/$UID/pipewire-0")
   fi
   if [[ -d /dev/dri ]]; then
