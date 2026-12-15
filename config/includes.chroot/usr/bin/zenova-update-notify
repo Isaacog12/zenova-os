@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+command -v apt-get >/dev/null 2>&1 || exit 0
+command -v notify-send >/dev/null 2>&1 || exit 0
+# apt-daily updates package metadata separately; this user-session check is read-only.
+simulation="$(apt-get -s upgrade 2>/dev/null)" || exit 0
+mapfile -t updates < <(printf '%s\n' "$simulation" | awk '/^Inst / {print}')
+count="${#updates[@]}"
+(( count > 0 )) || exit 0
+notify-send --app-name="Zenova Updates" --icon=system-software-update --urgency=normal \
+  "System updates are available" "$count package update(s) are ready. Open Zenova Software Updates to review and install them."
