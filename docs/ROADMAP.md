@@ -75,8 +75,7 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [x] Firewalld service enabled by the image hook
 - [x] Security design and installer safety invariants documented
 - [ ] Verify AppArmor enforcement and firewall behavior in a booted image
-- [ ] User-notified update manager with explicit installation consent
-- [ ] Zenova signed update repository and metadata
+- [x] Add an initial GTK update manager that refreshes APT metadata, previews upgrade candidates and requires an explicit Install click plus administrator authorization\n- [ ] Add background update notifications, release channels, signed Zenova release metadata, unattended security policy and tested rollback/recovery\n- [ ] Zenova signed update repository and metadata
 - [ ] Signed release manifests and key rotation/recovery plan
 - [ ] Preserve user settings, themes and data through supported upgrades
 - [ ] Versioned configuration schemas and migration tests
