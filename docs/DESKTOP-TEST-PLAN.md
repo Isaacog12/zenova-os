@@ -17,7 +17,7 @@ After the CI runner is available, boot the generated ISO in QEMU and verify:
 1. The live image reaches the graphical gtkgreet screen, authenticates the temporary Live user and starts labwc.
 2. The Zenova Live Welcome window opens automatically and its Install Zenova action starts Calamares.
 3. Waybar, Mako, wallpaper and the Zenova dock start without fatal errors.
-3. The launcher opens, searches apps, and launches selected applications.
+4. The launcher opens, searches apps, and launches selected applications.
 5. Dock indicators appear and disappear as apps start and close; magnification animates unless reduced motion is enabled.
 6. The workspace switcher changes among Home, Work, Play and Focus.
 7. Notification history lists dismissed alerts and Restore brings the latest one back.
