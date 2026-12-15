@@ -1,0 +1,6 @@
+[Unit]
+Description=Check cached APT metadata and notify about available updates
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/zenova-update-notify
