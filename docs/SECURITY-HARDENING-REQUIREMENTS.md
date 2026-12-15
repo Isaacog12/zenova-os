@@ -9,7 +9,8 @@ This document records the security requirements adopted for Zenova. A configured
 - [x] Live sessions replace Debian Live's shared default password with a random per-boot YESCRYPT password, shown only on the local greeter; the credential is stored temporarily under /run.
 - [x] APT rejects unauthenticated and insecure repositories.
 - [x] Security Center now reports listening TCP/UDP sockets and enabled system services for review.
-- [x] Add a runtime audit script that checks core control states and common remote-access services, and prints listening sockets for release review.\n- [ ] Add a maintained release-time service/socket allow-list and fail builds if unexpected listeners or remote services are enabled.
+- [x] Add a runtime audit script that checks core control states and common remote-access services, and prints listening sockets for release review.
+- [ ] Add a maintained release-time service/socket allow-list and fail builds if unexpected listeners or remote services are enabled.
 - [ ] Review kernel drivers and remove only demonstrably unused drivers after hardware coverage testing.
 - [ ] Ensure every optional service is disabled until explicitly requested.
 - [ ] Prefer Rust for new privileged system components. Existing Python/GTK components must remain unprivileged wherever possible and receive input validation and static analysis.
@@ -64,7 +65,9 @@ This document records the security requirements adopted for Zenova. A configured
 - [ ] Create a dedicated Zenova repository with signed Release/InRelease metadata and protected signing keys.
 - [ ] Verify Zenova release signatures before offering an update.
 - [ ] Implement staged, atomic system updates with rollback and boot-health confirmation.
-- [x] Provide local desktop notifications based only on cached APT simulation metadata; notifications cannot install packages.\n- [x] Recheck the reviewed package plan immediately before privileged installation and require renewed approval if the plan changes.\n- [ ] Add a dedicated Zenova signed release manifest and bind notifications to its verified metadata.
+- [x] Provide local desktop notifications based only on cached APT simulation metadata; notifications cannot install packages.
+- [x] Recheck the reviewed package plan immediately before privileged installation and require renewed approval if the plan changes.
+- [ ] Add a dedicated Zenova signed release manifest and bind notifications to its verified metadata.
 - [ ] Generate SBOMs, dependency vulnerability reports, provenance and checksums for every release.
 - [ ] Never store release-signing private keys in source control, normal CI runners or ISO images.
 
@@ -74,7 +77,8 @@ This document records the security requirements adopted for Zenova. A configured
 - [x] TLS certificate and peer verification are enabled for APT HTTPS transports.
 - [ ] Add an opt-in encrypted DNS resolver with clear fallback and captive-portal handling.
 - [ ] Require TLS 1.3 for Zenova-controlled endpoints where supported; retain compatibility for applications and external services that are outside Zenova's control.
-- [x] Harden IPv4/IPv6 source-route and redirect settings in sysctl defaults.\n- [ ] Add tests for DNS leaks, firewall transitions between trusted/untrusted networks and IPv4/IPv6 parity.
+- [x] Harden IPv4/IPv6 source-route and redirect settings in sysctl defaults.
+- [ ] Add tests for DNS leaks, firewall transitions between trusted/untrusted networks and IPv4/IPv6 parity.
 
 ## 8. Detection and testing
 
