@@ -20,6 +20,8 @@ for file in \
   "$root/config/includes.chroot/usr/lib/zenova/first_run.py" \
   "$root/config/includes.chroot/usr/lib/zenova/update_manager.py" \
   "$root/config/includes.chroot/usr/lib/zenova/installer_setup.py" \
+  "$root/config/includes.chroot/usr/lib/zenova/wallpaper.py" \
+  "$root/config/includes.chroot/etc/skel/.config/mako/config" \
   "$root/config/includes.chroot/usr/lib/zenova/setup_wizard.py" \
   "$root/config/includes.chroot/usr/share/applications/zenova-setup.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-update-manager.desktop" \
@@ -56,7 +58,8 @@ python3 -m py_compile \
   "$root/config/includes.chroot/usr/lib/zenova/control_center.py" \
   "$root/config/includes.chroot/usr/lib/zenova/first_run.py" \
   "$root/config/includes.chroot/usr/lib/zenova/update_manager.py" \
-  "$root/config/includes.chroot/usr/lib/zenova/installer_setup.py"
+  "$root/config/includes.chroot/usr/lib/zenova/installer_setup.py" \
+  "$root/config/includes.chroot/usr/lib/zenova/wallpaper.py"
 
 PYTHONPATH="$root/config/includes.chroot/usr/lib/zenova" python3 - <<'PY'
 import tempfile
