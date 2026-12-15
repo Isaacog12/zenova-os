@@ -37,6 +37,7 @@ jobs:
           bash -n scripts/check-build-host.sh
           bash -n scripts/verify-checksum.sh
           bash -n scripts/validate-desktop.sh
+          bash -n scripts/install-windows-compat.sh
           sh -n config/auto/config
           test -s config/package-lists/zenova-base.list.chroot
           test -s config/package-lists/zenova-desktop.list.chroot
