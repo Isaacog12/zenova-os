@@ -29,7 +29,7 @@ install -d "$pkg/DEBIAN" "$pkg/usr/lib/zenova" "$pkg/usr/lib/systemd/user" "$pkg
 sed "s/@VERSION@/$version/g" "$template" > "$pkg/DEBIAN/control"
 install -m 0644 "$source_root/etc/zenova/defaults.json" "$pkg/etc/zenova/defaults.json"
 
-for name in dock.py launcher.py workspace_switcher.py settings.py control_center.py first_run.py update_manager.py wallpaper.py installer_setup.py setup_wizard.py recovery.py recovery_center.py; do
+for name in dock.py launcher.py workspace_switcher.py settings.py control_center.py first_run.py update_manager.py wallpaper.py installer_setup.py setup_wizard.py recovery.py recovery_center.py security_center.py; do
   source="$source_root/usr/lib/zenova/$name"
   [[ -s "$source" ]] || { echo "Missing Zenova component: $source" >&2; exit 1; }
   install -m 0644 "$source" "$pkg/usr/lib/zenova/$name"
@@ -47,7 +47,7 @@ done
 setup_entry="$source_root/usr/share/applications/zenova-setup.desktop"
 [[ -s "$setup_entry" ]] || { echo "Missing setup desktop entry." >&2; exit 1; }
 install -m 0644 "$setup_entry" "$pkg/usr/share/applications/zenova-setup.desktop"
-for entry in zenova-control-center.desktop zenova-launcher.desktop zenova-workspaces.desktop zenova-recovery.desktop zenova-windows-installer.desktop zenova-winetricks.desktop; do
+for entry in zenova-control-center.desktop zenova-launcher.desktop zenova-workspaces.desktop zenova-recovery.desktop zenova-security-center.desktop zenova-windows-installer.desktop zenova-winetricks.desktop; do
   source_entry="$source_root/usr/share/applications/$entry"
   [[ -s "$source_entry" ]] || { echo "Missing desktop entry: $entry" >&2; exit 1; }
   install -m 0644 "$source_entry" "$pkg/usr/share/applications/$entry"
