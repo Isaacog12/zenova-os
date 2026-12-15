@@ -2,7 +2,7 @@
 
 Audit date: 2026-12-15
 
-This audit separates source inspection from a successful CI execution. It does not certify a build until the GitLab pipeline completes on the actual runner.
+This audit separates source inspection from a successful CI execution. GitHub Actions is now the intended validation route. The newly added workflow is active, but no successful run has yet been verified; this document does not certify a build.
 
 ## Confirmed pipeline protections
 
@@ -22,7 +22,7 @@ This audit separates source inspection from a successful CI execution. It does n
 
 - The base and desktop package lists target Debian 13 (Trixie) and include the `non-free-firmware` archive component.
 - The reviewed firmware, GTK4 layer-shell introspection and GNOME Software plugin package names are present in Debian Trixie package metadata.
-- The GitLab validation job checks shell syntax, desktop/security validation scripts, Python compilation, copied installer-source consistency, Debian package construction and unit tests before ISO construction.
+- The GitHub Actions workflow is configured to check shell syntax, desktop/security validation scripts, Python compilation, copied installer-source consistency, Debian package construction and unit tests. Its first successful run is still pending.
 - The ISO job now uses the 50 GB `saas-linux-medium-amd64` runner. The 30 GB small runner is retained for validation and Pages publishing.
 - The build preflight requires 32 GiB free on the `/work` filesystem and checks mount/device-node capabilities before live-build.
 - After `lb chroot`, the pipeline runs `dpkg --audit` and `apt-get check`, then checks the Calamares, wlgreet, Zenova Live Welcome, updater migration and power-menu files.
@@ -31,18 +31,20 @@ This audit separates source inspection from a successful CI execution. It does n
 
 ## Still unverified / external blockers
 
-- No successful GitLab pipeline run has yet been verified for the current `main` branch. The GitLab account/runner must be accessible to execute the pipeline.
-- The ISO build now requests GitLab's `saas-linux-medium-amd64` hosted runner (50 GB storage); validation and Pages publishing still use the small runner. GitLab documents hosted `saas-linux-*` runners as privileged for Docker-in-Docker, but this does not prove that every required mount/device operation works in this particular job. The pipeline performs an actual private mount/unmount probe before `lb bootstrap`, then checks the generated chroot's writable `/dev/null` before `lb chroot`.
-- Generic Package Registry upload depends on the project's package registry being enabled and the CI job token being permitted to publish packages.
+- No successful GitHub Actions run has yet been verified for the current `main` branch. The workflow is active, but the repository's legacy deleted `BuildFailed` workflow continues to report `startup_failure` with zero jobs.
+- The current GitHub Actions workflow builds and validates the Debian package but does not yet build the ISO. A standard GitHub-hosted runner has not been qualified for the project's live-build disk and device requirements. A separate adequately sized ISO build runner is still required.
+- A GitHub-based signed APT repository publishing and ISO artifact retention path has not yet been implemented or verified.
 - No successful current-main pipeline after the latest changes has been verified. No resulting ISO, successful checksum verification, QEMU boot, installer test or physical USB qualification is being claimed.
-- A historical GitHub Actions `startup_failure` was associated with the deleted legacy `BuildFailed` workflow and created zero jobs. GitHub Actions is not an active build route for Zenova; GitLab `.gitlab-ci.yml` is authoritative.
+- GitHub Actions has a newly added active workflow, but the observed push runs are still associated with the deleted legacy `BuildFailed` workflow and create zero jobs. The new workflow has not yet produced a verifiable run.
 
 ## Release rule
 
 Do not mark CI, ISO build, installer, security or hardware qualification complete until the corresponding current-branch run or test report succeeds. The approved desktop implementation is already on `main`; future changes should still be reviewed and tested before release.
 
 
-## Explicit GitLab go/no-go assessment — 2026-12-15
+## Previous GitLab pipeline assessment — 2026-12-15
+
+The old GitLab project is being retired by the project owner. Its runner and Pages configuration should not be treated as the active release path.
 
 **Current decision: NO-GO / BLOCKED / NOT VERIFIED.** It is not safe to tell the project owner that GitLab will pass.
 
