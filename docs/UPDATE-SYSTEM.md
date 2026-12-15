@@ -93,8 +93,10 @@ emergency replacement must be documented before stable production use.
 The `zenova-desktop` package builder now discovers and packages Zenova-owned
 user-space Python modules and helper scripts, Zenova command wrappers,
 application launchers, user systemd units, bundled wallpapers, brand icons,
-first-run entry point, system defaults, and (when provisioned) the APT source
-and public keyring. This is the delivery route for normal desktop features,
+first-run entry point, system defaults, and Zenova security/system policy
+conffiles (APT policy, audit rules, firewall defaults, sysctl, sudoers and
+resource limits). Dpkg preserves local administrator edits to these conffiles.
+When provisioned, the package also carries the APT source and public keyring. This is the delivery route for normal desktop features,
 Control Center changes, updater changes, wallpaper changes and other packaged
 Zenova applications.
 
