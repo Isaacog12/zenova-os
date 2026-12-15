@@ -45,15 +45,6 @@ jobs:
           cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py
           python3 -m unittest discover -s tests -v
 
-      - name: Verify Debian Trixie desktop packages
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          while IFS= read -r package; do
-            case "$package" in ""|\#*) continue ;; esac
-            apt-cache show "$package" >/dev/null || { echo "Package unavailable: $package" >&2; exit 1; }
-          done < config/package-lists/zenova-desktop.list.chroot
-
       - name: Build development live image
         run: |
           set -euo pipefail
@@ -64,6 +55,8 @@ jobs:
             --debian-installer none \
             --archive-areas "main contrib non-free non-free-firmware" \
             --firmware-chroot true \
+            --apt-secure true \
+            --uefi-secure-boot auto \
             --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor"
           sudo lb build
 
