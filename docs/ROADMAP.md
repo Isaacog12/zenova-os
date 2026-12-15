@@ -98,8 +98,10 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 - [x] Firewalld service enabled by the image hook with public-zone default and no inbound services configured
 - [x] APT authentication hardening; reject unauthenticated and insecure repositories
 - [x] Security updates download automatically for review; unattended installation remains disabled for explicit user approval
-- [x] Add Zenova Security Center read-only status dashboard (source only; not runtime tested)
-- [x] Document defense-in-depth architecture, threat model and security qualification plan
+- [x] Add Zenova Security Center read-only status dashboard with AppArmor, firewall, auditd, USBGuard, Secure Boot and Flatpak permission visibility (source only; not runtime tested)
+- [x] Add auditd rules for identity, privilege, package and software-trust changes; enable auditd at boot (source only; not runtime tested)
+- [x] Include USBGuard tooling but leave its daemon disabled until safe allow-list and recovery workflows are qualified
+- [x] Document defense-in-depth architecture, threat model, USB qualification and security test plan
 - [ ] Verify AppArmor enforcement and firewall behavior in a booted image
 - [ ] Verify APT rejects unsigned/tampered repositories and test update-consent flow
 - [x] Add an initial GTK update manager that refreshes APT metadata, previews upgrade candidates and requires an explicit Install click plus administrator authorization
@@ -120,8 +122,8 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 - [ ] Failed-update recovery and rollback tests
 - [ ] AppArmor profiles for Zenova-owned services and enforce-mode regression tests
 - [ ] Secure Boot signing/key enrollment and recovery tests
-- [ ] USBGuard policy qualification (must not lock out keyboards, mice or network adapters)
-- [ ] Application permission management and Flatpak permission UI
+- [ ] USBGuard policy manager, allow-list enrollment and device compatibility qualification (must not lock out keyboards, mice or network adapters)
+- [ ] Interactive Flatpak permission management UI; current Security Center only displays declared permissions
 - [ ] Complete polkit policy audit and standard-user privilege tests
 - [ ] SBOM, vulnerability scanning, secret scanning and dependency review
 - [ ] Independent security review and penetration testing
