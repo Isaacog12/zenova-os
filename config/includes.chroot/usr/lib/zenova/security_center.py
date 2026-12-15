@@ -55,6 +55,10 @@ def checks() -> list[tuple[str, str]]:
     tpm = command("systemd-cryptenroll", "--tpm2-device=list")
     cmdline = command("cat", "/proc/cmdline")
     mitigations = command("cat", "/sys/devices/system/cpu/vulnerabilities/meltdown")
+    bubblewrap = command("bwrap", "--version")
+    flatpak_version = command("flatpak", "--version")
+    wine_version = command("wine", "--version")
+    waydroid = command("systemctl", "is-active", "waydroid-container.service")
     runtime_sysctls = []
     for key in (
         "kernel.randomize_va_space", "kernel.dmesg_restrict",
