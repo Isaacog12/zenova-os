@@ -34,10 +34,16 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [ ] Boot and interactively test the dock, launcher and top bar in Live Mode
 
 ### Remaining desktop work
-- [ ] Add configurable dock position, auto-hide and persistent user preferences
+- [x] Add versioned per-user preference storage with validated values and atomic writes
+- [x] Add system defaults separate from user preferences so package updates do not overwrite user settings
+- [x] Add Control Center options for dock position, icon size and pointer magnification
+- [x] Make the dock read saved position, size and magnification preferences at startup
+- [ ] Add dock auto-hide and edge-reveal behavior
+- [ ] Add explicit schema migration routines and migration tests for future settings versions
 - [ ] Add running-app indicators and focus/switch behavior to the dock
 - [ ] Add launcher categories, favorites and recent applications
-- [ ] Add versioned user preferences and safe migration
+- [x] Add versioned user preferences and atomic persistence foundation
+- [ ] Add explicit schema migration routines and migration tests
 - [ ] Integrate Control Center quick toggles
 - [ ] Add notification centre and Do Not Disturb
 - [ ] Add workspace overview and application switching
