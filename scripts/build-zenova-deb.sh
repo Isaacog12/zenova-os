@@ -39,7 +39,7 @@ desktop_entry="$source_root/usr/share/applications/zenova-update-manager.desktop
 [[ -s "$desktop_entry" ]] || { echo "Missing update-manager desktop entry." >&2; exit 1; }
 install -m 0644 "$desktop_entry" "$pkg/usr/share/applications/zenova-update-manager.desktop"
 for helper in zenova-windows-app zenova-winetricks zenova-update-notify; do
-  install -m 0644 "$source_root/usr/bin/$helper" "$pkg/usr/bin/$helper"
+  install -m 0755 "$source_root/usr/bin/$helper" "$pkg/usr/bin/$helper"
 done
 for unit in zenova-update-notify.service zenova-update-notify.timer; do
   install -m 0644 "$source_root/usr/lib/systemd/user/$unit" "$pkg/usr/lib/systemd/user/$unit"
