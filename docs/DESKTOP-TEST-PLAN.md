@@ -14,14 +14,16 @@ This plan distinguishes source-level checks from tests that require a running gr
 
 After the CI runner is available, boot the generated ISO in QEMU and verify:
 
-1. The live image reaches the login/session screen and starts labwc.
-2. Waybar, Mako, wallpaper and the Zenova dock start without fatal errors.
+1. The live image reaches the graphical gtkgreet screen, authenticates the temporary Live user and starts labwc.
+2. The Zenova Live Welcome window opens automatically and its Install Zenova action starts Calamares.
+3. Waybar, Mako, wallpaper and the Zenova dock start without fatal errors.
 3. The launcher opens, searches apps, and launches selected applications.
 4. Dock indicators appear and disappear as apps start and close; magnification animates unless reduced motion is enabled.
 5. The workspace switcher changes among Home, Work, Play and Focus.
 6. Notification history lists dismissed alerts and Restore brings the latest one back.
 7. Theme, accent, high contrast, text scaling and wallpaper preferences persist after logout/login.
-8. Control Center remains usable at compact and standard display sizes.
+9. Control Center remains usable at compact and standard display sizes.
+10. The top-bar power control opens the themed power menu with lock, logout, sleep, restart and shutdown. Verify actual suspend/resume on physical hardware.
 
 ## Physical-hardware acceptance
 
