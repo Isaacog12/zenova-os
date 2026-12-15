@@ -31,7 +31,7 @@ class CalamaresConfigurationTests(unittest.TestCase):
         self.assertEqual(config['initialPartitioningChoice'], 'none')
         self.assertEqual(config['defaultFileSystemType'], 'ext4')
         self.assertEqual(config['efi']['mountPoint'], '/boot/efi')
-        self.assertGreaterEqual(config['efi']['minimumSize'], 32 * 1024**2)
+        self.assertEqual(config['efi']['minimumSize'], '32MiB')
         self.assertFalse(config['enableLuksAutomatedPartitioning'])
 
     def test_live_squashfs_is_the_installer_source(self):
@@ -39,6 +39,11 @@ class CalamaresConfigurationTests(unittest.TestCase):
         self.assertEqual(config['unpack'][0]['source'], '/run/live/medium/live/filesystem.squashfs')
         self.assertEqual(config['unpack'][0]['sourcefs'], 'squashfs')
         self.assertEqual(config['unpack'][0]['destination'], '')
+
+    def test_finished_screen_offers_user_confirmed_reboot(self):
+        config = load_yaml('modules/finished.conf')
+        self.assertEqual(config['restartNowMode'], 'user-checked')
+        self.assertEqual(config['restartNowCommand'], 'systemctl -i reboot')
 
     def test_bootloader_is_grub_for_uefi_and_bios(self):
         config = load_yaml('modules/bootloader.conf')
