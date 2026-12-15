@@ -28,6 +28,7 @@ for file in \
   "$root/config/includes.chroot/usr/lib/zenova/setup_wizard.py" \
   "$root/config/includes.chroot/usr/lib/zenova/recovery.py" \
   "$root/config/includes.chroot/usr/lib/zenova/recovery_center.py" \
+  "$root/config/includes.chroot/usr/lib/zenova/security_center.py" \
   "$root/config/includes.chroot/usr/bin/zenova-windows-app" \
   "$root/config/includes.chroot/usr/bin/zenova-winetricks" \
   "$root/config/includes.chroot/usr/bin/zenova-update-notify" \
@@ -40,6 +41,7 @@ for file in \
   "$root/config/includes.chroot/usr/share/applications/zenova-launcher.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-workspaces.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-recovery.desktop" \
+  "$root/config/includes.chroot/usr/share/applications/zenova-security-center.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-update-manager.desktop" \
   "$root/config/includes.chroot/etc/zenova/defaults.json"; do
   test -s "$file" || { echo "Missing desktop file: $file" >&2; exit 1; }
@@ -91,7 +93,8 @@ python3 -m py_compile \
   "$root/config/includes.chroot/usr/lib/zenova/wallpaper.py" \
   "$root/config/includes.chroot/usr/lib/zenova/setup_wizard.py" \
   "$root/config/includes.chroot/usr/lib/zenova/recovery.py" \
-  "$root/config/includes.chroot/usr/lib/zenova/recovery_center.py"
+  "$root/config/includes.chroot/usr/lib/zenova/recovery_center.py" \
+  "$root/config/includes.chroot/usr/lib/zenova/security_center.py"
 
 PYTHONPATH="$root/config/includes.chroot/usr/lib/zenova" python3 - <<'PY'
 import tempfile
