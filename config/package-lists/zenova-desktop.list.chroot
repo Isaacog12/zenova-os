@@ -50,6 +50,7 @@ gnome-software
 gnome-software-plugin-deb
 gnome-software-plugin-flatpak
 zenity
+bubblewrap
 libnotify-bin
 python3-gi
 gir1.2-gtk-4.0
