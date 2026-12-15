@@ -187,6 +187,7 @@ class ZenovaDock(Gtk.Application):
         edge.set_child(Gtk.Box())
         motion = Gtk.EventControllerMotion()
         motion.connect("enter", lambda *_: self.reveal_dock())
+        motion.connect("leave", self.on_dock_leave)
         edge.add_controller(motion)
         self.edge_window = edge
 
