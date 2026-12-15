@@ -29,6 +29,8 @@ zram-tools
 firewalld
 apparmor
 apparmor-utils
+usbguard
+auditd
 mokutil
 flatpak
 curl
