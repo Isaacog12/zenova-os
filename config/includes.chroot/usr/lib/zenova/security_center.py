@@ -63,16 +63,16 @@ def checks() -> list[tuple[str, str]]:
     ):
         runtime_sysctls.append(key + ": " + command("sysctl", "-n", key))
     return [
-        ("Attack surface", "Listening TCP/UDP sockets:\\n" + listeners + "\\n\\nEnabled services (review remote-access and unused services):\\n" + enabled_services),
-        ("Disk encryption and TPM", "Block-device/filesystem overview:\\n" + block_devices + "\\n\\nTPM2 enrollment capability:\\n" + tpm),
-        ("Boot chain", "Secure Boot:\\n" + secure_boot + "\\nKernel command line:\\n" + cmdline),
-        ("Runtime kernel protections", "\\n".join(runtime_sysctls) + "\\nCPU vulnerability status:\\n" + mitigations),
-        ("AppArmor", apparmor + "\\n" + command("aa-status")),
-        ("Firewall", firewall + ("\\n" + zone if zone else "") + ("\\n" + rules if rules else "")),
-        ("Security audit logging", audit + "\\nAudit rules are installed under /etc/audit/rules.d."),
-        ("USB device control", "USBGuard service: " + usbguard + "\\nDeliberately disabled until a tested device allow-list and recovery path exist."),
+        ("Attack surface", "Listening TCP/UDP sockets:\n" + listeners + "\n\nEnabled services (review remote-access and unused services):\n" + enabled_services),
+        ("Disk encryption and TPM", "Block-device/filesystem overview:\n" + block_devices + "\n\nTPM2 enrollment capability:\n" + tpm),
+        ("Boot chain", "Secure Boot:\n" + secure_boot + "\nKernel command line:\n" + cmdline),
+        ("Runtime kernel protections", "\n".join(runtime_sysctls) + "\nCPU vulnerability status:\n" + mitigations),
+        ("AppArmor", apparmor + "\n" + command("aa-status")),
+        ("Firewall", firewall + ("\n" + zone if zone else "") + ("\n" + rules if rules else "")),
+        ("Security audit logging", audit + "\nAudit rules are installed under /etc/audit/rules.d."),
+        ("USB device control", "USBGuard service: " + usbguard + "\nDeliberately disabled until a tested device allow-list and recovery path exist."),
         ("APT authentication", "APT secure defaults are configured; APT verifies signed repository metadata."),
-        ("Update policy", "Updates are checked/downloaded for review; installation requires user approval.\\n" + updates),
+        ("Update policy", "Updates are checked/downloaded for review; installation requires user approval.\n" + updates),
     ]
 
 
