@@ -2,6 +2,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 base="$root/config/package-lists/zenova-base.list.chroot"
+desktop="$root/config/package-lists/zenova-desktop.list.chroot"
 boot="$root/config/auto/config"
 updates="$root/config/includes.chroot/etc/apt/apt.conf.d/20auto-upgrades"
 apt_secure="$root/config/includes.chroot/etc/apt/apt.conf.d/99zenova-secure-defaults"
@@ -18,6 +19,7 @@ updater="$root/config/includes.chroot/usr/lib/zenova/update_manager.py"
 for package in apparmor apparmor-utils firewalld unattended-upgrades mokutil auditd usbguard iproute2 util-linux libnotify-bin; do
   grep -qx "$package" "$base" || { echo "Missing security package: $package" >&2; exit 1; }
 done
+grep -qx "bubblewrap" "$desktop"
 
 grep -q 'security=apparmor' "$boot"
 grep -q 'APT::Periodic::Unattended-Upgrade "0"' "$updates"
@@ -71,13 +73,15 @@ for file in "$security_center" "$updater" \
   "$root/docs/RUNTIME-SECURITY-AUDIT.md" \
   "$root/scripts/audit-attack-surface.sh" \
   "$root/config/includes.chroot/usr/bin/zenova-update-notify" \
-  "$root/config.includes.chroot/usr/bin/zenova-windows-app"; do
+  "$root/config/includes.chroot/usr/bin/zenova-windows-app"; do
   test -s "$file" || { echo "Missing security file: $file" >&2; exit 1; }
 done
 
 bash -n "$root/scripts/audit-attack-surface.sh"
 bash -n "$root/scripts/validate-security.sh"
 bash -n "$root/config/includes.chroot/usr/bin/zenova-update-notify"
+bash -n "$root/config/includes.chroot/usr/bin/zenova-windows-app"
+bash -n "$root/config/includes.chroot/usr/bin/zenova-winetricks"
 python3 -m py_compile "$security_center" "$updater"
 python3 -m unittest discover -s "$root/tests" -p 'test_security_config.py' -v
 
