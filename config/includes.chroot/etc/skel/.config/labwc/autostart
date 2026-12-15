@@ -8,7 +8,9 @@ command -v xdg-user-dirs-update >/dev/null 2>&1 && xdg-user-dirs-update >/dev/nu
 command -v lxpolkit >/dev/null 2>&1 && lxpolkit >/dev/null 2>&1 &
 command -v waybar >/dev/null 2>&1 && waybar >/dev/null 2>&1 &
 command -v mako >/dev/null 2>&1 && mako >/dev/null 2>&1 &
-command -v swaybg >/dev/null 2>&1 && swaybg -i /usr/share/backgrounds/zenova.svg -m fill >/dev/null 2>&1 &
+if [ -r /usr/lib/zenova/wallpaper.py ]; then
+  (python3 /usr/lib/zenova/wallpaper.py >/dev/null 2>&1 || true) &
+fi
 command -v nm-applet >/dev/null 2>&1 && nm-applet --indicator >/dev/null 2>&1 &
 command -v blueman-applet >/dev/null 2>&1 && blueman-applet >/dev/null 2>&1 &
 command -v swayidle >/dev/null 2>&1 && swayidle -w timeout 600 'swaylock -f -c 101629' before-sleep 'swaylock -f -c 101629' >/dev/null 2>&1 &
