@@ -48,9 +48,15 @@ test -s "$root/docs/SECURITY-ARCHITECTURE.md"
 test -s "$root/docs/SECURITY-TEST-PLAN.md"
 test -s "$root/docs/USB-DEVICE-SECURITY.md"
 test -s "$root/docs/SECURITY-HARDENING-REQUIREMENTS.md"
+test -x "$root/scripts/audit-attack-surface.sh"
+bash -n "$root/scripts/audit-attack-surface.sh"
 grep -q '"Attack surface"' "$root/config/includes.chroot/usr/lib/zenova/security_center.py"
 grep -q '"Disk encryption and TPM"' "$root/config/includes.chroot/usr/lib/zenova/security_center.py"
 grep -q '"Runtime kernel protections"' "$root/config/includes.chroot/usr/lib/zenova/security_center.py"
+if grep -Eq '^openssh-server$|^telnetd$|^vsftpd$|^proftpd-basic$|^xrdp$|^cockpitpython3 -m py_compile "$root/config/includes.chroot/usr/lib/zenova/security_center.py"
+python3 -m unittest discover -s "$root/tests" -p 'test_security_config.py' -v
+echo "Zenova security configuration checks: OK"
+ "$base"; then echo "Unexpected remote service package in base image" >&2; exit 1; fi
 python3 -m py_compile "$root/config/includes.chroot/usr/lib/zenova/security_center.py"
 python3 -m unittest discover -s "$root/tests" -p 'test_security_config.py' -v
 echo "Zenova security configuration checks: OK"
