@@ -3,7 +3,9 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 packages="$root/config/package-lists/zenova-desktop.list.chroot"
 [[ -s "$packages" ]]
-for package in labwc waybar wtype udisks2 libglib2.0-bin gsettings-desktop-schemas wofi foot thunar greetd tuigreet lxpolkit pkexec procps pipewire wireplumber python3-gi gir1.2-gtk4layershell-1.0; do
+base_packages="$root/config/package-lists/zenova-base.list.chroot"
+grep -qx "udisks2" "$base_packages" || { echo "Missing base package: udisks2" >&2; exit 1; }
+for package in labwc waybar wtype libglib2.0-bin gsettings-desktop-schemas wofi foot thunar greetd tuigreet lxpolkit pkexec procps pipewire wireplumber python3-gi gir1.2-gtk4layershell-1.0; do
   grep -qx "$package" "$packages" || { echo "Missing desktop package: $package" >&2; exit 1; }
 done
 for file in \
@@ -24,6 +26,8 @@ for file in \
   "$root/config/includes.chroot/usr/lib/zenova/wallpaper.py" \
   "$root/config/includes.chroot/etc/skel/.config/mako/config" \
   "$root/config/includes.chroot/usr/lib/zenova/setup_wizard.py" \
+  "$root/config/includes.chroot/usr/lib/zenova/recovery.py" \
+  "$root/config/includes.chroot/usr/lib/zenova/recovery_center.py" \
   "$root/config/includes.chroot/usr/lib/zenova/recovery.py" \
   "$root/config/includes.chroot/usr/lib/zenova/recovery_center.py" \
   "$root/config/includes.chroot/usr/share/applications/zenova-setup.desktop" \
