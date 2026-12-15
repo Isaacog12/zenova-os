@@ -1,4 +1,4 @@
-name: Zenova CI
+name: Zenova CI — source and package checks
 
 on:
   push:
