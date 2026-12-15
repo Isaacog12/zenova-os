@@ -27,7 +27,7 @@ class UpdateDeliveryTests(unittest.TestCase):
         self.assertIn('actual" == "$expected"', source)
         self.assertIn("signed-by=/usr/share/keyrings/zenova-archive-keyring.gpg", source)
         self.assertIn("apt-get update", source)
-        self.assertIn("apt-get install --no-install-recommends zenova-desktop", source)
+        self.assertIn("apt-get -o Dpkg::Options::=--force-confold install --no-install-recommends zenova-desktop", source)
         self.assertNotIn("trusted=yes", source)
 
     def test_gitlab_pages_release_job_requires_tag_and_signing_secrets(self):
