@@ -3,7 +3,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 packages="$root/config/package-lists/zenova-desktop.list.chroot"
 [[ -s "$packages" ]]
-for package in labwc waybar wofi foot thunar greetd tuigreet lxpolkit pipewire wireplumber python3-gi gir1.2-gtk4layershell-1.0; do
+for package in labwc waybar wofi foot thunar greetd tuigreet lxpolkit pkexec procps pipewire wireplumber python3-gi gir1.2-gtk4layershell-1.0; do
   grep -qx "$package" "$packages" || { echo "Missing desktop package: $package" >&2; exit 1; }
 done
 for file in \
