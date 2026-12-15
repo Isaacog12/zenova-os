@@ -9,44 +9,20 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 SYSTEM_DEFAULTS = Path("/etc/zenova/defaults.json")
 USER_SETTINGS = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "zenova" / "settings.json"
 
 DEFAULTS: dict[str, Any] = {
     "schema_version": SCHEMA_VERSION,
-    "dock": {
-        "position": "bottom",
-        "icon_size": 42,
-        "magnification": True,
-        "auto_hide": False
-    },
-    "appearance": {
-        "theme": "dark",
-        "accent": "violet",
-        "reduced_motion": False
-    }
+    "dock": {"position": "bottom", "icon_size": 42, "magnification": True, "auto_hide": False, "edge_reveal": True},
+    "appearance": {"theme": "dark", "accent": "violet", "reduced_motion": False, "wallpaper": "/usr/share/backgrounds/zenova.svg"},
+    "launcher": {"favorites": [], "recent": []},
 }
 
-
-def _valid_settings(value: Any) -> bool:
-    if not isinstance(value, dict) or value.get("schema_version") != SCHEMA_VERSION:
-        return False
-    dock = value.get("dock")
-    appearance = value.get("appearance")
-    if not isinstance(dock, dict) or not isinstance(appearance, dict):
-        return False
-    if dock.get("position") not in {"bottom", "left", "right"}:
-        return False
-    if type(dock.get("icon_size")) is not int or not 32 <= dock["icon_size"] <= 56:
-        return False
-    if type(dock.get("magnification")) is not bool or type(dock.get("auto_hide")) is not bool:
-        return False
-    if appearance.get("theme") not in {"dark", "light", "system"}:
-        return False
-    if appearance.get("accent") not in {"violet", "blue", "teal"}:
-        return False
-    return type(appearance.get("reduced_motion")) is bool
+ALLOWED_THEMES = {"dark", "light", "system"}
+ALLOWED_ACCENTS = {"violet", "blue", "teal", "rose", "amber"}
+ALLOWED_CATEGORIES = {"Internet", "Office", "Graphics", "AudioVideo", "Game", "Utility", "System", "Development"}
 
 
 def _merge(base: dict, override: dict) -> dict:
@@ -59,26 +35,74 @@ def _merge(base: dict, override: dict) -> dict:
     return result
 
 
+def migrate_settings(value: Any) -> dict[str, Any]:
+    """Upgrade supported older preference schemas without discarding user choices."""
+    if not isinstance(value, dict):
+        return copy.deepcopy(DEFAULTS)
+    version = value.get("schema_version", 1)
+    if version == 1:
+        migrated = _merge(DEFAULTS, value)
+        migrated["schema_version"] = SCHEMA_VERSION
+        return migrated
+    if version == SCHEMA_VERSION:
+        return _merge(DEFAULTS, value)
+    return copy.deepcopy(DEFAULTS)
+
+
+def _valid_settings(value: Any) -> bool:
+    if not isinstance(value, dict) or value.get("schema_version") != SCHEMA_VERSION:
+        return False
+    dock = value.get("dock")
+    appearance = value.get("appearance")
+    launcher = value.get("launcher")
+    if not all(isinstance(item, dict) for item in (dock, appearance, launcher)):
+        return False
+    if dock.get("position") not in {"bottom", "left", "right"}:
+        return False
+    if type(dock.get("icon_size")) is not int or not 32 <= dock["icon_size"] <= 56:
+        return False
+    if type(dock.get("magnification")) is not bool or type(dock.get("auto_hide")) is not bool:
+        return False
+    if type(dock.get("edge_reveal")) is not bool:
+        return False
+    if appearance.get("theme") not in ALLOWED_THEMES or appearance.get("accent") not in ALLOWED_ACCENTS:
+        return False
+    if type(appearance.get("reduced_motion")) is not bool:
+        return False
+    wallpaper = appearance.get("wallpaper")
+    if not isinstance(wallpaper, str) or len(wallpaper) > 4096 or "\x00" in wallpaper:
+        return False
+    for key in ("favorites", "recent"):
+        entries = launcher.get(key)
+        if not isinstance(entries, list) or len(entries) > 100:
+            return False
+        if any(not isinstance(item, str) or not item or len(item) > 256 for item in entries):
+            return False
+    return True
+
+
 def load_settings() -> dict[str, Any]:
     defaults = copy.deepcopy(DEFAULTS)
     try:
         system_data = json.loads(SYSTEM_DEFAULTS.read_text(encoding="utf-8"))
-        if _valid_settings(system_data):
-            defaults = _merge(defaults, system_data)
+        if isinstance(system_data, dict):
+            candidate = migrate_settings(system_data)
+            if _valid_settings(candidate):
+                defaults = _merge(defaults, candidate)
     except (OSError, ValueError, TypeError):
         pass
-
     try:
         user_data = json.loads(USER_SETTINGS.read_text(encoding="utf-8"))
-        if _valid_settings(user_data):
-            return _merge(defaults, user_data)
+        candidate = migrate_settings(user_data)
+        if _valid_settings(candidate):
+            return _merge(defaults, candidate)
     except (OSError, ValueError, TypeError):
         pass
     return defaults
 
 
 def save_settings(changes: dict[str, Any]) -> dict[str, Any]:
-    """Update only known preference keys and atomically persist the result."""
+    """Update known preferences and atomically persist the result with owner-only permissions."""
     current = load_settings()
     updated = _merge(current, changes)
     updated["schema_version"] = SCHEMA_VERSION
