@@ -56,6 +56,6 @@ xdg-desktop-portal
 xdg-desktop-portal-wlr
 xdg-desktop-portal-gtk
 dbus-user-session
-policykit-1-gnome
+lxpolkit
 fonts-dejavu-core
 adwaita-icon-theme
