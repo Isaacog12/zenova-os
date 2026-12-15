@@ -14,6 +14,7 @@ Status reflects committed source code and verified user testing. A checked sourc
 - [x] Initial launcher, terminal, file manager, notification daemon and session defaults
 - [x] Zenova dark theme baseline and SVG application icon
 - [x] Zenova Control Center first GTK4 implementation
+- [x] Initial first-run desktop wizard for language, keyboard, theme, accent and reduced-motion preferences; account creation, hardware tuning and full locale application remain pending
 - [ ] Login/session lifecycle validated in QEMU
 - [ ] Keyboard, touchpad, display, audio, network and Bluetooth tested
 - [ ] 4 GB memory profile measured and tuned
