@@ -44,16 +44,15 @@ build-iso:
     - test -c /tmp/zenova-device-probe/null && ( : > /tmp/zenova-device-probe/null )
     - echo "TEMP_FILESYSTEM_DEVICE_NODE=WORKS"
     - rm -rf /tmp/zenova-device-probe
-    - export ZENOVA_BUILD_DIR="/tmp/zenova-build-${CI_JOB_ID}"
-    - mkdir -p "$ZENOVA_BUILD_DIR"
-    - git clone --depth 1 https://github.com/Isaacog12/zenova-os.git "$ZENOVA_BUILD_DIR/source"
-    - cd "$ZENOVA_BUILD_DIR/source" && lb config noauto --distribution trixie --architectures amd64 --binary-images iso-hybrid --image-name zenova-live-amd64 --checksums sha256 --iso-application "Zenova OS" --iso-publisher "Zenova Project" --iso-volume "ZENOVA_01" --debian-installer false --archive-areas "main contrib non-free non-free-firmware" --firmware-chroot true --apt-secure true --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor"
-    - cd "$ZENOVA_BUILD_DIR/source" && lb bootstrap
+    - mkdir -p "/tmp/zenova-build-${CI_JOB_ID}"
+    - git clone --depth 1 https://github.com/Isaacog12/zenova-os.git "/tmp/zenova-build-${CI_JOB_ID}/source"
+    - cd "/tmp/zenova-build-${CI_JOB_ID}/source" && lb config noauto --distribution trixie --architectures amd64 --binary-images iso-hybrid --image-name zenova-live-amd64 --checksums sha256 --iso-application "Zenova OS" --iso-publisher "Zenova Project" --iso-volume "ZENOVA_01" --debian-installer false --archive-areas "main contrib non-free non-free-firmware" --firmware-chroot true --apt-secure true --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor"
+    - cd "/tmp/zenova-build-${CI_JOB_ID}/source" && lb bootstrap
     - cd "$ZENOVA_BUILD_DIR/source" && bash scripts/diagnose-live-build-runner.sh chroot
     - cd "$ZENOVA_BUILD_DIR/source" && lb chroot
     - cd "$ZENOVA_BUILD_DIR/source" && lb binary
     - mkdir -p "$CI_PROJECT_DIR/zenova-iso"
-    - cp "$ZENOVA_BUILD_DIR/source"/*.iso "$CI_PROJECT_DIR/zenova-iso/"
+    - cp "/tmp/zenova-build-${CI_JOB_ID}/source"/*.iso "$CI_PROJECT_DIR/zenova-iso/"
     - cd "$CI_PROJECT_DIR/zenova-iso" && sha256sum *.iso > SHA256SUMS && sha256sum --check SHA256SUMS && file *.iso
   artifacts:
     name: "zenova-live-amd64-${CI_COMMIT_SHORT_SHA}"
