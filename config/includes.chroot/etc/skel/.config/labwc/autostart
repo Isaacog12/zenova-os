@@ -10,3 +10,7 @@ command -v swaybg >/dev/null 2>&1 && swaybg -i /usr/share/backgrounds/zenova.svg
 command -v nm-applet >/dev/null 2>&1 && nm-applet --indicator >/dev/null 2>&1 &
 command -v blueman-applet >/dev/null 2>&1 && blueman-applet >/dev/null 2>&1 &
 command -v swayidle >/dev/null 2>&1 && swayidle -w timeout 600 'swaylock -f -c 101629' before-sleep 'swaylock -f -c 101629' >/dev/null 2>&1 &
+# Start the native dock only when the GTK4 Layer Shell typelib is available.
+if [ -r /usr/lib/zenova/dock.py ] && command -v python3 >/dev/null 2>&1; then
+  (python3 /usr/lib/zenova/dock.py >/dev/null 2>&1 || true) &
+fi
