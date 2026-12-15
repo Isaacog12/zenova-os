@@ -10,7 +10,8 @@ This is the release-control checklist for repository workflow. Status distinguis
 - [x] GitHub Actions are not required for the project build or release.
 - [x] Debian package foundation and desktop/security validation scripts are committed.
 - [x] Update system documentation and release-control checklists are committed.
-- [ ] Configure the official Zenova APT signing key, publish signed repository metadata and activate the updater's Zenova source.
+- [x] Add GitLab Pages signed APT publishing and ISO trust-anchor bootstrap in source.
+- [ ] Provision protected signing variables, enable public Pages access, publish the first signed release and verify an installed-system upgrade.
 
 ## Development and release gates
 
@@ -28,14 +29,14 @@ This is the release-control checklist for repository workflow. Status distinguis
 - Merge commit for the approved desktop implementation: `18e9660a69479605869e1a878dee98d0edc67d9a`
 - GitLab CI configuration: `.gitlab-ci.yml`
 - Latest CI reliability and runner preflight changes are committed directly to `main` so the connected GitLab pipeline can consume them.
-- No successful current GitLab pipeline, current ISO artifact, disposable-VM test report, installer qualification report or physical hardware qualification has yet been verified.
+- No successful GitLab pipeline has yet been verified for the latest updater/package commits. The earlier ISO build predates the new package-installation and update-source wiring. No disposable-VM, installer or physical hardware qualification has been verified.
 
 ## CI and runner qualification
 
 - The pipeline separates validation from ISO construction; the ISO job starts only after validation passes.
 - The configured runner tag is `saas-linux-small-amd64`.
 - The build now performs a private mount/unmount capability preflight before live-build bootstrap, checks device-node access on the build workspace, and checks the generated chroot's writable `/dev/null` before package configuration.
-- The ISO is uploaded to GitLab's Generic Package Registry rather than placed inside the size-limited job-artifact archive. Registry availability and job-token permission still require a successful run.
+- The ISO is uploaded to GitLab's Generic Package Registry rather than placed inside the size-limited job-artifact archive. The build now also installs a versioned `zenova-desktop` Debian package into the image so APT can upgrade Zenova-owned user-space files.
 - Runner capability checks are early diagnostics, not proof that a complete ISO build will succeed.
 - GitLab account availability, runner execution, disk space, package resolution and registry permissions must be confirmed by the actual pipeline.
 
