@@ -22,7 +22,7 @@ Zenova presents a consistent first-party application layer on top of well-mainta
 
 Zenova Share uses LocalSend as its transfer engine. LocalSend is available for Linux, iOS and Android, uses the local network, and encrypts transfers. Both devices need the app installed and open on the same reachable local network. iOS Local Network permission must be granted. Guest Wi-Fi/client isolation or VPN policies can prevent discovery.
 
-This is an AirDrop-like cross-platform experience; it is not Apple's proprietary AirDrop protocol and does not make Zenova devices appear in Apple's native AirDrop UI. LocalSend's default inbound communication uses TCP and UDP port 53317. The Zenova firewall remains default-deny; this initial integration does not silently open inbound ports. A later security-reviewed, temporary LAN-only firewall permission flow is required for reliable receiving where the default firewall blocks it.
+This is an AirDrop-like cross-platform experience; it is not Apple's proprietary AirDrop protocol and does not make Zenova devices appear in Apple's native AirDrop UI. LocalSend's default inbound communication uses TCP and UDP port 53317. The Zenova firewall remains default-deny. When the user explicitly requests sharing, the Zenova Share app can ask for administrator approval to add temporary rich rules limited to the active local IPv4 subnet; the rules expire after one hour and are not persisted. The helper refuses to open ports if the active route is a tunnel or virtual interface. This still needs runtime tests with real Wi-Fi networks and firewalld.
 
 LocalSend is optional and installed per-user from the Flathub remote after explicit user action. The OS does not silently add a third-party remote or install it in the background.
 
