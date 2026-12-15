@@ -1,0 +1,118 @@
+name: Zenova CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zenova-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-and-package:
+    name: Validate source and build Debian package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install validation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bash ca-certificates desktop-file-utils dpkg-dev python3 python3-yaml
+
+      - name: Validate shell syntax
+        run: |
+          set -euo pipefail
+          bash -n scripts/configure-zenova-apt-source.sh
+          bash -n scripts/build-signed-apt-repository.sh
+          bash -n scripts/check-build-host.sh
+          bash -n scripts/verify-checksum.sh
+          bash -n scripts/validate-desktop.sh
+          bash -n scripts/install-windows-compat.sh
+          bash -n scripts/install-android-compat.sh
+          bash -n scripts/validate-security.sh
+          bash -n scripts/zenova-hardware-report.sh
+          bash -n scripts/diagnose-live-build-runner.sh
+          bash -n scripts/validate-live-iso.sh
+          sh -n config/auto/config
+          sh -n config/hooks/normal/010-enable-greetd.hook.chroot
+          find scripts config -type f \( -name '*.sh' -o -name '*.bash' \) -print0 |
+            xargs -0 -r -n1 bash -n
+
+      - name: Compile Python sources
+        run: |
+          python3 -m compileall -q installer scripts config/includes.chroot/usr/lib/zenova tests
+          python3 -m py_compile \
+            installer/zenova-installer.py installer/storage.py installer/setup.py \
+            config/includes.chroot/usr/lib/zenova/storage.py \
+            config/includes.chroot/usr/lib/zenova/installer_gui.py \
+            config/includes.chroot/usr/lib/zenova/installer_setup.py \
+            config/includes.chroot/usr/lib/zenova/setup_wizard.py \
+            config/includes.chroot/usr/lib/zenova/dock.py \
+            config/includes.chroot/usr/lib/zenova/launcher.py \
+            config/includes.chroot/usr/lib/zenova/wallpaper.py \
+            config/includes.chroot/usr/lib/zenova/control_center.py \
+            config/includes.chroot/usr/lib/zenova/lock_screen.py \
+            config/includes.chroot/usr/lib/zenova/first_run.py \
+            config/includes.chroot/usr/lib/zenova/update_manager.py
+
+      - name: Validate desktop files and policies
+        run: |
+          find config/includes.chroot/usr/share/applications -type f -name '*.desktop' -print0 |
+            xargs -0 -r -n1 desktop-file-validate
+          test -s config/package-lists/zenova-base.list.chroot
+          test -s config/package-lists/zenova-desktop.list.chroot
+          bash scripts/validate-desktop.sh
+          bash scripts/validate-security.sh
+          cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py
+          cmp installer/setup.py config/includes.chroot/usr/lib/zenova/installer_setup.py
+
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Build Debian package
+        run: |
+          bash scripts/build-zenova-deb.sh 0.1.0~ci "$GITHUB_WORKSPACE/dist/packages"
+          dpkg-deb --field dist/packages/zenova-desktop_0.1.0~ci_all.deb Package Version Architecture
+          dpkg-deb --contents dist/packages/zenova-desktop_0.1.0~ci_all.deb > dist/packages/contents.txt
+          set -euo pipefail
+          for required in \
+            /usr/lib/zenova/update_manager.py \
+            /usr/lib/zenova/lock_screen.py \
+            /usr/share/backgrounds/zenova/lock/02-misty-lake.svg \
+            /usr/share/icons/hicolor/scalable/apps/zenova.svg \
+            /usr/bin/zenova-live-greeter \
+            /etc/sysctl.d/90-zenova-hardening.conf \
+            /etc/apt/apt.conf.d/20auto-upgrades \
+            /etc/skel/.config/labwc/autostart \
+            /usr/lib/zenova/live_welcome.py \
+            /etc/zenova/wlgreet.toml \
+            /usr/lib/zenova/wlogout-layout \
+            /usr/lib/zenova/user_config_migrate.py \
+            /usr/lib/systemd/user/zenova-config-migrate.service; do
+            grep -Fq "$required" dist/packages/contents.txt || {
+              echo "Required package file is missing: $required" >&2
+              exit 1
+            }
+          done
+          if grep -Eq '\./etc/(greetd/config\.toml|wlogout/(layout|style\.css)|firewalld/firewalld\.conf|firewalld/zones/public\.xml|audit/auditd\.conf|default/zramswap)$' dist/packages/contents.txt; then
+            echo "Zenova package claims configuration owned by Debian packages." >&2
+            exit 1
+          fi
+
+      - name: Upload validated Debian package
+        uses: actions/upload-artifact@v4
+        with:
+          name: zenova-desktop-deb
+          path: dist/packages/zenova-desktop_0.1.0~ci_all.deb
+          if-no-files-found: error
+          retention-days: 14
