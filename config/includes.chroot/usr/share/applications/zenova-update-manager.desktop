@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Zenova Software Updates
+Name=Zenova Update Manager
 GenericName=Software Updater
 Comment=Check for and install system updates with your approval
 Exec=python3 /usr/lib/zenova/update_manager.py
