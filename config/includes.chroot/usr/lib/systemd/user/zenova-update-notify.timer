@@ -3,7 +3,7 @@ Description=Periodic Zenova update notifications
 
 [Timer]
 OnBootSec=15min
-OnUnitActiveSec=6h
+OnCalendar=*-*-* 00/6:00:00
 Persistent=true
 Unit=zenova-update-notify.service
 
