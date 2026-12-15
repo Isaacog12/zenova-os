@@ -22,7 +22,7 @@
     <keybind key="XF86PowerOff"><action name="Execute" command="wlogout --layout /usr/lib/zenova/wlogout-layout --css /usr/lib/zenova/wlogout-style.css"/></keybind>
     <keybind key="W-q"><action name="Close"/></keybind>
     <keybind key="W-f"><action name="ToggleMaximize"/></keybind>
-    <keybind key="W-Escape"><action name="Execute" command="wlogout"/></keybind>
+    <keybind key="W-Escape"><action name="Execute" command="wlogout --layout /usr/lib/zenova/wlogout-layout --css /usr/lib/zenova/wlogout-style.css"/></keybind>
     <keybind key="Print"><action name="Execute" command="grim -g &quot;$(slurp)&quot; - | wl-copy"/></keybind>
     <keybind key="XF86AudioRaiseVolume"><action name="Execute" command="pactl set-sink-volume @DEFAULT_SINK@ +5%"/></keybind>
     <keybind key="XF86AudioLowerVolume"><action name="Execute" command="pactl set-sink-volume @DEFAULT_SINK@ -5%"/></keybind>
