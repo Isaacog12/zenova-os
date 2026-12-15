@@ -10,14 +10,14 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 SYSTEM_DEFAULTS = Path("/etc/zenova/defaults.json")
 USER_SETTINGS = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "zenova" / "settings.json"
 
 DEFAULTS: dict[str, Any] = {
     "schema_version": SCHEMA_VERSION,
     "dock": {"position": "bottom", "icon_size": 42, "magnification": True, "auto_hide": False, "edge_reveal": True},
-    "appearance": {"theme": "dark", "accent": "violet", "reduced_motion": False, "high_contrast": False, "text_scale": 100, "wallpaper": "/usr/share/backgrounds/zenova.svg"},
+    "appearance": {"theme": "dark", "accent": "violet", "reduced_motion": False, "high_contrast": False, "text_scale": 100, "wallpaper": "/usr/share/backgrounds/zenova/01-aurora-flow.svg", "lock_wallpaper": "/usr/share/backgrounds/zenova/lock/01-starry-dunes.svg"},
     "launcher": {"favorites": [], "recent": []},
 }
 
@@ -105,7 +105,7 @@ def migrate_settings(value: Any) -> dict[str, Any]:
         migrated = _merge(DEFAULTS, value)
         migrated["schema_version"] = SCHEMA_VERSION
         return migrated
-    if version in {2, SCHEMA_VERSION}:
+    if version in {2, 3, SCHEMA_VERSION}:
         migrated = _merge(DEFAULTS, value)
         migrated["schema_version"] = SCHEMA_VERSION
         return migrated
