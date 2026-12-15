@@ -81,7 +81,9 @@ jobs:
           mkdir -p public/apt
           cp "$RUNNER_TEMP/zenova-signing/public-key.asc" public/apt/zenova-archive-keyring.asc
           bash scripts/build-signed-apt-repository.sh dist/packages public/apt
-          gpg --batch --no-default-keyring --keyring "$RUNNER_TEMP/zenova-signing/public-key.asc" --verify public/apt/dists/stable/InRelease
+          install -d -m 0700 "$RUNNER_TEMP/zenova-signing/verify-home"
+          gpg --batch --homedir "$RUNNER_TEMP/zenova-signing/verify-home" --import "$RUNNER_TEMP/zenova-signing/public-key.asc" >/dev/null
+          gpg --batch --homedir "$RUNNER_TEMP/zenova-signing/verify-home" --verify public/apt/dists/stable/InRelease
           (
             cd public/apt
             find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
