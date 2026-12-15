@@ -31,8 +31,9 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [x] Override labwc's default desktop left-click menu binding; keep the desktop context menu on right-click
 - [x] Add a searchable GTK4 application-grid launcher prototype and connect it to the menu bar, dock and keyboard shortcut
 - [x] Add automated static checks for desktop dependencies, configuration syntax and pointer bindings
-- [ ] Run the desktop validation script successfully in CI (latest changes still require a successful pipeline)
-- [ ] Boot and interactively test the dock, launcher, taskbar and top panel in Live Mode
+- [ ] Run the desktop validation script successfully in CI (GitHub Actions workflow added; latest run has not produced jobs or a successful result)
+- [ ] Boot and interactively test the dock, launcher, taskbar, workspace switcher, notification history and top panel in Live Mode
+- [ ] Test Control Center at compact, standard and high-DPI screen sizes
 
 ### Remaining desktop work
 - [x] Add versioned per-user preference storage with validated values and atomic writes
@@ -40,17 +41,23 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [x] Add Control Center options for dock position, icon size and pointer magnification
 - [x] Make the dock read saved position, size and magnification preferences at startup
 - [x] Add dock auto-hide with an edge-reveal strip
-- [x] Add schema v1-to-v2 preference migration; migration test coverage added
+- [x] Add per-icon running-app dots using best-effort process detection; Waybar taskbar remains authoritative
+- [x] Add schema v1-to-v3 preference migration; migration test coverage added
 - [x] Add running-app taskbar indicators and activate/close actions to the top panel; [ ] add per-icon dock indicators
 - [x] Add launcher categories, favorites and recent applications
 - [x] Add versioned user preferences and atomic persistence foundation
 - [x] Add explicit schema migration routines and migration tests
 - [x] Add initial notification and Do Not Disturb controls; [ ] add audio, network, Bluetooth and brightness quick toggles
-- [x] Add Control Center notification controls and Do Not Disturb actions (notification history centre remains pending)
-- [x] Add four named workspaces, switching and window-send shortcuts through labwc; [ ] add graphical workspace switcher/overview (newer Waybar protocol support required)
+- [x] Add a notification history centre using Mako's history buffer, refresh and restore actions
+- [x] Add four named workspaces, switching and window-send shortcuts through labwc
+- [x] Add a compact graphical workspace quick-switcher using the configured Super+1–4 shortcuts
+- [ ] Add a full workspace overview with live window previews and active-space state
 - [ ] Add Finder-style file manager presentation with alternate Explorer-style layout
 - [ ] Add custom login, lock and boot experiences
-- [x] Add saved theme, accent, wallpaper and reduced-motion preferences; [ ] finish full-system light theme, high contrast and text scaling
+- [x] Add saved theme, accent, wallpaper and reduced-motion preferences
+- [x] Add system/dark/light colour-scheme selection and apply GTK colour-scheme preferences
+- [x] Add high-contrast and text-scale preferences with GTK styling and desktop text-scaling settings
+- [ ] Qualify high-contrast styling across every third-party application and toolkit
 - [ ] Keep the existing session selectable until the custom shell is validated
 
 ## M2 — Safe installer
@@ -91,7 +98,7 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [ ] Zenova signed update repository and metadata
 - [ ] Signed release manifests and key rotation/recovery plan
 - [ ] Preserve user settings, themes and data through supported upgrades
-- [x] Versioned configuration schemas and migration tests (desktop preferences v1 to v2)
+- [x] Versioned configuration schemas and migration tests (desktop preferences v1 to v3)
 - [ ] Failed-update recovery and rollback tests
 - [ ] AppArmor profiles for Zenova-owned services
 - [ ] Secure Boot signing/key enrollment and recovery tests
