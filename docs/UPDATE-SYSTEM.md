@@ -49,7 +49,8 @@ Zenova system.
 - `Isaacog12/zenova-apt`: public binary package and signed repository content.
 
 The public repository is currently documentation only. A manual, tag-based
-publishing workflow now exists in the private source branch, but it is not
+publishing workflow is staged on the private feature branch. It is not available
+for dispatch until that workflow reaches the default branch, and it is not
 activated until the `zenova-production` GitHub environment is configured with
 required reviewers, the encrypted signing-key and passphrase secrets, its
 approved fingerprint, and a narrowly scoped token that can write only to `Isaacog12/zenova-apt`.
