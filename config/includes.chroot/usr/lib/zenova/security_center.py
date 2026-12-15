@@ -51,7 +51,7 @@ def checks() -> list[tuple[str, str]]:
     secure_boot = command("mokutil", "--sb-state")
     return [
         ("AppArmor", apparmor + "\n" + command("aa-status")),
-        ("Firewall", firewall + ("\n" + zone if zone else "")),
+        ("Firewall", firewall + ("\n" + zone if zone else "") + ("\n" + rules if rules else "")),
         ("Security audit logging", audit + "\nAudit rules are installed under /etc/audit/rules.d."),
         ("USB device control", "USBGuard service: " + usbguard + "\nDeliberately disabled until a tested device allow-list and recovery path exist."),
         ("APT authentication", "APT secure defaults are configured; APT verifies signed repository metadata."),
