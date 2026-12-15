@@ -80,6 +80,7 @@ def checks() -> list[tuple[str, str]]:
         ("USB device control", "USBGuard service: " + usbguard + "\nDeliberately disabled until a tested device allow-list and recovery path exist."),
         ("APT authentication", "APT secure defaults are configured; APT verifies signed repository metadata."),
         ("Update policy", "Updates are checked/downloaded for review; installation requires user approval.\n" + updates),
+        ("Emergency response", "If you suspect compromise: disconnect Wi-Fi and Ethernet, stop entering passwords, preserve logs, and use trusted recovery media. Change important passwords from a separate clean device. Do not attempt destructive repair before backing up data. See docs/SECURITY-INCIDENT-RESPONSE.md for the full procedure."),
     ]
 
 
