@@ -21,7 +21,7 @@ Status reflects committed source code and verified user testing. A checked sourc
 - [ ] Software-rendering fallback validated on real hardware
 
 ## M1.5 — Custom Zenova Desktop Experience
-Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL-ARCHITECTURE.md](DESKTOP-SHELL-ARCHITECTURE.md).
+Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL-ARCHITECTURE.md](DESKTOP-SHELL-ARCHITECTURE.md). Testing gates: [DESKTOP-TEST-PLAN.md](DESKTOP-TEST-PLAN.md).
 
 ### First implementation pass
 - [x] Add GTK4 Layer Shell runtime and introspection package to the desktop package profile
