@@ -19,7 +19,8 @@ mesa-vulkan-drivers
 xwayland
 pipewire
 wireplumber
-polkit
+polkitd
+pkexec
 udisks2
 btrfs-progs
 cryptsetup
