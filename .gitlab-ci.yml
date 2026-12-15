@@ -5,10 +5,9 @@ stages:
 default:
   image: debian:trixie
   interruptible: true
-
-variables:
-  DEBIAN_FRONTEND: noninteractive
-  GIT_DEPTH: "1"
+  variables:
+    DEBIAN_FRONTEND: noninteractive
+    GIT_DEPTH: "1"
 
 validate:
   stage: validate
@@ -17,22 +16,16 @@ validate:
   timeout: 20m
   script:
     - apt-get update
-    - apt-get install -y --no-install-recommends bash python3
-    - bash -n scripts/check-build-host.sh
-    - bash -n scripts/verify-checksum.sh
-    - bash -n scripts/validate-desktop.sh
-    - bash -n scripts/install-windows-compat.sh
-    - bash -n scripts/install-android-compat.sh
-    - bash -n scripts/validate-security.sh
-    - bash -n scripts/zenova-hardware-report.sh
-    - sh -n config/auto/config
-    - test -s config/package-lists/zenova-base.list.chroot
-    - test -s config/package-lists/zenova-desktop.list.chroot
-    - bash scripts/validate-desktop.sh
-    - bash scripts/validate-security.sh
-    - python3 -m py_compile installer/zenova-installer.py installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py config/includes.chroot/usr/lib/zenova/installer_gui.py config/includes.chroot/usr/lib/zenova/control_center.py
-    - cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py
-    - python3 -m unittest discover -s tests -v
+    - apt-get install -y --no-install-recommends git bash python3 ca-certificates
+    - git clone --depth 1 https://github.com/Isaacog12/zenova-os.git zenova-source
+    - cd zenova-source && bash -n scripts/check-build-host.sh && bash -n scripts/verify-checksum.sh && bash -n scripts/validate-desktop.sh && bash -n scripts/install-windows-compat.sh && bash -n scripts/install-android-compat.sh && bash -n scripts/validate-security.sh && bash -n scripts/zenova-hardware-report.sh
+    - cd zenova-source && sh -n config/auto/config
+    - cd zenova-source && test -s config/package-lists/zenova-base.list.chroot && test -s config/package-lists/zenova-desktop.list.chroot
+    - cd zenova-source && bash scripts/validate-desktop.sh
+    - cd zenova-source && bash scripts/validate-security.sh
+    - cd zenova-source && python3 -m py_compile installer/zenova-installer.py installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py config/includes.chroot/usr/lib/zenova/installer_gui.py config/includes.chroot/usr/lib/zenova/control_center.py
+    - cd zenova-source && cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py
+    - cd zenova-source && python3 -m unittest discover -s tests -v
 
 build-iso:
   stage: build
@@ -43,19 +36,15 @@ build-iso:
     - validate
   script:
     - apt-get update
-    - apt-get install -y --no-install-recommends live-build debootstrap squashfs-tools xorriso ca-certificates
-    - lb config noauto --distribution trixie --architectures amd64 --binary-images iso-hybrid --image-name zenova-live-amd64 --checksums sha256 --iso-application "Zenova OS" --iso-publisher "Zenova Project" --iso-volume "ZENOVA_01" --debian-installer false --archive-areas "main contrib non-free non-free-firmware" --firmware-chroot true --apt-secure true --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor"
-    - lb build
-    - shopt -s nullglob
-    - images=( *.iso )
-    - test "${#images[@]}" -gt 0
-    - sha256sum "${images[@]}" > SHA256SUMS
-    - sha256sum --check SHA256SUMS
-    - file "${images[@]}"
+    - apt-get install -y --no-install-recommends git ca-certificates live-build debootstrap squashfs-tools xorriso
+    - git clone --depth 1 https://github.com/Isaacog12/zenova-os.git zenova-source
+    - cd zenova-source && lb config noauto --distribution trixie --architectures amd64 --binary-images iso-hybrid --image-name zenova-live-amd64 --checksums sha256 --iso-application "Zenova OS" --iso-publisher "Zenova Project" --iso-volume "ZENOVA_01" --debian-installer none --archive-areas "main contrib non-free non-free-firmware" --firmware-chroot true --apt-secure true --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor"
+    - cd zenova-source && lb build
+    - cd zenova-source && shopt -s nullglob && images=( *.iso ) && test "${#images[@]}" -gt 0 && sha256sum "${images[@]}" > SHA256SUMS && sha256sum --check SHA256SUMS && file "${images[@]}"
   artifacts:
     name: "zenova-live-amd64-${CI_COMMIT_SHORT_SHA}"
     paths:
-      - "*.iso"
-      - SHA256SUMS
+      - "zenova-source/*.iso"
+      - "zenova-source/SHA256SUMS"
     expire_in: 7 days
     when: on_success
