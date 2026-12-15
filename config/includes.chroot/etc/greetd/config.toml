@@ -2,5 +2,5 @@
 vt = 7
 
 [default_session]
-command = "tuigreet --time --remember --asterisks --cmd labwc"
+command = "/usr/bin/zenova-live-greeter"
 user = "_greetd"
