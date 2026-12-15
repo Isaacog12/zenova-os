@@ -21,7 +21,7 @@ headerbar { background: #101629; color: #edf1ff; border-bottom: 1px solid #28345
 .nav-title { color: #a9a7ff; font-size: 19px; font-weight: 700; padding: 12px 8px 20px; }
 .nav-button { color: #dce4ff; background: transparent; border-radius: 8px; padding: 10px; }
 .nav-button:hover, .nav-button:checked { background: #29345a; }
-.content { padding: 26px; }
+.content { padding: 16px; }
 .page-title { font-size: 25px; font-weight: 700; color: #ffffff; }
 .muted { color: #aab6d5; }
 .panel { background: #141e35; border: 1px solid #293653; border-radius: 13px; padding: 17px; }
@@ -182,11 +182,20 @@ class ControlCenter(Gtk.Application):
 
     def overview_page(self):
         box = self.page("Welcome to Zenova", "Your computer, your workspace. This development build is designed around a lightweight Wayland desktop.")
-        grid = Gtk.Grid(column_spacing=12, row_spacing=12)
-        grid.attach(self.card("Operating system", os_name()), 0, 0, 1, 1)
-        grid.attach(self.card("Desktop session", os.environ.get("XDG_CURRENT_DESKTOP", "labwc / Wayland")), 1, 0, 1, 1)
-        grid.attach(self.card("Memory", read_mem_gib()), 0, 1, 1, 1)
-        grid.attach(self.card("Architecture", platform.machine()), 1, 1, 1, 1)
+        grid = Gtk.FlowBox()
+        grid.set_selection_mode(Gtk.SelectionMode.NONE)
+        grid.set_min_children_per_line(1)
+        grid.set_max_children_per_line(2)
+        grid.set_row_spacing(12)
+        grid.set_column_spacing(12)
+        grid.set_homogeneous(True)
+        for item in [
+            self.card("Operating system", os_name()),
+            self.card("Desktop session", os.environ.get("XDG_CURRENT_DESKTOP", "labwc / Wayland")),
+            self.card("Memory", read_mem_gib()),
+            self.card("Architecture", platform.machine()),
+        ]:
+            grid.append(item)
         box.append(grid)
         label = Gtk.Label(label="Quick actions")
         label.set_xalign(0)
@@ -439,9 +448,15 @@ class ControlCenter(Gtk.Application):
         apparmor = service_state("apparmor.service")
         firewall = service_state("firewalld.service")
         box = self.page("Security", "Zenova's development image includes AppArmor and firewalld. Verify these states on the installed system.")
-        grid = Gtk.Grid(column_spacing=12, row_spacing=12)
-        grid.attach(self.card("AppArmor service", apparmor), 0, 0, 1, 1)
-        grid.attach(self.card("Firewall service", firewall), 1, 0, 1, 1)
+        grid = Gtk.FlowBox()
+        grid.set_selection_mode(Gtk.SelectionMode.NONE)
+        grid.set_min_children_per_line(1)
+        grid.set_max_children_per_line(2)
+        grid.set_row_spacing(12)
+        grid.set_column_spacing(12)
+        grid.set_homogeneous(True)
+        grid.append(self.card("AppArmor service", apparmor))
+        grid.append(self.card("Firewall service", firewall))
         box.append(grid)
         note = Gtk.Label(label="This panel reports service state; it does not change firewall rules or security policy.")
         note.add_css_class("muted")
