@@ -34,6 +34,7 @@ window { background: transparent; }
   min-height: 48px;
 }
 .dock-button:hover { background: rgba(255,255,255,0.10); }
+.dock-edge { background: rgba(139,124,255,0.95); border-radius: 3px; min-width: 3px; min-height: 3px; }
 .dock-separator {
   background: rgba(190, 198, 232, 0.35);
   min-width: 1px;
@@ -186,7 +187,9 @@ class ZenovaDock(Gtk.Application):
         LayerShell.set_anchor(edge, LayerShell.Edge.RIGHT, position == "right")
         LayerShell.set_exclusive_zone(edge, -1)
         LayerShell.set_keyboard_mode(edge, LayerShell.KeyboardMode.NONE)
-        edge.set_child(Gtk.Box())
+        edge_content = Gtk.Box()
+        edge_content.add_css_class("dock-edge")
+        edge.set_child(edge_content)
         motion = Gtk.EventControllerMotion()
         motion.connect("enter", lambda *_: self.reveal_dock())
         motion.connect("leave", self.on_dock_leave)
