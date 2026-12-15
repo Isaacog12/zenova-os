@@ -42,6 +42,13 @@ class SecurityConfigTests(unittest.TestCase):
         self.assertIn("--strict", script)
         self.assertIn("aa-enabled >/dev/null 2>&1", script)
 
+    def test_update_notifications_are_read_only(self):
+        script = self.read("config/includes.chroot/usr/bin/zenova-update-notify")
+        self.assertIn("apt-get -s upgrade", script)
+        self.assertIn("notify-send", script)
+        self.assertNotIn("apt-get upgrade -y", script)
+        self.assertNotIn("pkexec", script)
+
     def test_update_installation_rechecks_reviewed_plan(self):
         source = self.read("config/includes.chroot/usr/lib/zenova/update_manager.py")
         self.assertIn("self.reviewed_updates = list(lines)", source)
