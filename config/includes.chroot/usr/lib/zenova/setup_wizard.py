@@ -195,7 +195,8 @@ class SetupWizard(Gtk.Application):
                 if selected >= len(self.timezones):
                     raise SetupError("Select an available time zone.")
             elif self.page_index == 3:
-                self.prepare_summary()
+                if not self.prepare_summary():
+                    return
             self.page_index = min(len(PAGES) - 1, self.page_index + 1)
             self._show_page()
             self.status.set_text("Setup information is ready for review. No system changes have been made.")
@@ -217,8 +218,10 @@ class SetupWizard(Gtk.Application):
             )
             self.summary_view.get_buffer().set_text(json.dumps(self.summary, indent=2))
             self.status.set_text("Summary prepared. The password is excluded and no installation actions have run.")
+            return True
         except (SetupError, IndexError) as error:
             self.status.set_text(str(error))
+            return False
 
 
 if __name__ == "__main__":
