@@ -49,6 +49,8 @@ left = root_context.find("./mousebind[@button='Left'][@action='Press']")
 right = root_context.find("./mousebind[@button='Right'][@action='Press']")
 assert left is not None and len(left) == 0, "Desktop left-click must not open a menu"
 assert right is not None and right.find("./action[@name='ShowMenu']") is not None, "Desktop right-click must retain context menu"
+assert rc.find("./desktops[@number='4']") is not None, "Four Zenova workspaces must be configured"
+assert rc.find(".//keybind[@key='W-4']") is not None, "Workspace shortcut Super+4 is missing"
 print("Zenova desktop configuration syntax and pointer bindings: OK")
 PY
 bash -n "$autostart"
