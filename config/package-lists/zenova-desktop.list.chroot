@@ -90,3 +90,6 @@ pkexec
 procps
 fonts-dejavu-core
 adwaita-icon-theme
+flatpak
+gnome-system-monitor
+deja-dup
