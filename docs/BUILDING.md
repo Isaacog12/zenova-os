@@ -31,19 +31,19 @@ python3 -m unittest discover -s tests -v
 ```
 
 ## CI
-GitLab `.gitlab-ci.yml` is the active build and release pipeline; GitHub
-Actions are not used. Validation and Pages publishing use the small hosted
-runner. ISO construction uses the 50 GB `saas-linux-medium-amd64` runner,
-requires at least 32 GiB free in `/work`, and checks device/mount capability
-before live-build.
+GitHub Actions `.github/workflows/ci.yml` is the intended source-validation and
+Debian-package workflow. Its first successful run is not yet verified. The
+workflow does not currently build an ISO. ISO construction requires a runner
+with sufficient free disk space (at least 32 GiB in `/work`) and working
+mount/device-node support; do not assume a standard hosted runner satisfies
+those requirements.
 
-After `lb chroot`, CI checks `dpkg --audit` and `apt-get check` before
-creating the ISO. After `lb binary`, `scripts/validate-live-iso.sh` checks
-the boot catalog, extracts `live/filesystem.squashfs`, runs
-`unsquashfs -t` across the complete filesystem, and checks required installer,
-greeter, welcome and updater files. The ISO and its SHA256 manifest are
-uploaded to the GitLab Generic Package Registry. Verify the downloaded image
-with the published `SHA256SUMS` before writing it to USB.
+Before any ISO is released, the build pipeline must run `dpkg --audit` and
+`apt-get check`, then run `scripts/validate-live-iso.sh`. That validator checks
+the boot catalog, extracts `live/filesystem.squashfs`, runs `unsquashfs -t`
+across the complete filesystem, and checks required installer, greeter, welcome
+and updater files. A GitHub-compatible release artifact and checksum publishing
+route remains to be implemented.
 
 A source-level change or a successful package build is not proof that the
 pipeline passed. No successful current-main pipeline, QEMU boot or installer
