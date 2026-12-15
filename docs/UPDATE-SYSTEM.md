@@ -36,8 +36,8 @@ approval before installing updates.
 - `scripts/build-zenova-deb.sh` builds the Zenova desktop package.
 - `scripts/build-signed-apt-repository.sh` creates a Debian APT repository,
   signs Release metadata and fails closed unless an externally supplied key
-  file and expected fingerprint are present. It never generates or commits a
-  signing key.
+  file, approved fingerprint and passphrase are present. It never generates
+  or commits a signing key. Package pools are separated by stable/beta channel.
 
 These are development foundations. The notification timer, updater and signed
 repository builder have not yet passed end-to-end testing on an installed
@@ -51,8 +51,8 @@ Zenova system.
 The public repository is currently documentation only. A manual, tag-based
 publishing workflow now exists in the private source branch, but it is not
 activated until the `zenova-production` GitHub environment is configured with
-required reviewers, the protected signing-key secret, its approved fingerprint,
-and a narrowly scoped token that can write only to `Isaacog12/zenova-apt`.
+required reviewers, the encrypted signing-key and passphrase secrets, its
+approved fingerprint, and a narrowly scoped token that can write only to `Isaacog12/zenova-apt`.
 GitHub Pages must also be configured to serve the public repository's
 `gh-pages` branch from its root. None of those account-level settings has been
 configured or verified here. No public keyring package or signed-by source
@@ -100,9 +100,8 @@ configuration is shipped yet. Do not add the repository to installed systems.
 - [ ] Build and inspect the package in a successful CI run.
 - [x] Add a manual, release-tag-based APT publishing workflow for stable/beta channels (requires protected environment setup).
 - [ ] Choose and provision the official repository hosting endpoint and configure GitHub Pages to serve gh-pages.
-- [ ] Configure a required-reviewer production environment, deploy token scoped only to zenova-apt, and signing-key secret.
+- [ ] Configure a required-reviewer production environment, deploy token scoped only to zenova-apt, encrypted signing-key and passphrase secrets, and approved fingerprint.
 - [ ] Establish and document the production archive signing-key lifecycle.
-- [ ] Configure protected publishing credentials and an approval-gated publishing workflow.
 - [ ] Publish the first signed release and verify it from a clean Debian Trixie amd64 environment.
 - [ ] Ship the public key and signed-by APT source in a tested Zenova release.
 - [ ] Implement stable/beta channels and signed Zenova release metadata.
