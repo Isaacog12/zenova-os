@@ -186,6 +186,7 @@ class ControlCenter(Gtk.Application):
             ("Open files", ["thunar"]),
             ("Open terminal", ["foot"]),
             ("Open browser", ["firefox-esr"]),
+            ("Display settings", ["wdisplays"]),
             ("Sound settings", ["pavucontrol"]),
             ("Network settings", ["nm-connection-editor"]),
             ("Bluetooth", ["blueman-manager"]),
