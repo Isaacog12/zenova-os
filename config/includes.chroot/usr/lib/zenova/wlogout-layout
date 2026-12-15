@@ -1,6 +1,6 @@
 {
   "label": "lock",
-  "action": "loginctl lock-session",
+  "action": "python3 /usr/lib/zenova/lock_screen.py",
   "text": "Lock",
   "keybind": "l"
 }
