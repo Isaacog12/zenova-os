@@ -10,6 +10,7 @@ Zenova is an experimental, security-first Linux operating system for x86-64 lapt
 - Modern, custom Zenova desktop with a lightweight 4 GB memory profile.
 - Dual-boot-first guided installer that protects existing operating systems and user data.
 - Linux applications through native packages and Flatpak; AppImage support.
+- Optional Windows compatibility through the documented Wine installer; Android runtime remains a future milestone.
 - Optional Windows compatibility through Wine/Proton.
 - Optional Android runtime where hardware and kernel support permit.
 - Signed updates, disk encryption, sandboxing, firewall defaults and a secure boot chain where supported.
@@ -23,7 +24,7 @@ Zenova is an experimental, security-first Linux operating system for x86-64 lapt
 
 ## Repository map
 - `config/`: live-build configuration, base packages, desktop profile and user defaults
-- `docs/`: architecture, desktop, security, hardware and installer requirements
+- `docs/`: architecture, desktop, security, hardware, compatibility and installer requirements
 - `scripts/`: validation and release-integrity helpers
 - `.github/workflows/`: CI build workflow
 
