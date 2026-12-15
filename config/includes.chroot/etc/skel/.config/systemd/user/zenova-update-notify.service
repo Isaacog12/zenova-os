@@ -3,4 +3,4 @@ Description=Check cached APT metadata and notify about available updates
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/zenova-update-notify
+ExecStart=/usr/bin/bash /usr/bin/zenova-update-notify
