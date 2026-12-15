@@ -6,7 +6,7 @@ lb config noauto \
   --distribution trixie \
   --architectures amd64 \
   --binary-images iso-hybrid \
-  --debian-installer none \
+  --debian-installer false \
   --archive-areas "main contrib non-free non-free-firmware" \
   --firmware-chroot true \
   --apt-secure true \
