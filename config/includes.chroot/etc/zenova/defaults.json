@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "dock": {
+    "position": "bottom",
+    "icon_size": 42,
+    "magnification": true,
+    "auto_hide": false
+  },
+  "appearance": {
+    "theme": "dark",
+    "accent": "violet",
+    "reduced_motion": false
+  }
+}
