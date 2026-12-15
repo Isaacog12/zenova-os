@@ -72,3 +72,5 @@ tooltip {
 #wlr-taskbar button:hover {
   background: rgba(255,255,255,0.10);
 }
+
+#custom-workspace-hint { color: #aeb7d6; padding: 0 10px; }
