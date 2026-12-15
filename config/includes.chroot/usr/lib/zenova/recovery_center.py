@@ -82,17 +82,24 @@ class RecoveryCenter(Gtk.Application):
         box.append(details)
         points = mountpoints(part)
         if points:
-            open_button = Gtk.Button(label="Open folder")
-            open_button.connect("clicked", self.open_folder, path)
-            box.append(open_button)
+            read_only = self.is_mounted_read_only(path)
+            if read_only:
+                open_button = Gtk.Button(label="Open read-only folder")
+                open_button.connect("clicked", self.open_folder, path)
+                box.append(open_button)
+            else:
+                details.set_text(f"{path} · {label} · mounted read-write; unmount before recovery")
             unmount = Gtk.Button(label="Unmount")
             unmount.connect("clicked", self.unmount_partition, path)
             box.append(unmount)
-            if not self.is_mounted_read_only(path):
-                details.set_text(f"{path} · {label} · already mounted read-write; unmount before read-only recovery")
         else:
             mount = Gtk.Button(label="Mount read-only")
-            mount.set_sensitive(bool(fs))
+            try:
+                read_only_mount_options(fs)
+                mount.set_sensitive(True)
+            except ValueError:
+                mount.set_sensitive(False)
+                details.set_text(f"{path} · {label} · unsupported or encrypted filesystem")
             mount.connect("clicked", self.mount_partition, path, fs)
             box.append(mount)
         row.set_child(box); self.rows.append(row)
