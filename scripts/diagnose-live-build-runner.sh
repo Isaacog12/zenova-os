@@ -12,7 +12,7 @@ if [ "$ROOT" = "preflight" ]; then
   minimum_gib="${ZENOVA_MIN_BUILD_FREE_GIB:-40}"
   available_bytes="$(df -PB1 "$workspace" | awk 'NR == 2 { print $4 }')"
   required_bytes="$((minimum_gib * 1024 * 1024 * 1024))"
-  printf 'BUILD_WORKSPACE=%s\\nFREE_BYTES=%s\\nREQUIRED_BYTES=%s\\n' "$workspace" "$available_bytes" "$required_bytes"
+  printf 'BUILD_WORKSPACE=%s\nFREE_BYTES=%s\nREQUIRED_BYTES=%s\n' "$workspace" "$available_bytes" "$required_bytes"
   if [[ ! "$available_bytes" =~ ^[0-9]+$ ]] || (( available_bytes < required_bytes )); then
     echo "BUILD_BLOCKED: at least ${minimum_gib} GiB free space is required on the build workspace before live-build starts." >&2
     df -h "$workspace" >&2 || true
