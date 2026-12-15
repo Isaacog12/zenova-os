@@ -24,6 +24,8 @@ foot
 thunar
 bluez
 rfkill
+libinput-tools
+fwupd
 upower
 power-profiles-daemon
 gvfs
