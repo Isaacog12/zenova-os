@@ -17,12 +17,14 @@ and gathers read-only network and hardware information. The GTK4 `setup_wizard.p
 these steps in a guided five-page interface and produces a sanitized setup summary. The
 password is held only in the running wizard and is never returned or persisted in the summary.
 
-**This is not yet an executable installer.** The guided wizard is a preview-only setup
-assistant, launched from the Zenova Setup desktop entry. The current graphical installer only
-previews storage plans. User creation, password hashing/application, time-zone changes,
-network connection, disk writes, bootloader installation and driver changes must be
-implemented in a separately reviewed privileged transaction executor after the target
-disk installation flow is ready.
+**The GTK4 setup wizard is not the disk installer.** It remains a preview-only
+first-run assistant for setup preferences and a sanitized summary; it does not
+create the installed account or apply the password/time zone. The actual disk
+installer is Calamares, configured in the live image and launched from Zenova
+Live Welcome. Calamares performs partitioning, account creation, filesystem
+deployment and bootloader installation through its configured modules, but
+that complete flow has not yet passed QEMU or physical-disk qualification.
+Do not treat the installer as production-ready until those tests pass.
 
 Network passwords must be handled only in memory and passed directly to NetworkManager;
 they must never appear in logs, command output, saved plans or the final summary.
