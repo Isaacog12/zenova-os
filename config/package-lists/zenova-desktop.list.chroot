@@ -6,6 +6,9 @@ wofi
 foot
 thunar
 firefox-esr
+gnome-software
+gnome-software-plugin-deb
+gnome-software-plugin-flatpak
 python3-gi
 gir1.2-gtk-4.0
 greetd
