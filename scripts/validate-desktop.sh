@@ -17,6 +17,12 @@ for file in \
   "$root/config/includes.chroot/usr/lib/zenova/launcher.py"; do
   test -s "$file" || { echo "Missing desktop file: $file" >&2; exit 1; }
 done
+waybar_config="$root/config/includes.chroot/etc/skel/.config/waybar/config"
+labwc_config="$root/config/includes.chroot/etc/skel/.config/labwc/rc.xml"
+autostart="$root/config/includes.chroot/etc/skel/.config/labwc/autostart"
+grep -Fq 'python3 /usr/lib/zenova/launcher.py' "$waybar_config"
+grep -Fq 'python3 /usr/lib/zenova/launcher.py' "$labwc_config"
+grep -Fq '/usr/lib/zenova/dock.py' "$autostart"
 python3 - "$root" <<'PY'
 import json, pathlib, sys, xml.etree.ElementTree as ET
 root = pathlib.Path(sys.argv[1])
@@ -31,7 +37,7 @@ assert left is not None and len(left) == 0, "Desktop left-click must not open a 
 assert right is not None and right.find("./action[@name='ShowMenu']") is not None, "Desktop right-click must retain context menu"
 print("Zenova desktop configuration syntax and pointer bindings: OK")
 PY
-bash -n "$root/config/includes.chroot/etc/skel/.config/labwc/autostart"
+bash -n "$autostart"
 python3 -m py_compile \
   "$root/config/includes.chroot/usr/lib/zenova/dock.py" \
   "$root/config/includes.chroot/usr/lib/zenova/launcher.py"
