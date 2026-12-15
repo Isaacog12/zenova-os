@@ -32,7 +32,7 @@ validate:
     - cd "$CI_PROJECT_DIR" && bash -n scripts/build-zenova-deb.sh
     - cd "$CI_PROJECT_DIR" && bash scripts/build-zenova-deb.sh 0.1.0~ci "$CI_PROJECT_DIR/dist/packages"
     - cd "$CI_PROJECT_DIR" && dpkg-deb --field dist/packages/zenova-desktop_0.1.0~ci_all.deb Package Version Architecture
-    - cd "$CI_PROJECT_DIR" && dpkg-deb --contents dist/packages/zenova-desktop_0.1.0~ci_all.deb | grep '/usr/lib/zenova/update_manager.py' >/dev/null && dpkg-deb --contents dist/packages/zenova-desktop_0.1.0~ci_all.deb | grep '/usr/lib/zenova/lock_screen.py' >/dev/null && dpkg-deb --contents dist/packages/zenova-desktop_0.1.0~ci_all.deb | grep '/usr/share/backgrounds/zenova/lock/02-misty-lake.svg' >/dev/null
+    - cd "$CI_PROJECT_DIR" && dpkg-deb --contents dist/packages/zenova-desktop_0.1.0~ci_all.deb | grep '/usr/lib/zenova/update_manager.py' >/dev/null && dpkg-deb --contents dist/packages/zenova-desktop_0.1.0~ci_all.deb | grep '/usr/lib/zenova/lock_screen.py' >/dev/null && dpkg-deb --contents dist/packages/zenova-desktop_0.1.0~ci_all.deb | grep '/usr/share/backgrounds/zenova/lock/02-misty-lake.svg' >/dev/null && dpkg-deb --contents dist/packages/zenova-desktop_0.1.0~ci_all.deb | grep '/usr/share/icons/hicolor/scalable/apps/zenova.svg' >/dev/null && dpkg-deb --contents dist/packages/zenova-desktop_0.1.0~ci_all.deb | grep '/usr/bin/zenova-live-greeter' >/dev/null
     - cd "$CI_PROJECT_DIR" && python3 -m unittest discover -s tests -v
 
 build-iso:
@@ -110,8 +110,7 @@ pages:
     - printf '%s' "$ZENOVA_APT_SIGNING_KEY_B64" | base64 --decode > "$KEY_FILE"
     - export ZENOVA_APT_SIGNING_KEY_FILE="$KEY_FILE"
     - export ZENOVA_APT_SIGNING_FINGERPRINT ZENOVA_APT_SIGNING_KEY_PASSPHRASE
-    - export ZENOVA_APT_SUITE="${ZENOVA_APT_CHANNEL:-stable}" ZENOVA_APT_CODENAME=trixie
-    - '[[ "$ZENOVA_APT_SUITE" == stable || "$ZENOVA_APT_SUITE" == beta ]]'
+    - export ZENOVA_APT_SUITE=stable ZENOVA_APT_CODENAME=trixie
     - cd "$CI_PROJECT_DIR" && bash scripts/build-signed-apt-repository.sh "$CI_PROJECT_DIR/dist/packages" "$CI_PROJECT_DIR/public/apt"
     - rm -f "$KEY_FILE"
     - cd "$CI_PROJECT_DIR" && cp docs/UPDATE-SYSTEM.md public/apt/UPDATE-SYSTEM.txt
