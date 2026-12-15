@@ -2,12 +2,13 @@ stages:
   - validate
   - build
 
+variables:
+  DEBIAN_FRONTEND: noninteractive
+  GIT_DEPTH: "1"
+
 default:
   image: debian:trixie
   interruptible: true
-  variables:
-    DEBIAN_FRONTEND: noninteractive
-    GIT_DEPTH: "1"
 
 validate:
   stage: validate
