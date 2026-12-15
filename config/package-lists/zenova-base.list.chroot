@@ -2,6 +2,9 @@
 live-boot
 live-config
 live-config-systemd
+locales
+keyboard-configuration
+console-setup
 systemd
 sudo
 network-manager
