@@ -137,7 +137,7 @@ class ZenovaLauncher(Gtk.Application):
         self.search.grab_focus()
 
     def load_apps(self):
-        for app in sorted(Gio.AppInfo.get_all(), key=lambda item: item.get_display_name().casefold()):
+        for app in sorted(Gio.AppInfo.get_all(), key=lambda item: (item.get_display_name() or "").casefold()):
             try:
                 if not app.should_show():
                     continue
@@ -163,7 +163,6 @@ class ZenovaLauncher(Gtk.Application):
                 self.apps[button] = app
                 button.connect("clicked", self.launch_app)
                 self.flow.append(button)
-                self.apps.append(button)
             except (AttributeError, GLib.Error):
                 continue
 
