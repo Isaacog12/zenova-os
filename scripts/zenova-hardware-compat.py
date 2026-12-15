@@ -49,6 +49,10 @@ def build_report():
         lines.append(category + ":")
         if found: lines.extend("  " + x.strip() for x in found[:12])
         else: lines.append("  Not detected by lspci (tool unavailable or no matching PCI device)")
+    gpu_lines = re.findall(r"(?im)^.*(?:VGA compatible controller|3D controller|Display controller).*$", pci)
+    for vendor, pci_id in (("Intel", "8086"), ("AMD", "1002"), ("NVIDIA", "10de")):
+        detected = any(re.search(r"\\[" + pci_id + r":", line, re.IGNORECASE) for line in gpu_lines)
+        lines.append(status_line(vendor + " graphics", "DETECTED" if detected else "NOT DETECTED"))
     lines.append("Kernel driver bindings:")
     bindings = re.findall(r"(?m)^\s*(?:Kernel driver in use|Kernel modules):.*$", pci)
     lines.extend("  " + x.strip() for x in bindings[:30])
