@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-label="Liquid Glass">
+<defs>
+ <linearGradient id="base" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#070d23"/><stop offset="1" stop-color="#18104a"/></linearGradient>
+ <linearGradient id="flow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#09c9e8"/><stop offset=".52" stop-color="#8c4dff"/><stop offset="1" stop-color="#f3e9ff"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#09c9e8" stop-opacity=".58"/><stop offset="1" stop-color="#09c9e8" stop-opacity="0"/></radialGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="46"/></filter>
+ <filter id="shadow"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect width="1920" height="1080" fill="url(#base)"/>
+
+<ellipse cx="960" cy="560" rx="720" ry="440" fill="url(#glow)" filter="url(#soft)"/>
+<path d="M360 820C140 600 390 270 690 370S920 700 1110 570 1280 180 1540 300 1720 720 1450 850 980 990 820 800" fill="none" stroke="#171a66" stroke-width="190" opacity=".8"/>
+<path d="M350 770C150 560 400 240 700 340S930 670 1120 540 1290 150 1550 270 1730 690 1460 820 990 960 830 770" fill="none" stroke="url(#flow)" stroke-width="118" opacity=".9"/>
+<path d="M390 710C230 520 450 300 700 390S930 710 1140 580 1300 230 1530 330 1660 650 1440 760" fill="none" stroke="#e5faff" stroke-width="4" opacity=".52"/>
+<path d="M520 900C730 720 940 980 1190 850S1510 610 1710 730" fill="none" stroke="#a9a1ff" stroke-width="3" opacity=".35"/>
+
+<rect width="1920" height="1080" fill="url(#glow)" opacity=".2"/>
+</svg>
