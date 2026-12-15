@@ -297,7 +297,62 @@ class ControlCenter(Gtk.Application):
 
     def appearance_page(self):
         current = load_settings().get("appearance", {})
-        box = self.page("Appearance", "Personalize the Zenova desktop. Theme and accent preferences are saved to your account.")
+        desktop_wallpapers = [
+            ("Aurora Flow", "/usr/share/backgrounds/zenova/01-aurora-flow.svg"),
+            ("Alpine Dusk", "/usr/share/backgrounds/zenova/02-alpine-dusk.svg"),
+            ("Liquid Glass", "/usr/share/backgrounds/zenova/03-liquid-glass.svg"),
+            ("Cosmic Horizon", "/usr/share/backgrounds/zenova/04-cosmic-horizon.svg"),
+            ("Pacific Evening", "/usr/share/backgrounds/zenova/05-pacific-evening.svg"),
+        ]
+        lock_wallpapers = [
+            ("Starry Dunes", "/usr/share/backgrounds/zenova/lock/01-starry-dunes.svg"),
+            ("Misty Lake", "/usr/share/backgrounds/zenova/lock/02-misty-lake.svg"),
+        ]
+        selected_paths = {
+            "wallpaper": current.get("wallpaper", desktop_wallpapers[0][1]),
+            "lock_wallpaper": current.get("lock_wallpaper", lock_wallpapers[0][1]),
+        }
+        box = self.page(
+            "Appearance",
+            "Choose a desktop background and a separate lock-screen image. Your choices stay saved in your user profile."
+        )
+
+        def add_gallery(title, items, setting_key, preview_height):
+            heading = Gtk.Label(label=title)
+            heading.set_xalign(0)
+            heading.add_css_class("page-title")
+            box.append(heading)
+            preview = Gtk.Picture.new_for_filename(selected_paths[setting_key])
+            preview.set_size_request(500, preview_height)
+            preview.set_can_shrink(True)
+            preview.set_halign(Gtk.Align.FILL)
+            box.append(preview)
+            names = [item[0] for item in items]
+            dropdown = Gtk.DropDown.new_from_strings(names)
+            selected_index = next((i for i, item in enumerate(items) if item[1] == selected_paths[setting_key]), 0)
+            dropdown.set_selected(selected_index)
+            dropdown.add_css_class("panel")
+            def changed(widget, _pspec):
+                index = widget.get_selected()
+                if index < len(items):
+                    selected_paths[setting_key] = items[index][1]
+                    preview.set_filename(selected_paths[setting_key])
+            dropdown.connect("notify::selected", changed)
+            box.append(dropdown)
+            custom = Gtk.Button(label="Choose a custom image…")
+            custom.set_halign(Gtk.Align.START)
+            status = Gtk.Label(label=selected_paths[setting_key])
+            status.set_xalign(0)
+            status.set_wrap(True)
+            status.add_css_class("muted")
+            custom.connect("clicked", self.choose_wallpaper, status, setting_key, preview, selected_paths)
+            box.append(custom)
+            box.append(status)
+            return status
+
+        add_gallery("Desktop backgrounds", desktop_wallpapers, "wallpaper", 220)
+        add_gallery("Lock-screen images", lock_wallpapers, "lock_wallpaper", 180)
+
         theme_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         theme_label = Gtk.Label(label="Color mode"); theme_label.set_xalign(0); theme_label.set_hexpand(True)
         theme_row.append(theme_label)
@@ -321,12 +376,7 @@ class ControlCenter(Gtk.Application):
         scale = Gtk.DropDown.new_from_strings([f"{value}%" for value in scale_values])
         scale.set_selected(scale_values.index(current.get("text_scale", 100)) if current.get("text_scale", 100) in scale_values else 2)
         scale_row.append(scale); scale_row.add_css_class("panel"); box.append(scale_row)
-        wallpaper_status = Gtk.Label(label=current.get("wallpaper", "/usr/share/backgrounds/zenova.svg"))
-        wallpaper_status.set_xalign(0); wallpaper_status.set_wrap(True); wallpaper_status.add_css_class("muted")
-        choose = Gtk.Button(label="Choose wallpaper…"); choose.set_halign(Gtk.Align.START)
-        choose.connect("clicked", self.choose_wallpaper, wallpaper_status)
-        box.append(choose); box.append(wallpaper_status)
-        status = Gtk.Label(label="Changes are saved to your user profile. Some desktop components may need a restart.")
+        status = Gtk.Label(label="Changes are saved to your user profile. Lock-screen images are used when you lock the session.")
         status.set_xalign(0); status.set_wrap(True); status.add_css_class("muted")
         save = Gtk.Button(label="Save appearance"); save.add_css_class("action"); save.set_halign(Gtk.Align.START)
         def save_appearance(_button):
@@ -336,6 +386,8 @@ class ControlCenter(Gtk.Application):
                 "reduced_motion": reduced.get_active(),
                 "high_contrast": high_contrast.get_active(),
                 "text_scale": scale_values[scale.get_selected()],
+                "wallpaper": selected_paths["wallpaper"],
+                "lock_wallpaper": selected_paths["lock_wallpaper"],
             }}
             try:
                 save_settings(values)
@@ -349,16 +401,25 @@ class ControlCenter(Gtk.Application):
                     factor = str(values["appearance"]["text_scale"] / 100)
                     subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "text-scaling-factor", factor],
                                    capture_output=True, check=False)
-                status.set_text("Appearance saved. GTK apps will use the selected colour scheme; restart apps if a change is not immediate.")
+                if shutil.which("swaybg"):
+                    subprocess.run(["pkill", "-x", "swaybg"], capture_output=True, check=False)
+                    subprocess.Popen(["swaybg", "-i", selected_paths["wallpaper"], "-m", "fill"],
+                                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                     stderr=subprocess.DEVNULL, start_new_session=True)
+                status.set_text("Saved. Your desktop background is applied now; the selected lock-screen image is used the next time you lock.")
             except (OSError, ValueError) as error:
                 status.set_text(f"Could not save appearance: {error}")
         save.connect("clicked", save_appearance)
         box.append(save); box.append(status)
+        lock_now = Gtk.Button(label="Preview lock screen (lock this session)")
+        lock_now.set_halign(Gtk.Align.START)
+        lock_now.connect("clicked", lambda *_: launch(["python3", "/usr/lib/zenova/lock_screen.py"]))
+        box.append(lock_now)
         return box
 
-    def choose_wallpaper(self, _button, status):
+    def choose_wallpaper(self, _button, status, setting_key, preview, selected_paths):
         chooser = Gtk.FileChooserNative.new(
-            "Choose a Zenova wallpaper", self.window,
+            "Choose an image", self.window,
             Gtk.FileChooserAction.OPEN, "Choose", "Cancel",
         )
         image_filter = Gtk.FileFilter()
@@ -371,16 +432,9 @@ class ControlCenter(Gtk.Application):
                 file = dialog.get_file()
                 path = file.get_path() if file else None
                 if path:
-                    try:
-                        save_settings({"appearance": {"wallpaper": path}})
-                        if shutil.which("swaybg"):
-                            subprocess.run(["pkill", "-x", "swaybg"], capture_output=True, check=False)
-                            subprocess.Popen(["swaybg", "-i", path, "-m", "fill"],
-                                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                             stderr=subprocess.DEVNULL, start_new_session=True)
-                        status.set_text(path)
-                    except (OSError, ValueError) as error:
-                        status.set_text(f"Could not apply wallpaper: {error}")
+                    selected_paths[setting_key] = path
+                    preview.set_filename(path)
+                    status.set_text(path)
             dialog.destroy()
         chooser.connect("response", selected)
         chooser.show()
