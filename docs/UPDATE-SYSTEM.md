@@ -52,7 +52,7 @@ Zenova system.
 - Release publishing is performed by the GitLab `pages` job from a protected
   version tag. GitHub Actions is not part of the production release path.
 
-The GitLab pipeline now has a tag-only Pages publishing job. It builds and tests
+The GitLab pipeline now has a stable-only tag-based Pages publishing job. It builds and tests
 the Zenova Debian package, creates Packages/Release metadata, signs InRelease
 and Release.gpg, and deploys the archive. It fails closed when the signing
 secrets are missing. The ISO build can embed the public key and source when the
@@ -74,7 +74,6 @@ Configure these in the GitLab project's Settings -> CI/CD -> Variables:
 - `ZENOVA_APT_REPOSITORY_URL`: the exact HTTPS GitLab Pages URL ending in
   `/apt`, for example the project's actual Pages URL plus `/apt`. Do not
   guess the URL; confirm it in GitLab Pages settings.
-- `ZENOVA_APT_CHANNEL`: optional `stable` or `beta`; defaults to `stable`.
 
 Protect the release tags (for example `v0.1.1`) and restrict who can create
 them. The Pages job must run only after the protected tag is created. Keep the
@@ -164,7 +163,7 @@ package. The release process must identify them before publishing a release.
 - [ ] Generate and securely back up the production archive signing key; complete its expiry, rotation and revocation plan.
 - [ ] Publish the first GitLab Pages signed release and verify it from a clean Debian Trixie amd64 environment.
 - [ ] Ship the public key and signed-by APT source in a tested Zenova release.
-- [ ] Implement stable/beta channels and signed Zenova release metadata.
+- [ ] Add a separately tested beta channel and signed Zenova release metadata.
 - [ ] Extend the updater with release notes, package selection and restart information.
 - [ ] Test notification preferences and graphical scheduling.
 - [ ] Test package upgrade, user-data preservation, failed-update recovery and rollback.
