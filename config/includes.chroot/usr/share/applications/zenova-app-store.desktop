@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Zenova App Store
+Comment=Discover and install applications
+Exec=gnome-software
+Icon=software-store
+Terminal=false
+Categories=System;PackageManager;
+StartupNotify=true
