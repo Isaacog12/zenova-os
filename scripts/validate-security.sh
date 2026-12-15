@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-root="$(cd "$(dirname "\${BASH_SOURCE[0]}")/.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 base="$root/config/package-lists/zenova-base.list.chroot"
 desktop="$root/config/package-lists/zenova-desktop.list.chroot"
 boot="$root/config/auto/config"
@@ -34,7 +34,7 @@ grep -q 'APT::Periodic::Unattended-Upgrade "0"' "$updates"
 grep -q 'APT::Periodic::Download-Upgradeable-Packages "1"' "$updates"
 grep -q 'AllowUnauthenticated "false"' "$apt_secure"
 grep -q 'AllowInsecureRepositories "false"' "$apt_secure"
-grep -Fq '\${distro_codename}-security' "$policy"
+grep -Fq '${distro_codename}-security' "$policy"
 grep -q 'Automatic-Reboot "false"' "$policy"
 
 for setting in \
