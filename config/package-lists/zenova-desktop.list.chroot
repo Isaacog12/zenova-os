@@ -61,6 +61,7 @@ gir1.2-gtk4layershell-1.0
 greetd
 tuigreet
 gtkgreet
+librsvg2-bin
 network-manager-gnome
 network-manager
 pciutils
