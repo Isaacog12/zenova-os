@@ -29,6 +29,7 @@ zram-tools
 firewalld
 apparmor
 apparmor-utils
+mokutil
 flatpak
 curl
 ca-certificates
