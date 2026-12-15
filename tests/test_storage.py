@@ -26,6 +26,11 @@ class StoragePlanTests(unittest.TestCase):
         self.assertTrue(plan["destructive"])
         self.assertEqual(plan["operations"], [])
 
+    def test_ignores_null_mountpoint_entries(self):
+        disk = sample_disk(partitions=({"path": "/dev/sda1", "mountpoints": [None]},))
+        plan = make_plan(disk, "manual")
+        self.assertEqual(plan["execution_status"], "NOT_IMPLEMENTED")
+
     def test_refuses_read_only_disk(self):
         with self.assertRaises(StorageError):
             make_plan(sample_disk(read_only=True), "manual")
