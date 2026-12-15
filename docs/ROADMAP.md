@@ -28,14 +28,15 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [x] Add a native GTK4 Wayland dock prototype with pinned application launchers and pointer-hover magnification
 - [x] Start the dock from the user session without elevated privileges
 - [x] Override labwc's default desktop left-click menu binding; keep the desktop context menu on right-click
-- [x] Add automated static checks for the dock, package dependency and pointer bindings
+- [x] Add a searchable GTK4 application-grid launcher prototype and connect it to the menu bar, dock and keyboard shortcut
+- [x] Add automated static checks for desktop dependencies, configuration syntax and pointer bindings
 - [ ] Run the desktop validation script successfully in CI
-- [ ] Boot and interactively test the dock and top bar in Live Mode
+- [ ] Boot and interactively test the dock, launcher and top bar in Live Mode
 
 ### Remaining desktop work
 - [ ] Add configurable dock position, auto-hide and persistent user preferences
 - [ ] Add running-app indicators and focus/switch behavior to the dock
-- [ ] Build the hybrid searchable launcher and application grid
+- [ ] Add launcher categories, favorites and recent applications
 - [ ] Add versioned user preferences and safe migration
 - [ ] Integrate Control Center quick toggles
 - [ ] Add notification centre and Do Not Disturb
