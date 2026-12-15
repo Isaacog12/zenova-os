@@ -37,8 +37,13 @@ def theme_css(preferences: dict[str, Any] | None = None) -> bytes:
         background, foreground, surface = "#101629", "#eef0ff", "#17213a"
     return f"""
     window {{ background: {background}; color: {foreground}; }}
-    .zenova-surface {{ background: {surface}; color: {foreground}; }}
-    button.suggested-action, .zenova-accent {{ background: {accent}; color: #ffffff; }}
+    .zenova-surface, .panel, .navigation, .app-tile {{ background: {surface}; color: {foreground}; border-color: {accent}55; }}
+    .nav-title, .brand, .star, #custom-zenova {{ color: {accent}; }}
+    .nav-button {{ color: {foreground}; }}
+    .nav-button:checked, button.suggested-action, .action, .zenova-accent {{ background: {accent}; color: #ffffff; }}
+    .page-title, .metric, .app-name {{ color: {foreground}; }}
+    .muted, .subtitle {{ color: {foreground}; opacity: 0.72; }}
+    .dock {{ background: {surface}; border-color: {accent}; }}
     selection {{ background: {accent}; color: #ffffff; }}
     """.encode("utf-8")
 
