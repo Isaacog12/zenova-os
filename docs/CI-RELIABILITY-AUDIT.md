@@ -35,3 +35,15 @@ This audit separates source inspection from a successful CI execution. It does n
 ## Release rule
 
 Do not mark CI, ISO build, installer, security or hardware qualification complete until the corresponding current-branch run or test report succeeds. Do not merge the feature branch into `main` on the basis of source inspection alone.
+
+
+## Explicit GitLab go/no-go assessment — 2026-12-15
+
+**Current decision: NO-GO / BLOCKED / NOT VERIFIED.** It is not safe to tell the project owner that GitLab will pass.
+
+1. The previously reported billing-related GitLab account lock can prevent pipeline execution. The account's current status has not been checked from inside GitLab.
+2. If the account is unlocked, the `saas-linux-small-amd64` runner may still lack the device-node and mount capabilities required by debootstrap/live-build. The pipeline probes `/work` and the generated chroot's `/dev/null`, but those checks cannot grant capabilities.
+3. The HTTP 413 mitigation is in place by uploading the ISO to the Generic Package Registry, but this depends on registry enablement and job-token package-write permission.
+4. There is no successful current-branch GitLab pipeline evidence. Treat the pipeline as likely to remain blocked/fail until a real run proves otherwise.
+
+The 413 issue has a mitigation, not a verified resolution. The `/dev/null` issue has earlier detection, not a guaranteed runner fix. Package installation and the full ISO build remain unverified.
