@@ -136,7 +136,7 @@ def _valid_settings(value: Any) -> bool:
         return False
     for key in ("wallpaper", "lock_wallpaper"):
         image_path = appearance.get(key)
-        if not isinstance(image_path, str) or len(image_path) > 4096 or "\\x00" in image_path:
+        if not isinstance(image_path, str) or len(image_path) > 4096 or "\x00" in image_path:
             return False
     for key in ("favorites", "recent"):
         entries = launcher.get(key)
