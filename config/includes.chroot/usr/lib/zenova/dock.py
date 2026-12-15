@@ -34,6 +34,7 @@ window { background: transparent; }
   min-height: 48px;
 }
 .dock-button:hover { background: rgba(255,255,255,0.10); }
+.running-indicator { color: #35c7b0; font-size: 10px; margin-top: -5px; }
 .dock-edge { background: rgba(139,124,255,0.95); border-radius: 3px; min-width: 3px; min-height: 3px; }
 .dock-separator {
   background: rgba(190, 198, 232, 0.35);
@@ -75,6 +76,7 @@ class ZenovaDock(Gtk.Application):
         super().__init__(application_id="name.zenova.Dock")
         self.window = None
         self.images: list[Gtk.Image] = []
+        self.indicators: list[Gtk.Label] = []
         self.buttons: list[Gtk.Button] = []
         all_preferences = load_settings()
         self.preferences = all_preferences.get("dock", {})
@@ -146,7 +148,13 @@ class ZenovaDock(Gtk.Application):
             button.add_css_class("dock-button")
             image = Gtk.Image.new_from_icon_name(icon_name)
             image.set_pixel_size(self.icon_size)
-            button.set_child(image)
+            indicator = Gtk.Label(label="●")
+            indicator.add_css_class("running-indicator")
+            indicator.set_visible(False)
+            item = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            item.append(image)
+            item.append(indicator)
+            button.set_child(item)
             button.connect("clicked", lambda _button, cmd=command: launch(cmd))
 
             motion = Gtk.EventControllerMotion()
@@ -156,10 +164,13 @@ class ZenovaDock(Gtk.Application):
 
             self.buttons.append(button)
             self.images.append(image)
+            self.indicators.append(indicator)
             dock.append(button)
 
         window.set_child(dock)
         self.window = window
+        GLib.timeout_add_seconds(2, self.refresh_running_indicators)
+        self.refresh_running_indicators()
         motion = Gtk.EventControllerMotion()
         motion.connect("enter", self.on_dock_enter)
         motion.connect("leave", self.on_dock_leave)
@@ -170,6 +181,26 @@ class ZenovaDock(Gtk.Application):
         else:
             window.present()
 
+    def refresh_running_indicators(self):
+        """Best-effort process indicators; Waybar remains the task switcher."""
+        import os
+        running = set()
+        try:
+            for entry in os.scandir("/proc"):
+                if not entry.name.isdigit():
+                    continue
+                try:
+                    with open(f"/proc/{entry.name}/comm", encoding="utf-8") as handle:
+                        running.add(handle.read().strip())
+                except OSError:
+                    continue
+        except OSError:
+            return GLib.SOURCE_CONTINUE
+        names = {"Launcher": {"python3"}, "Files": {"thunar"}, "Browser": {"firefox-esr", "firefox"},
+                 "Software": {"gnome-software"}, "Settings": {"python3"}, "Terminal": {"foot"}}
+        for (label, _icon, _command), indicator in zip(APPS, self.indicators):
+            indicator.set_visible(bool(names.get(label, set()) & running))
+        return GLib.SOURCE_CONTINUE
     def create_edge_revealer(self, position):
         edge = Gtk.ApplicationWindow(application=self, title="Zenova Dock Edge")
         edge.set_decorated(False)
