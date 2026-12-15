@@ -21,11 +21,21 @@ Status reflects committed source code and verified user testing. A checked sourc
 
 ## M1.5 — Custom Zenova Desktop Experience
 Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL-ARCHITECTURE.md](DESKTOP-SHELL-ARCHITECTURE.md).
-- [ ] Add GTK4 Layer Shell dependency and validate it in Debian Trixie builds
-- [ ] Build Zenova-owned top menu bar and system indicators
-- [ ] Build configurable bottom dock with running-app indicators and hover feedback
-- [ ] Build hybrid searchable launcher and application grid
-- [ ] Correct and test left-click, right-click and double-click behavior
+
+### First implementation pass
+- [x] Add GTK4 Layer Shell runtime and introspection package to the desktop package profile
+- [x] Configure the initial Zenova top menu bar with launcher, workspaces, clock and system indicators
+- [x] Add a native GTK4 Wayland dock prototype with pinned application launchers and pointer-hover magnification
+- [x] Start the dock from the user session without elevated privileges
+- [x] Override labwc's default desktop left-click menu binding; keep the desktop context menu on right-click
+- [x] Add automated static checks for the dock, package dependency and pointer bindings
+- [ ] Run the desktop validation script successfully in CI
+- [ ] Boot and interactively test the dock and top bar in Live Mode
+
+### Remaining desktop work
+- [ ] Add configurable dock position, auto-hide and persistent user preferences
+- [ ] Add running-app indicators and focus/switch behavior to the dock
+- [ ] Build the hybrid searchable launcher and application grid
 - [ ] Add versioned user preferences and safe migration
 - [ ] Integrate Control Center quick toggles
 - [ ] Add notification centre and Do Not Disturb
