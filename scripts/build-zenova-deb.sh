@@ -69,7 +69,7 @@ done
 copy_conffile usr/share/keyrings/zenova-archive-keyring.gpg
 
 # Update the defaults used for newly created accounts. Existing home-directory
-# copies are never overwritten automatically; a later migration handles them.
+# copies are handled by the additive, backup-first user migration service below.
 if [[ -d "$source_root/etc/skel" ]]; then
   find "$source_root/etc/skel" -type f -print0 |
     while IFS= read -r -d '' source; do
