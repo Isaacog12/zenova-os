@@ -45,7 +45,7 @@ class UpdateManager(Gtk.Application):
         check = Gtk.Button(label="Check for updates")
         check.connect("clicked", self.check_updates)
         actions.append(check)
-        self.install_button = Gtk.Button(label="Install selected system updates")
+        self.install_button = Gtk.Button(label="Install listed package updates")
         self.install_button.add_css_class("suggested-action")
         self.install_button.set_sensitive(False)
         self.install_button.connect("clicked", self.install_updates)
@@ -91,7 +91,7 @@ class UpdateManager(Gtk.Application):
     def _show_updates(self, lines):
         self.pending = bool(lines)
         if lines:
-            self.status.set_text(f"{len(lines)} package update(s) are available. Review them before installing.")
+            self.status.set_text(f"{len(lines)} package update(s) are available. Review the package list before installing.")
             self.set_output("\n".join(lines))
             self.install_button.set_sensitive(True)
         else:
