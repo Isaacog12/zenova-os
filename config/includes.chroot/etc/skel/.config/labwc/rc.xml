@@ -8,6 +8,10 @@
     <cornerRadius>8</cornerRadius>
     <dropShadows>yes</dropShadows>
   </theme>
+  <desktops number="4">
+    <names><name>Home</name><name>Work</name><name>Play</name><name>Focus</name></names>
+    <popupTime>900</popupTime>
+  </desktops>
   <keyboard>
     <default/>
     <keybind key="W-Return"><action name="Execute" command="foot"/></keybind>
@@ -26,6 +30,16 @@
     <keybind key="XF86MonBrightnessDown"><action name="Execute" command="brightnessctl set 10%-"/></keybind>
     <keybind key="W-Left"><action name="GoToDesktop" to="left"/></keybind>
     <keybind key="W-Right"><action name="GoToDesktop" to="right"/></keybind>
+    <keybind key="W-1"><action name="GoToDesktop" to="1"/></keybind>
+    <keybind key="W-2"><action name="GoToDesktop" to="2"/></keybind>
+    <keybind key="W-3"><action name="GoToDesktop" to="3"/></keybind>
+    <keybind key="W-4"><action name="GoToDesktop" to="4"/></keybind>
+    <keybind key="W-Shift-1"><action name="SendToDesktop" to="1" follow="no"/></keybind>
+    <keybind key="W-Shift-2"><action name="SendToDesktop" to="2" follow="no"/></keybind>
+    <keybind key="W-Shift-3"><action name="SendToDesktop" to="3" follow="no"/></keybind>
+    <keybind key="W-Shift-4"><action name="SendToDesktop" to="4" follow="no"/></keybind>
+    <keybind key="W-Shift-Left"><action name="SnapToEdge" direction="left"/></keybind>
+    <keybind key="W-Shift-Right"><action name="SnapToEdge" direction="right"/></keybind>
   </keyboard>
   <mouse>
     <default/>
