@@ -57,6 +57,8 @@ class SecurityConfigTests(unittest.TestCase):
         self.assertIn("ss -lntup", script)
         self.assertIn("--strict", script)
         self.assertIn("aa-enabled >/dev/null 2>&1", script)
+        self.assertIn("unexpected_tcp", script)
+        self.assertIn("ss -H -lnt", script)
 
     def test_update_notifications_are_read_only(self):
         script = self.read("config/includes.chroot/usr/bin/zenova-update-notify")
