@@ -81,7 +81,7 @@ grep -q 'bwrap' "$windows_helper"
 grep -q -- '--unshare-net' "$windows_helper"
 grep -q 'disabled until a sandboxed workflow is implemented' "$winetricks_helper"
 
-for file in "$security_center" "$updater" "$live_password" "$live_greeter" "$live_service" "$greetd_dropin" "$windows_helper" "$winetricks_helper" "$notify_helper" "$auditd_conf" "$root/config/includes.chroot/usr/share/applications/zenova-security-center.desktop" "$root/docs/SECURITY-ARCHITECTURE.md" "$root/docs/SECURITY-TEST-PLAN.md" "$root/docs/USB-DEVICE-SECURITY.md" "$root/docs/SECURITY-HARDENING-REQUIREMENTS.md" "$root/docs/RUNTIME-SECURITY-AUDIT.md" "$root/scripts/audit-attack-surface.sh"; do
+for file in "$security_center" "$updater" "$live_password" "$live_greeter" "$live_service" "$greetd_dropin" "$windows_helper" "$winetricks_helper" "$notify_helper" "$auditd_conf" "$root/config/includes.chroot/usr/share/applications/zenova-security-center.desktop" "$root/docs/SECURITY-ARCHITECTURE.md" "$root/docs/SECURITY-TEST-PLAN.md" "$root/docs/USB-DEVICE-SECURITY.md" "$root/docs/SECURITY-HARDENING-REQUIREMENTS.md" "$root/docs/RUNTIME-SECURITY-AUDIT.md" "$root/docs/SECURITY-INCIDENT-RESPONSE.md" "$root/scripts/audit-attack-surface.sh" "$root/scripts/check-secrets.py" "$root/tests/test_secret_scanner.py"; do
   test -s "$file" || { echo "Missing security file: $file" >&2; exit 1; }
 done
 
@@ -92,6 +92,7 @@ bash -n "$windows_helper"
 bash -n "$winetricks_helper"
 bash -n "$live_greeter"
 bash -n "$live_password"
+python3 "$root/scripts/check-secrets.py"
 python3 -m py_compile "$security_center" "$updater"
 python3 -m unittest discover -s "$root/tests" -p 'test_security_config.py' -v
 
