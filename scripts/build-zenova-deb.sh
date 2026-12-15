@@ -42,7 +42,7 @@ for helper in zenova-windows-app zenova-winetricks zenova-update-notify; do
   install -m 0644 "$source_root/usr/bin/$helper" "$pkg/usr/bin/$helper"
 done
 for unit in zenova-update-notify.service zenova-update-notify.timer; do
-  install -m 0644 "$root/config/includes.chroot/etc/skel/.config/systemd/user/$unit" "$pkg/usr/lib/systemd/user/$unit"
+  install -m 0644 "$source_root/usr/lib/systemd/user/$unit" "$pkg/usr/lib/systemd/user/$unit"
 done
 setup_entry="$source_root/usr/share/applications/zenova-setup.desktop"
 [[ -s "$setup_entry" ]] || { echo "Missing setup desktop entry." >&2; exit 1; }
