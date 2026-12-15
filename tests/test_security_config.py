@@ -16,6 +16,12 @@ class SecurityConfigTests(unittest.TestCase):
         self.assertIn("/etc/sudoers.d/", rules)
         self.assertIn("/etc/apt/apt.conf.d/", rules)
 
+    def test_audit_logs_are_root_owned_and_rotated(self):
+        config = self.read("config/includes.chroot/etc/audit/auditd.conf")
+        self.assertIn("log_group = root", config)
+        self.assertIn("write_logs = yes", config)
+        self.assertIn("max_log_file_action = ROTATE", config)
+
     def test_usbguard_is_installed_but_not_enabled_by_default(self):
         packages = self.read("config/package-lists/zenova-base.list.chroot").splitlines()
         self.assertIn("usbguard", packages)
