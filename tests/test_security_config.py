@@ -72,6 +72,7 @@ class SecurityConfigTests(unittest.TestCase):
         self.assertIn('"Attack surface"', source)
         self.assertIn('"Disk encryption and TPM"', source)
         self.assertIn('"Runtime kernel protections"', source)
+        self.assertIn('"Application isolation"', source)
         self.assertIn('command("ss", "-lntup")', source)
         self.assertIn('command("lsblk", "-o", "NAME,TYPE,FSTYPE,MOUNTPOINTS")', source)
 
