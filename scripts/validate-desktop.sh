@@ -5,7 +5,7 @@ packages="$root/config/package-lists/zenova-desktop.list.chroot"
 [[ -s "$packages" ]]
 base_packages="$root/config/package-lists/zenova-base.list.chroot"
 grep -qx "udisks2" "$base_packages" || { echo "Missing base package: udisks2" >&2; exit 1; }
-for package in labwc waybar wtype libglib2.0-bin gsettings-desktop-schemas wofi foot thunar greetd tuigreet lxpolkit pkexec procps pipewire wireplumber python3-gi gir1.2-gtk4layershell-1.0 zenity libnotify-bin gnome-software gnome-software-plugin-deb gnome-software-plugin-flatpak; do
+for package in labwc waybar wtype libglib2.0-bin gsettings-desktop-schemas wofi foot thunar greetd tuigreet gtkgreet lxpolkit pkexec procps pipewire wireplumber wlogout swaylock swayidle brightnessctl python3-gi gir1.2-gtk4layershell-1.0 zenity libnotify-bin gnome-software gnome-software-plugin-deb gnome-software-plugin-flatpak; do
   grep -qx "$package" "$packages" || { echo "Missing desktop package: $package" >&2; exit 1; }
 done
 for file in \
@@ -15,6 +15,11 @@ for file in \
   "$root/config/includes.chroot/etc/skel/.config/waybar/style.css" \
   "$root/config/includes.chroot/etc/skel/.config/labwc/autostart" \
   "$root/config/includes.chroot/etc/greetd/config.toml" \
+  "$root/config/includes.chroot/etc/greetd/environments" \
+  "$root/config/includes.chroot/etc/greetd/zenova.css" \
+  "$root/config/includes.chroot/usr/bin/zenova-live-greeter" \
+  "$root/config/includes.chroot/usr/lib/zenova/live_welcome.py" \
+  "$root/config/includes.chroot/usr/share/applications/zenova-live-welcome.desktop" \
   "$root/config/includes.chroot/usr/lib/zenova/dock.py" \
   "$root/config/includes.chroot/usr/lib/zenova/launcher.py" \
   "$root/config/includes.chroot/usr/lib/zenova/workspace_switcher.py" \
@@ -29,6 +34,7 @@ for file in \
   "$root/config/includes.chroot/usr/lib/zenova/recovery.py" \
   "$root/config/includes.chroot/usr/lib/zenova/recovery_center.py" \
   "$root/config/includes.chroot/usr/lib/zenova/security_center.py" \
+  "$root/config/includes.chroot/usr/lib/zenova/live_welcome.py" \
   "$root/config/includes.chroot/usr/bin/zenova-windows-app" \
   "$root/config/includes.chroot/usr/bin/zenova-winetricks" \
   "$root/config/includes.chroot/usr/bin/zenova-update-notify" \
@@ -58,6 +64,12 @@ grep -Fq '"high_contrast"' "$root/config/includes.chroot/usr/lib/zenova/settings
 grep -Fq '"text_scale"' "$root/config/includes.chroot/usr/lib/zenova/settings.py"
 grep -Fq 'workspace_switcher.py' "$waybar_config"
 grep -Fq 'zenova-update-notify.timer' "$autostart"
+grep -Fq 'live_welcome.py' "$autostart"
+grep -Fq 'custom/power' "$waybar_config"
+grep -Fq 'wlogout' "$waybar_config"
+grep -Fq 'Power options' "$root/config/includes.chroot/etc/skel/.config/labwc/menu.xml"
+grep -Fq 'labwc --session' "$root/config/includes.chroot/usr/bin/zenova-live-greeter"
+grep -Fq 'gtkgreet' "$root/config/includes.chroot/usr/bin/zenova-live-greeter"
 python3 - "$root" <<'PY'
 import json, pathlib, sys, xml.etree.ElementTree as ET
 root = pathlib.Path(sys.argv[1])
@@ -79,6 +91,8 @@ bash -n "$autostart"
 bash -n "$root/scripts/validate-desktop.sh"
 bash -n "$root/scripts/build-signed-apt-repository.sh"
 bash -n "$root/config/includes.chroot/usr/bin/zenova-windows-app"
+bash -n "$root/config/includes.chroot/usr/bin/zenova-live-greeter"
+bash -n "$root/config/includes.chroot/usr/lib/zenova/set-live-password.sh"
 bash -n "$root/config/includes.chroot/usr/bin/zenova-winetricks"
 bash -n "$root/config/includes.chroot/usr/bin/zenova-update-notify"
 python3 -m py_compile \
