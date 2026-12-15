@@ -6,6 +6,8 @@ wofi
 foot
 thunar
 firefox-esr
+python3-gi
+gir1.2-gtk-4.0
 greetd
 tuigreet
 network-manager-gnome
