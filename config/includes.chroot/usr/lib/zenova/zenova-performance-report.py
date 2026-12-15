@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture a local Zenova startup, memory, thermal and service snapshot."""
+"""Capture a local Zenova startup, memory and service performance snapshot."""
 import argparse, glob, re, shutil, subprocess
 from pathlib import Path
 
@@ -21,6 +21,17 @@ def meminfo():
         if match: values[match.group(1)] = int(match.group(2))
     return values
 
+def read_glob(pattern):
+    result = []
+    for path in glob.glob(pattern):
+        try:
+            value = Path(path).read_text(encoding="utf-8").strip()
+            if value:
+                result.append((path, value))
+        except OSError:
+            pass
+    return result
+
 def build_report():
     m = meminfo()
     total, available = m.get("MemTotal", 0), m.get("MemAvailable", 0)
@@ -39,6 +50,7 @@ def build_report():
              "", "[ACTIVE SERVICES]",
              run(["systemctl", "list-units", "--type=service", "--state=running", "--no-pager", "--no-legend"]) or "Unavailable",
              "", "[POWER PROFILE]", run(["powerprofilesctl", "get"]) or "Utility unavailable",
+             "", "[CPU FREQUENCY AND THERMALS]"]
              "", "[CPU FREQUENCY POLICIES]"]
     policies = sorted(glob.glob("/sys/devices/system/cpu/cpufreq/policy*"))
     if policies:
@@ -60,12 +72,11 @@ def build_report():
     else:
         lines.append("No thermal zones reported.")
     lines += ["", "[ZRAM DEVICES]", run(["zramctl"]) or "No zramctl data",
-              "", "[ROOT FILESYSTEM]", run(["df", "-hT", "/"]) or "Unavailable",
+              "", "[BLOCK DEVICE SPACE]", run(["df", "-hT", "/"]) or "Unavailable",
               "", "[LIMITATIONS]",
-              "Point-in-time snapshot, not a controlled benchmark. Boot timing requires a completed systemd boot.",
-              "Compare MemAvailable as well as used memory; Linux caches are often reclaimable.",
-              "Thermal zone values are reported in kernel units (usually millidegrees Celsius).",
-              "Use the documented identical 4/8/16 GiB VM matrix for comparable results."]
+             "Point-in-time snapshot, not a controlled benchmark. Boot timing requires a completed systemd boot.",
+             "Compare MemAvailable as well as used memory; Linux caches are often reclaimable.",
+             "Use the documented identical 4/8/16 GiB VM matrix for comparable results."]
     return "\n".join(lines) + "\n"
 
 def main():
