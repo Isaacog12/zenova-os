@@ -182,6 +182,7 @@ class ControlCenter(Gtk.Application):
         actions.set_column_spacing(10)
         actions.set_row_spacing(10)
         for text, command in [
+            ("Software center", ["gnome-software"]),
             ("Open files", ["thunar"]),
             ("Open terminal", ["foot"]),
             ("Open browser", ["firefox-esr"]),
