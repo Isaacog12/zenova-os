@@ -2,7 +2,7 @@
 
 Repository workflow and merge gates: see [REPOSITORY-AND-DEVELOPMENT.md](REPOSITORY-AND-DEVELOPMENT.md).
 
-Status reflects committed source code and verified user testing. A checked source-code item does not imply that the feature has passed runtime or release qualification. CI, Live Mode, installed-system and hardware validation remain release gates.
+Status labels: **[MISSING]** means the feature, implementation, configuration or required automation is not complete. **[AWAITING RESULT]** means the implementation exists and needs a test result; if the test requires a physical laptop/USB, the project owner must perform it. **[SOURCE ONLY]** means code exists but has not been runtime-qualified. A checked source-code item does not imply successful operation. CI, VM, Live Mode, installed-system and hardware validation remain separate gates.
 
 ## M0 — Repository and build foundation
 - [x] Initial architecture, security, hardware and installer specifications
@@ -18,9 +18,9 @@ Status reflects committed source code and verified user testing. A checked sourc
 - [x] Zenova Control Center first GTK4 implementation
 - [x] Initial first-run desktop wizard for language, keyboard, theme, accent and reduced-motion preferences; account creation, hardware tuning and full locale application remain pending
 - [ ] Login/session lifecycle validated in QEMU
-- [ ] Keyboard, touchpad, display, audio, network and Bluetooth tested
+- [ ] [AWAITING RESULT — manual laptop test] Keyboard, touchpad, display, audio, network and Bluetooth tested
 - [ ] 4 GB memory profile measured and tuned
-- [ ] Software-rendering fallback validated on real hardware
+- [ ] [AWAITING RESULT — manual laptop test] Software-rendering fallback validated on real hardware
 
 ## M1.5 — Custom Zenova Desktop Experience
 Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL-ARCHITECTURE.md](DESKTOP-SHELL-ARCHITECTURE.md). Testing gates: [DESKTOP-TEST-PLAN.md](DESKTOP-TEST-PLAN.md).
@@ -34,8 +34,8 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [x] Add a searchable GTK4 application-grid launcher prototype and connect it to the menu bar, dock and keyboard shortcut
 - [x] Add automated static checks for desktop dependencies, configuration syntax and pointer bindings
 - [ ] Run the desktop validation script successfully in CI (GitHub Actions workflow added; latest run has not produced jobs or a successful result)
-- [ ] Boot and interactively test the dock, launcher, taskbar, workspace switcher, notification history and top panel in Live Mode
-- [ ] Test Control Center at compact, standard and high-DPI screen sizes
+- [ ] [AWAITING RESULT — manual Live USB/laptop test] Boot and interactively test the dock, launcher, taskbar, workspace switcher, notification history and top panel in Live Mode
+- [ ] [AWAITING RESULT — manual screen-size test] Test Control Center at compact, standard and high-DPI screen sizes
 
 ### Remaining desktop work
 - [x] Add versioned per-user preference storage with validated values and atomic writes
@@ -90,7 +90,7 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 - [ ] Add documented recovery and repair environment
 - [ ] LUKS2 encryption and recovery-key flow (not enabled in this installer profile)
 - [ ] Secure Boot signing and enrollment
-- [ ] Physical laptop/USB Live Mode, install and dual-boot qualification
+- [ ] [AWAITING RESULT — manual laptop/USB test] Physical laptop/USB Live Mode, install and dual-boot qualification
 
 **Important:** the Calamares installer is now configured in source, but it has not been run against a real disk or boot-tested in the current ISO. The separate Zenova storage-plan preview remains read-only. Do not use this development ISO to install onto a machine containing important data until QEMU and physical-device qualification is complete.
 
@@ -137,11 +137,11 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 - [ ] Verify Flatpak remote setup and Flathub application lifecycle
 - [ ] Add AppImage integration and FUSE compatibility tests
 - [ ] Add a tested Windows application compatibility database and labels
-- [ ] Test common Windows apps across graphics, audio, networking, updates and uninstall
+- [ ] [AWAITING RESULT — application compatibility test on target hardware] Test common Windows apps across graphics, audio, networking, updates and uninstall
 - [ ] Add optional Waydroid installation from a verified supported source
 - [ ] Add APK install interface and Android launcher integration
 - [ ] Add binder/GPU/memory hardware compatibility checks for Waydroid
-- [ ] Test Android runtime boot and representative APKs
+- [ ] [AWAITING RESULT — Android runtime/device test] Test Android runtime boot and representative APKs
 - [ ] Add Proton/Steam opt-in and GPU support tests
 - [ ] Add Chrome only through an official supported distribution channel
 
@@ -150,18 +150,43 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 - [x] Add process-start latency benchmark tool (not full GUI-ready timing)
 - [x] Document controlled 4/8/16 GiB VM performance matrix
 - [x] Add initial zram policy for memory pressure (benchmark before release)
-- [ ] Measure clean boot times and five-minute idle memory on reference VM
-- [ ] Test 4 GiB, 8 GiB and 16 GiB profiles with identical workloads
-- [ ] Measure GUI-ready app launch latency and desktop rendering
-- [ ] Measure battery life on physical laptops
+- [ ] [AWAITING RESULT — VM benchmark] Measure clean boot times and five-minute idle memory on reference VM
+- [ ] [AWAITING RESULT — controlled VM performance test] Test 4 GiB, 8 GiB and 16 GiB profiles with identical workloads
+- [ ] [AWAITING RESULT — VM/desktop benchmark] Measure GUI-ready app launch latency and desktop rendering
+- [ ] [AWAITING RESULT — manual laptop test] Measure battery life on physical laptops
 - [ ] Review optional services based on dependency analysis
 - [ ] Tune compositor and app startup based on measured bottlenecks
 
 ## M5 — Release qualification
-- [ ] Hardware test matrix across Intel, AMD, NVIDIA and software rendering
+- [ ] [AWAITING RESULT — manual hardware qualification] Hardware test matrix across Intel, AMD, NVIDIA and software rendering
 - [ ] 4 GB RAM performance and responsiveness measurements
 - [ ] Upgrade, rollback and recovery tests
 - [ ] Installer data-preservation tests using disposable virtual disks
 - [ ] Independent security review
 - [ ] Reproducible release build, checksums and signed artifacts
 - [ ] Alpha, Beta and Stable release criteria met
+
+
+## Status classification — 2026-12-15
+
+### MISSING (implementation or release infrastructure still required)
+- [MISSING] Complete desktop shell features still listed above, including full workspace overview, Finder/Explorer layouts, custom login/lock/boot experiences and quick toggles.
+- [MISSING] Complete installer recovery/repair workflows, encrypted-volume recovery and Wi-Fi credential handoff where required.
+- [MISSING] Signed repository activation: official public key, hosted signed metadata, updater source activation and protected release signing.
+- [MISSING] Atomic update/rollback implementation and major-version migration workflow.
+- [MISSING] Secure Boot signing/enrollment, TPM integration and LUKS2 installer/recovery integration.
+- [MISSING] Complete application isolation, custom AppArmor profiles, USBGuard enrollment/recovery and Android/Waydroid integration.
+- [MISSING] AppImage integration, compatibility database, Proton/Steam integration and remaining application-store features.
+- [MISSING] Public release website/documentation portal, release channels, release checklist and user feedback/bug-reporting process.
+- [MISSING] A reliable CI runner/build route that can perform live-build's required device and mount operations. Current GitLab runner capability is not established.
+
+### AWAITING RESULT (implementation exists; evidence still required)
+- [AWAITING RESULT] Current feature-branch validation workflow and Debian package build tests.
+- [AWAITING RESULT] Successful current-branch ISO build, checksum verification and package-registry upload.
+- [AWAITING RESULT] QEMU boot, desktop session, installer and disposable-disk installation tests.
+- [AWAITING RESULT] Physical laptop/USB boot, input devices, display, sound, Wi-Fi, Bluetooth, suspend/resume, battery and dual-boot tests.
+- [AWAITING RESULT] Windows/Android/Linux application runtime and compatibility tests where the corresponding integration is implemented.
+- [AWAITING RESULT] Security enforcement, update consent, signed repository rejection, recovery and rollback tests.
+- [AWAITING RESULT] 4/8/16 GiB performance benchmarks and real-laptop battery measurements.
+
+A physical-laptop item must remain **AWAITING RESULT** until the owner has access to a test laptop and supplies the result. It must not be called missing merely because no laptop test has happened. Conversely, a feature with no implementation remains **MISSING** and must not be sent to the owner for manual testing.
