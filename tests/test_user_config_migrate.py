@@ -1,10 +1,11 @@
 import json
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
-import xml.etree.ElementTree as ET
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/zenova"))
 from user_config_migrate import run_migrations
 
 
