@@ -60,7 +60,17 @@ jobs:
       - name: Install repository build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends apt-utils dpkg-dev gnupg ca-certificates
+          sudo apt-get install -y --no-install-recommends apt-utils dpkg-dev gnupg ca-certificates python3 python3-yaml desktop-file-utils
+
+      - name: Run release qualification checks
+        run: |
+          set -euo pipefail
+          bash -n scripts/build-signed-apt-repository.sh
+          bash -n scripts/configure-zenova-apt-source.sh
+          python3 -m compileall -q installer scripts config/includes.chroot/usr/lib/zenova tests
+          python3 -m unittest discover -s tests -v
+          bash scripts/validate-desktop.sh
+          bash scripts/validate-security.sh
 
       - name: Configure verified public trust anchor
         env:
