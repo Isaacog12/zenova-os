@@ -48,14 +48,17 @@ sudo apt update
 sudo apt install live-build debootstrap squashfs-tools xorriso
 ```
 
-From the repository root, use the checked-in live-build auto configuration:
+The supported updater-enabled ISO build is the GitLab CI pipeline. It requires
+the public archive key, confirmed GitLab Pages repository URL and approved
+fingerprint variables described in [the update-system guide](docs/UPDATE-SYSTEM.md).
+The pipeline publishes/verifies the signed APT archive, installs the registered
+`zenova-desktop` package into the image, then builds the ISO. Do not use a
+plain local `lb build` as a release image: without the key/source bootstrap and
+local Debian package, it will not be update-ready.
 
-```bash
-sudo lb config
-sudo lb build
-```
-
-This produces an **experimental live image**, not a final installable release. Test installer development only in QEMU with disposable virtual disks. A successful Live Mode boot is not proof that installation, updates or all hardware functions are ready.
+A successful Live Mode boot is not proof that installation, updates or all
+hardware functions are ready. Test installer development only in QEMU with
+disposable virtual disks.
 
 ## Installer safety
 
