@@ -83,6 +83,7 @@ This document records the security requirements adopted for Zenova. A configured
 ## 8. Detection and testing
 
 - [x] auditd is enabled and watches identity, privilege, package and service configuration.
+- [x] Document initial incident response procedures for suspected compromise, lost devices, failed updates, bootloader failure and suspicious USB devices; practical recovery drills remain pending.
 - [x] Security Center reports audit service state, firewall state, listeners, enabled services, encryption layout, TPM availability, Secure Boot and selected kernel protections.
 - [ ] Protect audit logs against ordinary-user tampering and forward critical events to a separate protected destination only with user consent.
 - [x] Add Bandit high-severity analysis for security-sensitive Python and ShellCheck for security-sensitive shell scripts to CI.
