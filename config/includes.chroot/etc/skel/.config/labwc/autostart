@@ -1,5 +1,9 @@
 #!/bin/sh
 # Zenova session startup. Optional helpers must never block the compositor.
+command -v xdg-user-dirs-update >/dev/null 2>&1 && xdg-user-dirs-update >/dev/null 2>&1
+if [ -x /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 ]; then
+  /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 >/dev/null 2>&1 &
+fi
 command -v waybar >/dev/null 2>&1 && waybar >/dev/null 2>&1 &
 command -v mako >/dev/null 2>&1 && mako >/dev/null 2>&1 &
 command -v swaybg >/dev/null 2>&1 && swaybg -c '#0b1020' >/dev/null 2>&1 &
