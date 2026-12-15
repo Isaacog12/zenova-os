@@ -17,15 +17,15 @@ class InstallerPreview(Gtk.Application):
         self.status = None
 
     def do_activate(self):
-        window = Gtk.ApplicationWindow(application=self, title="Install Zenova")
+        window = Gtk.ApplicationWindow(application=self, title="Zenova Storage Plan Preview")
         window.set_default_size(780, 620)
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         root.set_margin_top(22); root.set_margin_bottom(22)
         root.set_margin_start(24); root.set_margin_end(24)
-        title = Gtk.Label(label="Install Zenova")
+        title = Gtk.Label(label="Storage Plan Preview")
         title.add_css_class("title-1"); title.set_xalign(0)
         root.append(title)
-        intro = Gtk.Label(label="Review available disks and preview an installation plan. This development build cannot modify disks.")
+        intro = Gtk.Label(label="Inspect detected disks and preview a plan without making any changes. Use Install Zenova for the guided installer.")
         intro.set_wrap(True); intro.set_xalign(0)
         root.append(intro)
 
