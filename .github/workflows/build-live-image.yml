@@ -58,6 +58,11 @@ jobs:
             --distribution trixie \
             --architectures amd64 \
             --binary-images iso-hybrid \
+            --image-name zenova-live-amd64 \
+            --checksums sha256 \
+            --iso-application "Zenova OS" \
+            --iso-publisher "Zenova Project" \
+            --iso-volume "ZENOVA_01" \
             --debian-installer false \
             --archive-areas "main contrib non-free non-free-firmware" \
             --firmware-chroot true \
