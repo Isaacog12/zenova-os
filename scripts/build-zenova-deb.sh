@@ -56,7 +56,6 @@ for relative in \
   etc/sudoers.d/zenova-admin \
   etc/sysctl.d/90-zenova-hardening.conf \
   etc/xdg/autostart/zenova-first-run.desktop \
-  etc/zenova/wlgreet.toml \
   etc/zenova/wlgreet.toml; do
   copy_conffile "$relative"
 done
