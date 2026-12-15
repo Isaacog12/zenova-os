@@ -39,7 +39,10 @@ build-iso:
     - apt-get install -y --no-install-recommends git ca-certificates live-build debootstrap squashfs-tools xorriso
     - git clone --depth 1 https://github.com/Isaacog12/zenova-os.git zenova-source
     - cd zenova-source && lb config noauto --distribution trixie --architectures amd64 --binary-images iso-hybrid --image-name zenova-live-amd64 --checksums sha256 --iso-application "Zenova OS" --iso-publisher "Zenova Project" --iso-volume "ZENOVA_01" --debian-installer none --archive-areas "main contrib non-free non-free-firmware" --firmware-chroot true --apt-secure true --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor"
-    - cd zenova-source && lb build
+    - cd zenova-source && lb bootstrap
+    - cd zenova-source && bash scripts/diagnose-live-build-runner.sh chroot
+    - cd zenova-source && lb chroot
+    - cd zenova-source && lb binary
     - cd zenova-source && shopt -s nullglob && images=( *.iso ) && test "${#images[@]}" -gt 0 && sha256sum "${images[@]}" > SHA256SUMS && sha256sum --check SHA256SUMS && file "${images[@]}"
   artifacts:
     name: "zenova-live-amd64-${CI_COMMIT_SHORT_SHA}"
