@@ -13,10 +13,12 @@
 ## Current implementation boundary
 
 The setup module in `installer/setup.py` validates account fields, enumerates time zones,
-and gathers read-only network and hardware information. It produces a sanitized setup
-summary and intentionally never returns or persists the password.
+and gathers read-only network and hardware information. The GTK4 `setup_wizard.py` exposes
+these steps in a guided five-page interface and produces a sanitized setup summary. The
+password is held only in the running wizard and is never returned or persisted in the summary.
 
-**This is not yet an executable installer.** The current graphical installer only
+**This is not yet an executable installer.** The guided wizard is a preview-only setup
+assistant, launched from the Zenova Setup desktop entry. The current graphical installer only
 previews storage plans. User creation, password hashing/application, time-zone changes,
 network connection, disk writes, bootloader installation and driver changes must be
 implemented in a separately reviewed privileged transaction executor after the target
