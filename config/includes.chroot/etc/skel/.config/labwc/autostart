@@ -5,3 +5,4 @@ command -v mako >/dev/null 2>&1 && mako >/dev/null 2>&1 &
 command -v swaybg >/dev/null 2>&1 && swaybg -c '#0b1020' >/dev/null 2>&1 &
 command -v nm-applet >/dev/null 2>&1 && nm-applet --indicator >/dev/null 2>&1 &
 command -v blueman-applet >/dev/null 2>&1 && blueman-applet >/dev/null 2>&1 &
+command -v swayidle >/dev/null 2>&1 && swayidle -w timeout 600 'swaylock -f -c 101629' before-sleep 'swaylock -f -c 101629' >/dev/null 2>&1 &
