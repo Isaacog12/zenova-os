@@ -10,6 +10,7 @@ sysctl="$root/config/includes.chroot/etc/sysctl.d/90-zenova-hardening.conf"
 hook="$root/config/hooks/normal/010-enable-greetd.hook.chroot"
 firewall="$root/config/includes.chroot/etc/firewalld/firewalld.conf"
 zone="$root/config/includes.chroot/etc/firewalld/zones/public.xml"
+sudoers="$root/config/includes.chroot/etc/sudoers.d/zenova-admin"
 for package in apparmor apparmor-utils firewalld unattended-upgrades mokutil; do
   grep -qx "$package" "$base" || { echo "Missing security package: $package" >&2; exit 1; }
 done
@@ -24,6 +25,10 @@ grep -q 'kernel.dmesg_restrict = 1' "$sysctl"
 grep -q 'kernel.yama.ptrace_scope = 1' "$sysctl"
 grep -q 'net.ipv4.conf.all.accept_redirects = 0' "$sysctl"
 grep -q 'systemctl enable firewalld.service' "$hook"
+grep -q 'visudo -cf /etc/sudoers' "$hook"
+grep -q 'Defaults use_pty' "$sudoers"
+grep -q 'Defaults timestamp_timeout=5' "$sudoers"
+if grep -Eq 'NOPASSWD|!authenticate' "$sudoers"; then echo "Unsafe passwordless sudo rule found" >&2; exit 1; fi
 grep -q '^DefaultZone=public$' "$firewall"
 grep -q '<zone>' "$zone"
 grep -q 'No unsolicited inbound services' "$zone"
