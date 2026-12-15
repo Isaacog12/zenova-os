@@ -113,7 +113,8 @@ python3 -m py_compile \
   "$root/config/includes.chroot/usr/lib/zenova/setup_wizard.py" \
   "$root/config/includes.chroot/usr/lib/zenova/recovery.py" \
   "$root/config/includes.chroot/usr/lib/zenova/recovery_center.py" \
-  "$root/config/includes.chroot/usr/lib/zenova/security_center.py"
+  "$root/config/includes.chroot/usr/lib/zenova/security_center.py" \
+  "$root/config/includes.chroot/usr/lib/zenova/live_welcome.py"
 
 PYTHONPATH="$root/config/includes.chroot/usr/lib/zenova" python3 - <<'PY'
 import tempfile
