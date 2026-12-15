@@ -47,7 +47,7 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [x] Add explicit schema migration routines and migration tests
 - [x] Add initial notification and Do Not Disturb controls; [ ] add audio, network, Bluetooth and brightness quick toggles
 - [x] Add Control Center notification controls and Do Not Disturb actions (notification history centre remains pending)
-- [x] Add workspace switching through Waybar and labwc keyboard shortcuts; [ ] add visual workspace overview
+- [x] Add four named workspaces, switching and window-send shortcuts through labwc; [ ] add graphical workspace switcher/overview (newer Waybar protocol support required)
 - [ ] Add Finder-style file manager presentation with alternate Explorer-style layout
 - [ ] Add custom login, lock and boot experiences
 - [x] Add saved theme, accent, wallpaper and reduced-motion preferences; [ ] finish full-system light theme, high contrast and text scaling
