@@ -9,14 +9,14 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 SYSTEM_DEFAULTS = Path("/etc/zenova/defaults.json")
 USER_SETTINGS = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "zenova" / "settings.json"
 
 DEFAULTS: dict[str, Any] = {
     "schema_version": SCHEMA_VERSION,
     "dock": {"position": "bottom", "icon_size": 42, "magnification": True, "auto_hide": False, "edge_reveal": True},
-    "appearance": {"theme": "dark", "accent": "violet", "reduced_motion": False, "wallpaper": "/usr/share/backgrounds/zenova.svg"},
+    "appearance": {"theme": "dark", "accent": "violet", "reduced_motion": False, "high_contrast": False, "text_scale": 100, "wallpaper": "/usr/share/backgrounds/zenova.svg"},
     "launcher": {"favorites": [], "recent": []},
 }
 
@@ -84,8 +84,10 @@ def migrate_settings(value: Any) -> dict[str, Any]:
         migrated = _merge(DEFAULTS, value)
         migrated["schema_version"] = SCHEMA_VERSION
         return migrated
-    if version == SCHEMA_VERSION:
-        return _merge(DEFAULTS, value)
+    if version in {2, SCHEMA_VERSION}:
+        migrated = _merge(DEFAULTS, value)
+        migrated["schema_version"] = SCHEMA_VERSION
+        return migrated
     return copy.deepcopy(DEFAULTS)
 
 
@@ -107,7 +109,9 @@ def _valid_settings(value: Any) -> bool:
         return False
     if appearance.get("theme") not in ALLOWED_THEMES or appearance.get("accent") not in ALLOWED_ACCENTS:
         return False
-    if type(appearance.get("reduced_motion")) is not bool:
+    if type(appearance.get("reduced_motion")) is not bool or type(appearance.get("high_contrast")) is not bool:
+        return False
+    if type(appearance.get("text_scale")) is not int or not 80 <= appearance["text_scale"] <= 150:
         return False
     wallpaper = appearance.get("wallpaper")
     if not isinstance(wallpaper, str) or len(wallpaper) > 4096 or "\x00" in wallpaper:
