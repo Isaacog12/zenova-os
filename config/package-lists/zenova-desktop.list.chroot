@@ -38,6 +38,12 @@ gir1.2-gtk4layershell-1.0
 greetd
 tuigreet
 network-manager-gnome
+network-manager
+pciutils
+tzdata
+iproute2
+util-linux
+passwd
 pipewire
 pipewire-pulse
 pulseaudio-utils
