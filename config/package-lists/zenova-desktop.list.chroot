@@ -3,6 +3,8 @@
 labwc
 waybar
 wtype
+libglib2.0-bin
+gsettings-desktop-schemas
 wofi
 foot
 thunar
