@@ -4,7 +4,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CHECK = ROOT / "config/includes.chroot/usr/bin/zenova-update-notify"
 SERVICE = ROOT / "config/includes.chroot/usr/lib/systemd/user/zenova-update-notify.service"
-TIMER = ROOT / "config/includes.chroot/etc/skel/.config/systemd/user/zenova-update-notify.timer"
+TIMER = ROOT / "config/includes.chroot/usr/lib/systemd/user/zenova-update-notify.timer"
 
 
 class UpdateNotificationTests(unittest.TestCase):
