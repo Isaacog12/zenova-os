@@ -58,23 +58,20 @@ jobs:
           sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/partition/module.desc
           sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/bootloader/module.desc
           sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/unpackfs/module.desc
-sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/welcome/module.desc
-sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/locale/module.desc
-sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/keyboard/module.desc
-sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/partition/module.desc
-sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/users/module.desc
-sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/summary/module.desc
-sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/mount/module.desc
-sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/unpackfs/module.desc
-sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/machineid/module.desc
-sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/fstab/module.desc
-sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/localecfg/module.desc
-sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/initramfs/module.desc
-sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/networkcfg/module.desc
-sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/hwclock/module.desc
-sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/bootloader/module.desc
-sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/umount/module.desc
-sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/finished/module.desc
+          sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/welcome/module.desc
+          sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/locale/module.desc
+          sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/keyboard/module.desc
+          sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/users/module.desc
+          sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/summary/module.desc
+          sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/mount/module.desc
+          sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/machineid/module.desc
+          sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/fstab/module.desc
+          sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/localecfg/module.desc
+          sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/initramfs/module.desc
+          sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/networkcfg/module.desc
+          sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/hwclock/module.desc
+          sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/umount/module.desc
+          sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/finished/module.desc
           sudo test -s chroot/etc/default/grub.d/zenova-os-prober.cfg
           sudo test -s chroot/usr/share/applications/zenova-installer.desktop
           sudo lb binary
