@@ -57,6 +57,10 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [x] Read-only hardware and whole-disk inventory implementation
 - [x] Non-destructive storage-plan preview implementation
 - [x] Unit tests written for mounted/read-only/small-disk refusal and erase acknowledgement
+- [x] First-install setup foundation: account/password validation, IANA time-zone validation, read-only network and hardware inventory, password-free setup summary
+- [ ] Connect the setup flow to the graphical installer and target-system transaction executor
+- [ ] Add Wi-Fi selection and secure in-memory credential handoff to NetworkManager
+- [ ] Apply user creation, password hash, time zone and locale only to the installed target system
 - [ ] CI test run succeeds
 - [ ] Graphical preview validated in QEMU
 - [ ] Transaction executor for partitioning and formatting
@@ -66,6 +70,8 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [ ] Explicit per-operation destructive confirmations
 - [ ] UEFI bootloader installation and recovery
 - [ ] Guided first-run setup and installation experience
+- [ ] Final confirmation screen and post-install setup summary
+- [ ] QEMU runtime tests for account creation, time zone, networking, hardware detection and installed boot
 
 **Important:** the current installer is preview-only. It cannot partition, format, encrypt, copy the operating system or install a bootloader.
 
