@@ -76,8 +76,13 @@ class UpdateManager(Gtk.Application):
                 source_text = source_file.read_text(encoding="utf-8")
             except OSError:
                 source_text = ""
-            if (not keyring_file.is_file() or "https://" not in source_text
-                    or "signed-by=/usr/share/keyrings/zenova-archive-keyring.gpg" not in source_text):
+            active_source = any(
+                line.strip().startswith("deb ")
+                and "https://" in line
+                and "signed-by=/usr/share/keyrings/zenova-archive-keyring.gpg" in line
+                for line in source_text.splitlines()
+            )
+            if not keyring_file.is_file() or not active_source:
                 GLib.idle_add(self._show_bootstrap_required)
                 return
             update = subprocess.run(["pkexec", "apt-get", "update"], text=True, capture_output=True, timeout=900, check=False)
