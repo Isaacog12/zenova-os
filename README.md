@@ -4,7 +4,7 @@
 
 Zenova is an experimental, security-first Linux operating system for x86-64 laptops with 4 GB RAM or more. Integrated graphics are sufficient; a dedicated GPU is optional.
 
-> **Development status:** pre-alpha. A Debian 13 development ISO has been built and the project owner has successfully booted it from USB in Live Mode. This confirms that the tested image boots; it does not mean every hardware feature, installer path, update path or application compatibility layer is validated. The repository contains a lightweight Wayland desktop, Zenova applications, a configured Calamares installer and an initial package-based updater. The installer, signed update repository and installed-system upgrade path are not yet runtime-qualified or production-ready.
+> **Development status:** pre-alpha. A Debian 13 development ISO has been built and the project owner has successfully booted it from USB in Live Mode. This confirms that the tested image boots; it does not mean every hardware feature, installer path, update path or application compatibility layer is validated. The repository contains a lightweight Wayland desktop, Zenova applications, a configured Calamares installer and an initial package-based updater. The installer, signed update repository and installed-system upgrade path are not yet runtime-qualified or production-ready. An earlier development image booted successfully, but the current source revision has not yet passed a complete build and ISO integrity qualification.
 
 ## Product direction
 
@@ -29,12 +29,13 @@ The approved product requirements are recorded in [docs/PRODUCT-SPEC.md](docs/PR
 ## Repository map
 
 - `config/`: live-build configuration, base and desktop package profiles, system defaults and branding
-- `installer/`: read-only disk discovery and storage-plan implementation
+- `installer/`: read-only disk discovery and storage-plan preview (not the Calamares disk-writing engine)
 - `docs/`: product, desktop, architecture, security, hardware, compatibility and installer requirements
 - `scripts/`: validation and optional compatibility helpers
 - `packaging/` and `scripts/`: Zenova Debian package construction, signed APT archive generation and CI validation
 - `tests/`: installer, desktop, security and update-delivery tests
-- `.gitlab-ci.yml`: authoritative validation, signed APT publishing and ISO build pipeline
+- `.github/workflows/ci.yml`: GitHub Actions source validation and Debian package build; ISO build/release automation is still pending
+- `.gitlab-ci.yml`: legacy configuration retained only for reference; GitHub `main` is the source of truth
 
 ## Build the development live image
 
@@ -47,13 +48,7 @@ sudo apt update
 sudo apt install live-build debootstrap squashfs-tools xorriso
 ```
 
-The supported updater-enabled ISO build is the GitLab CI pipeline. It requires
-the public archive key, confirmed GitLab Pages repository URL and approved
-fingerprint variables described in [the update-system guide](docs/UPDATE-SYSTEM.md).
-The pipeline publishes/verifies the signed APT archive, installs the registered
-`zenova-desktop` package into the image, then builds the ISO. Do not use a
-plain local `lb build` as a release image: without the key/source bootstrap and
-local Debian package, it will not be update-ready.
+GitHub Actions currently validates source and builds the Debian package; it does not yet produce a qualified ISO or publish the signed APT repository. Do not treat a local `lb build` as a release image until the signed update source, matching package and full ISO validation are integrated.
 
 A successful Live Mode boot is not proof that installation, updates or all
 hardware functions are ready. Test installer development only in QEMU with
@@ -61,7 +56,7 @@ disposable virtual disks.
 
 ## Installer safety
 
-The source now configures Calamares for guided installation and includes a separate read-only storage preview. The Calamares flow has not yet been qualified against disposable virtual disks or physical hardware. Do not install onto a machine containing important data until the VM and physical-device qualification gates in the roadmap have passed.
+The live image configures Calamares as the actual disk installer and includes a separate read-only storage preview. The preview does not install an OS. Calamares has not yet been qualified against disposable virtual disks or physical hardware. Do not install onto a machine containing important data until the release qualification gates in the roadmap have passed.
 
 ## Compatibility
 
