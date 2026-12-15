@@ -27,6 +27,20 @@ class HardwareCompatibilityReportTests(unittest.TestCase):
         self.assertIn("PRIVACY:", report)
         self.assertIn("suspend/resume", report)
 
+    def test_live_image_includes_kernel_microcode_and_common_firmware(self):
+        packages = (ROOT / "config/package-lists/zenova-base.list.chroot").read_text()
+        for package in ("linux-image-amd64", "amd64-microcode", "intel-microcode",
+                        "firmware-amd-graphics", "firmware-intel-graphics",
+                        "firmware-iwlwifi", "firmware-realtek", "firmware-atheros",
+                        "firmware-brcm80211", "firmware-mediatek"):
+            self.assertIn(package, packages)
+
+    def test_desktop_profile_includes_laptop_diagnostics(self):
+        packages = (ROOT / "config/package-lists/zenova-desktop.list.chroot").read_text()
+        for package in ("lm-sensors", "smartmontools", "nvme-cli", "fwupd",
+                        "bolt", "iio-sensor-proxy"):
+            self.assertIn(package, packages)
+
     def test_installed_reporter_matches_source_reporter(self):
         installed = ROOT / "config/includes.chroot/usr/lib/zenova/zenova-hardware-compat.py"
         self.assertEqual(SCRIPT.read_text(), installed.read_text())
