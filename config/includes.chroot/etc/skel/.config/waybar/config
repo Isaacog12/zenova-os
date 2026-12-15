@@ -6,7 +6,7 @@
   "margin-top": 0,
   "margin-left": 0,
   "margin-right": 0,
-  "modules-left": ["custom/zenova", "wlr/workspaces"],
+  "modules-left": ["custom/zenova", "custom/workspace-hint"],
   "modules-center": ["wlr/taskbar", "clock"],
   "modules-right": ["network", "bluetooth", "pulseaudio", "battery", "tray", "custom/control-center"],
   "custom/zenova": {
@@ -15,10 +15,10 @@
     "on-click": "python3 /usr/lib/zenova/launcher.py",
     "on-click-right": "python3 /usr/lib/zenova/control_center.py"
   },
-  "wlr/workspaces": {
-    "format": "{name}",
-    "on-click": "activate",
-    "sort-by-number": true
+  "custom/workspace-hint": {
+    "format": "▦ Spaces",
+    "tooltip": true,
+    "tooltip-format": "Switch: Super + 1–4  ·  Move window: Super + Shift + 1–4"
   },
   "wlr/taskbar": {
     "format": "{icon}",
