@@ -1,23 +1,39 @@
 # Zenova Development Roadmap
 
-Status reflects source code committed to `main`; it does not imply a successful
-build or runtime test. CI and QEMU validation remain release gates.
+Status reflects committed source code and verified user testing. A checked source-code item does not imply that the feature has passed runtime or release qualification. CI, Live Mode, installed-system and hardware validation remain release gates.
 
 ## M0 — Repository and build foundation
 - [x] Initial architecture, security, hardware and installer specifications
 - [x] Debian 13 live-build configuration and package profiles
-- [ ] First CI image build succeeds (runner/build currently failing; diagnose)
+- [x] Development ISO built and booted by the project owner in USB Live Mode
+- [ ] Repeatable CI build and checksum verification for the current feature branch
 - [ ] Boot test in QEMU documented
 
-## M1 — Usable live desktop
-- [x] Select lightweight Wayland compositor and panel (labwc + Waybar)
-- [x] Launcher, terminal, file manager, notification daemon and session defaults
+## M1 — Existing lightweight desktop baseline
+- [x] Lightweight Wayland compositor and initial panel (labwc + Waybar)
+- [x] Initial launcher, terminal, file manager, notification daemon and session defaults
 - [x] Zenova dark theme baseline and SVG application icon
 - [x] Zenova Control Center first GTK4 implementation
 - [ ] Login/session lifecycle validated in QEMU
 - [ ] Keyboard, touchpad, display, audio, network and Bluetooth tested
 - [ ] 4 GB memory profile measured and tuned
 - [ ] Software-rendering fallback validated on real hardware
+
+## M1.5 — Custom Zenova Desktop Experience
+Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL-ARCHITECTURE.md](DESKTOP-SHELL-ARCHITECTURE.md).
+- [ ] Add GTK4 Layer Shell dependency and validate it in Debian Trixie builds
+- [ ] Build Zenova-owned top menu bar and system indicators
+- [ ] Build configurable bottom dock with running-app indicators and hover feedback
+- [ ] Build hybrid searchable launcher and application grid
+- [ ] Correct and test left-click, right-click and double-click behavior
+- [ ] Add versioned user preferences and safe migration
+- [ ] Integrate Control Center quick toggles
+- [ ] Add notification centre and Do Not Disturb
+- [ ] Add workspace overview and application switching
+- [ ] Add Finder-style file manager presentation with alternate Explorer-style layout
+- [ ] Add custom login, lock and boot experiences
+- [ ] Add themes, light/dark modes, accessibility and reduced-motion settings
+- [ ] Keep the existing session selectable until the custom shell is validated
 
 ## M2 — Safe installer
 - [x] Read-only hardware and whole-disk inventory implementation
@@ -31,18 +47,22 @@ build or runtime test. CI and QEMU validation remain release gates.
 - [ ] LUKS2 encryption
 - [ ] Explicit per-operation destructive confirmations
 - [ ] UEFI bootloader installation and recovery
+- [ ] Guided first-run setup and installation experience
 
-**Important:** the current installer is preview-only. It cannot partition, format,
-encrypt, copy the operating system or install a bootloader.
+**Important:** the current installer is preview-only. It cannot partition, format, encrypt, copy the operating system or install a bootloader.
 
-## M3 — Security and updates
+## M3 — Security, updates and recovery
 - [x] AppArmor enabled in the live boot command line
 - [x] Conservative sysctl hardening defaults
 - [x] Firewalld service enabled by the image hook
 - [x] Security design and installer safety invariants documented
 - [ ] Verify AppArmor enforcement and firewall behavior in a booted image
+- [ ] User-notified update manager with explicit installation consent
 - [ ] Zenova signed update repository and metadata
 - [ ] Signed release manifests and key rotation/recovery plan
+- [ ] Preserve user settings, themes and data through supported upgrades
+- [ ] Versioned configuration schemas and migration tests
+- [ ] Failed-update recovery and rollback tests
 - [ ] AppArmor profiles for Zenova-owned services
 - [ ] Secure Boot signing/key enrollment and recovery tests
 - [ ] SBOM, vulnerability scanning and dependency review
@@ -56,9 +76,12 @@ encrypt, copy the operating system or install a bootloader.
 - [ ] Proton/Steam opt-in and GPU support tests
 - [x] Optional Waydroid installation script using Debian Trixie backports, binder check and low-memory warning
 - [ ] Android runtime boot and APK compatibility tests
+- [ ] Chrome installed through an official supported distribution channel
+- [ ] App Store compatibility labels for Linux, Windows and Android software
 
 ## M5 — Release qualification
 - [ ] Hardware test matrix across Intel, AMD, NVIDIA and software rendering
+- [ ] 4 GB RAM performance and responsiveness measurements
 - [ ] Upgrade, rollback and recovery tests
 - [ ] Installer data-preservation tests using disposable virtual disks
 - [ ] Independent security review
