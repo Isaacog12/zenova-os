@@ -67,7 +67,7 @@ class DesktopSettingsTests(unittest.TestCase):
         css = settings.theme_css(prefs).decode("utf-8")
         self.assertIn("#35c7b0", css)
         self.assertIn("#f4f6fc", css)
-        self.assertIn("font-size: 100%", css)
+        self.assertIn("font-size: 13.0pt", css)
         high_contrast = settings.migrate_settings({"schema_version": 3, "appearance": {"high_contrast": True}})
         self.assertIn("#000000", settings.theme_css(high_contrast).decode("utf-8"))
 
