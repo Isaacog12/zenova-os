@@ -7,6 +7,8 @@ on:
     paths:
       - "config/**"
       - "scripts/**"
+      - "installer/**"
+      - "tests/**"
       - ".github/workflows/build-live-image.yml"
 
 permissions:
