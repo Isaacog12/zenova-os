@@ -89,6 +89,8 @@ interactive GitLab login.
 
 The source project remains private. GitLab Pages can expose the static APT archive publicly while the source project remains private; the Pages artifact contains the signed binary packages, repository metadata and public key, not the source tree. Keep Pages access set to Everyone only for the Pages site, not for repository visibility.
 
+Important distribution trade-off: the current `zenova-desktop` package includes Python `.py` modules because that is how the desktop applications run. Anyone who can download the public package can extract and read those files, even though the GitHub/GitLab source repositories remain private. The archive does not publish the full repository, tests or CI configuration. If the application implementation itself must remain confidential, compile/package the Python modules or require authenticated package access before the first public release.
+
 The public key must be generated and backed up by the project owner using a
 secure offline process before the first release. This repository does not
 contain a production signing key. Key expiry, rotation, revocation and
