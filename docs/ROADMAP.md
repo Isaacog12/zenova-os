@@ -114,11 +114,11 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 - [ ] Verify Zenova package build and contents in CI
 - [x] Add a cached-APT background update check and desktop notification timer (not runtime tested)
 - [x] Add a fail-closed signed APT repository metadata builder that requires an encrypted external private key and approved fingerprint
-- [x] Add a manual, release-tag-based publishing workflow source for stable/beta channels (staged on feature branch; not active or configured)
-- [ ] Choose and provision official Zenova APT repository hosting and deployment
-- [ ] Protect production signing keys; document expiry, rotation, revocation and recovery
-- [ ] Publish signed APT metadata and Zenova packages through an approval-gated workflow
-- [ ] Connect the updater to the signed Zenova package channel
+- [x] Add a GitLab tag-based Pages job for signed APT repository publishing (source implemented; activation requires protected variables and Pages setup)
+- [ ] Enable GitLab Pages, confirm its public URL and allow anonymous APT archive access
+- [ ] Generate/protect the production signing key; complete expiry, rotation, revocation and recovery procedures
+- [ ] Publish and verify the first signed Zenova APT release from a protected GitLab tag
+- [ ] Embed the verified public key and signed-by source in an ISO and verify package discovery from an installed system
 - [ ] Add stable/beta channels and signed Zenova release manifests
 - [ ] Add release notes, graphical scheduling and per-package selection
 - [ ] Test failed-update recovery, rollback and major-version migration
@@ -132,6 +132,23 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 - [ ] Complete polkit policy audit and standard-user privilege tests
 - [ ] SBOM, vulnerability scanning, secret scanning and dependency review
 - [ ] Independent security review and penetration testing
+
+### Update delivery boundary
+
+- [x] Expand the Debian desktop package to include Zenova-owned user-space
+  modules, helpers, launchers, user units, wallpapers, icons, first-run entry
+  point and provisioned APT trust configuration.
+- [x] Add a fingerprint-checked public-key/source bootstrap for ISO builds.
+- [x] Add GitLab Pages tag-release publishing for signed APT metadata.
+- [ ] Run the updated package build and update-delivery tests successfully in
+  GitLab CI.
+- [ ] Provision GitLab Pages and the production signing variables.
+- [ ] Publish the first signed package and verify it upgrades an installed OS.
+- [ ] Migrate existing users' shell configuration safely so future Waybar,
+  labwc, Wofi and session-default changes can arrive without overwriting
+  personal edits.
+- [ ] Design and test a separate kernel, bootloader, installer and major-release
+  migration channel; these are not ordinary desktop-package updates.
 
 ## M4 — Applications and compatibility
 - [x] Include GNOME Software with Debian and Flatpak plugins for Linux app install/update/removal
@@ -175,8 +192,8 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 ### MISSING (implementation or release infrastructure still required)
 - [MISSING] Complete desktop shell features still listed above, including full workspace overview, Finder/Explorer layouts, custom login/lock/boot experiences and quick toggles.
 - [MISSING] Complete installer recovery/repair workflows, encrypted-volume recovery and Wi-Fi credential handoff where required.
-- [MISSING] Signed repository activation: official public key, hosted signed metadata, updater source activation and protected release signing.
-- [MISSING] Atomic update/rollback implementation and major-version migration workflow.
+- [MISSING] Production update activation: GitLab Pages URL, generated signing key, protected CI variables, first signed release and installed-system verification.
+- [MISSING] Atomic update/rollback implementation, existing-user session-config migration and major-version migration workflow.
 - [MISSING] Secure Boot signing/enrollment, TPM integration and LUKS2 installer/recovery integration.
 - [MISSING] Complete application isolation, custom AppArmor profiles, USBGuard enrollment/recovery and Android/Waydroid integration.
 - [MISSING] AppImage integration, compatibility database, Proton/Steam integration and remaining application-store features.
