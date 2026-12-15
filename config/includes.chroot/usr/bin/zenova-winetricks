@@ -1,15 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if ! command -v wine >/dev/null 2>&1; then
-  zenity --question --title="Enable Windows app support" --text="Wine is required by Winetricks. Install Wine and Winetricks from the configured Debian repositories?" || exit 0
-  pkexec apt-get install --no-install-recommends wine wine64 winetricks
-elif ! command -v winetricks >/dev/null 2>&1; then
-  zenity --question --title="Install Winetricks" --text="Winetricks is optional. Install it from the configured Debian repositories?" || exit 0
-  pkexec apt-get install --no-install-recommends winetricks
+if command -v zenity >/dev/null 2>&1; then
+  zenity --warning --title="Winetricks temporarily restricted" --text="Zenova has disabled the standalone Winetricks launcher because its downloaded helper scripts are not yet integrated with the Windows application sandbox. Use the isolated Windows application installer for trusted EXE/MSI files instead."
 fi
-command -v wine >/dev/null 2>&1 || { zenity --error --text="Wine is not available."; exit 1; }
-command -v winetricks >/dev/null 2>&1 || { zenity --error --text="Winetricks is not available."; exit 1; }
-export WINEPREFIX="${WINEPREFIX:-$HOME/.local/share/zenova/wine-prefix}"
-mkdir -p "$(dirname "$WINEPREFIX")"
-wineboot -u
-exec winetricks
+echo "Winetricks is disabled until a sandboxed workflow is implemented." >&2
+exit 1
