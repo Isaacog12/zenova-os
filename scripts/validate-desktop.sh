@@ -5,7 +5,7 @@ packages="$root/config/package-lists/zenova-desktop.list.chroot"
 [[ -s "$packages" ]]
 base_packages="$root/config/package-lists/zenova-base.list.chroot"
 grep -qx "udisks2" "$base_packages" || { echo "Missing base package: udisks2" >&2; exit 1; }
-for package in labwc waybar wtype libglib2.0-bin gsettings-desktop-schemas wofi foot thunar greetd tuigreet lxpolkit pkexec procps pipewire wireplumber python3-gi gir1.2-gtk4layershell-1.0; do
+for package in labwc waybar wtype libglib2.0-bin gsettings-desktop-schemas wofi foot thunar greetd tuigreet lxpolkit pkexec procps pipewire wireplumber python3-gi gir1.2-gtk4layershell-1.0 zenity libnotify-bin gnome-software gnome-software-plugin-deb gnome-software-plugin-flatpak; do
   grep -qx "$package" "$packages" || { echo "Missing desktop package: $package" >&2; exit 1; }
 done
 for file in \
@@ -28,6 +28,11 @@ for file in \
   "$root/config/includes.chroot/usr/lib/zenova/setup_wizard.py" \
   "$root/config/includes.chroot/usr/lib/zenova/recovery.py" \
   "$root/config/includes.chroot/usr/lib/zenova/recovery_center.py" \
+  "$root/config/includes.chroot/usr/bin/zenova-windows-app" \
+  "$root/config/includes.chroot/usr/bin/zenova-update-notify" \
+  "$root/config/includes.chroot/etc/skel/.config/systemd/user/zenova-update-notify.service" \
+  "$root/config/includes.chroot/etc/skel/.config/systemd/user/zenova-update-notify.timer" \
+  "$root/config/includes.chroot/usr/share/applications/zenova-windows-installer.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-setup.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-control-center.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-launcher.desktop" \
@@ -48,6 +53,7 @@ grep -Fq 'makoctl", "history"' "$root/config/includes.chroot/usr/lib/zenova/cont
 grep -Fq '"high_contrast"' "$root/config/includes.chroot/usr/lib/zenova/settings.py"
 grep -Fq '"text_scale"' "$root/config/includes.chroot/usr/lib/zenova/settings.py"
 grep -Fq 'workspace_switcher.py' "$waybar_config"
+grep -Fq 'zenova-update-notify.timer' "$autostart"
 python3 - "$root" <<'PY'
 import json, pathlib, sys, xml.etree.ElementTree as ET
 root = pathlib.Path(sys.argv[1])
@@ -67,6 +73,8 @@ print("Zenova desktop configuration syntax and pointer bindings: OK")
 PY
 bash -n "$autostart"
 bash -n "$root/scripts/validate-desktop.sh"
+bash -n "$root/config/includes.chroot/usr/bin/zenova-windows-app"
+bash -n "$root/config/includes.chroot/usr/bin/zenova-update-notify"
 python3 -m py_compile \
   "$root/config/includes.chroot/usr/lib/zenova/dock.py" \
   "$root/config/includes.chroot/usr/lib/zenova/launcher.py" \
