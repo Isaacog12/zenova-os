@@ -14,7 +14,7 @@ This plan distinguishes source-level checks from tests that require a running gr
 
 After the CI runner is available, boot the generated ISO in QEMU and verify:
 
-1. The live image reaches the graphical gtkgreet screen, authenticates the temporary Live user and starts labwc.
+1. The live image reaches the graphical wlgreet screen, authenticates the temporary Live user and starts labwc.
 2. The Zenova Live Welcome window opens automatically and its Install Zenova action starts Calamares.
 3. Waybar, Mako, wallpaper and the Zenova dock start without fatal errors.
 4. The launcher opens, searches apps, and launches selected applications.
