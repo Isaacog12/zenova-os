@@ -19,6 +19,7 @@ class UpdateManager(Gtk.Application):
         self.output = None
         self.install_button = None
         self.reviewed_updates = []
+        self.reviewed_packages = []
 
     def do_activate(self):
         if self.window:
@@ -125,7 +126,8 @@ class UpdateManager(Gtk.Application):
 
     def _show_updates(self, lines):
         self.reviewed_updates = list(lines)
-        self.pending = bool(lines)
+        self.reviewed_packages = sorted({line.split()[1] for line in lines if len(line.split()) > 1})
+        self.pending = bool(lines) and bool(self.reviewed_packages)
         if lines:
             self.status.set_text(f"{len(lines)} package update(s) are available. Review the package list before installing.")
             self.set_output("\n".join(lines))
@@ -159,9 +161,16 @@ class UpdateManager(Gtk.Application):
                 GLib.idle_add(self._show_updates, current)
                 GLib.idle_add(self._show_plan_changed)
                 return
-            result = subprocess.run(["pkexec", "apt-get", "upgrade", "-y"],
-                                    text=True, capture_output=True,
-                                    timeout=3600, check=False)
+            if not self.reviewed_packages:
+                GLib.idle_add(self._show_check_error, "No reviewed package names were available; no changes were installed.")
+                return
+            # Install only package names shown in the reviewed plan. --only-upgrade
+            # prevents silently adding new packages, and --no-remove blocks a
+            # transaction that would remove installed packages.
+            result = subprocess.run(
+                ["pkexec", "apt-get", "--no-remove", "--only-upgrade", "install",
+                 "--no-install-recommends", "-y", "--", *self.reviewed_packages],
+                text=True, capture_output=True, timeout=3600, check=False)
             detail = (result.stdout + "\n" + result.stderr)[-8000:]
             GLib.idle_add(self._show_install_result, result.returncode, detail)
         except (OSError, subprocess.TimeoutExpired) as error:
