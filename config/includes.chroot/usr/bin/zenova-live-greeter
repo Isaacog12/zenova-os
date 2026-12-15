@@ -1,4 +1,4 @@
 #!/bin/sh
 # Graphical greetd entry point for Live Mode and installed Zenova.
 set -eu
-exec labwc --session /usr/bin/zenova-live-wlgreet-session
+exec labwc --session "/bin/sh /usr/bin/zenova-live-wlgreet-session"
