@@ -1,8 +1,4 @@
 #!/bin/sh
-# Graphical greetd greeter for both Live Mode and installed Zenova systems.
+# Graphical greetd entry point for Live Mode and installed Zenova.
 set -eu
-style=/etc/greetd/zenova.css
-if [ -r /run/zenova-greetd/greeter.css ]; then
-  style=/run/zenova-greetd/greeter.css
-fi
-exec labwc --session "gtkgreet -l --style $style"
+exec labwc --session /usr/bin/zenova-live-wlgreet-session
