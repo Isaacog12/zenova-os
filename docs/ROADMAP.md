@@ -55,8 +55,11 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [x] Add a compact graphical workspace quick-switcher using the configured Super+1–4 shortcuts
 - [ ] Add a full workspace overview with live window previews and active-space state
 - [ ] Add Finder-style file manager presentation with alternate Explorer-style layout
-- [ ] Add custom login, lock and boot experiences
+- [x] Add an image-based Wayland lock-screen launcher with two selectable bundled lock-screen backgrounds (source only; runtime test pending)
+- [ ] Add a custom graphical login greeter and branded boot experience
 - [x] Add saved theme, accent, wallpaper and reduced-motion preferences
+- [x] Add five bundled desktop backgrounds and two separate lock-screen backgrounds
+- [x] Add an Appearance gallery with previews, persistent selection and custom image selection (source only; runtime test pending)
 - [x] Add system/dark/light colour-scheme selection and apply GTK colour-scheme preferences
 - [x] Add high-contrast and text-scale preferences with GTK styling and desktop text-scaling settings
 - [ ] Qualify high-contrast styling across every third-party application and toolkit
@@ -181,7 +184,7 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 - [MISSING] A reliable CI runner/build route that can perform live-build's required device and mount operations. Current GitLab runner capability is not established.
 
 ### AWAITING RESULT (implementation exists; evidence still required)
-- [AWAITING RESULT] Current feature-branch validation workflow and Debian package build tests.
+- [AWAITING RESULT] Current feature-branch validation workflow and Debian package build tests, including the wallpaper gallery and lock-screen package.
 - [AWAITING RESULT] Successful current-branch ISO build, checksum verification and package-registry upload.
 - [AWAITING RESULT] QEMU boot, desktop session, installer and disposable-disk installation tests.
 - [AWAITING RESULT] Physical laptop/USB boot, input devices, display, sound, Wi-Fi, Bluetooth, suspend/resume, battery and dual-boot tests.
