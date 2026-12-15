@@ -1,4 +1,5 @@
 #!/bin/sh
-# Enable greetd in the live image without relying on package maintainer defaults.
+# Enable the graphical login manager and default-deny inbound firewall.
 set -eu
 systemctl enable greetd.service
+systemctl enable firewalld.service
