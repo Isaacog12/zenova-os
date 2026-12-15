@@ -15,8 +15,7 @@ sudo apt install live-build debootstrap squashfs-tools xorriso
 
 From the repository root:
 ```bash
-sudo lb config
-sudo lb build
+sudo bash scripts/build-zenova-iso.sh
 ```
 
 The executable `config/auto/config` file applies the checked-in Trixie
@@ -31,23 +30,24 @@ python3 -m unittest discover -s tests -v
 ```
 
 ## CI
-GitHub Actions `.github/workflows/ci.yml` is the intended source-validation and
-Debian-package workflow. Its first successful run is not yet verified. The
-workflow does not currently build an ISO. ISO construction requires a runner
-with sufficient free disk space (at least 32 GiB in `/work`) and working
-mount/device-node support; do not assume a standard hosted runner satisfies
-those requirements.
+GitHub Actions `.github/workflows/ci.yml` runs source/package checks on `main`.
+The ISO job runs when manually dispatched or when a `v*` tag is pushed. It uses
+the checked-in `scripts/build-zenova-iso.sh` entry point and does not require
+GitLab variables or a pre-published Zenova APT repository. The runner must have
+at least 32 GiB free and working private-mount/device-node support; the script
+fails early if those requirements are absent.
 
-Before any ISO is released, the build pipeline must run `dpkg --audit` and
-`apt-get check`, then run `scripts/validate-live-iso.sh`. That validator checks
-the boot catalog, extracts `live/filesystem.squashfs`, runs `unsquashfs -t`
-across the complete filesystem, and checks required installer, greeter, welcome
-and updater files. A GitHub-compatible release artifact and checksum publishing
-route remains to be implemented.
+The build script runs `dpkg --audit` and `apt-get check` inside the live chroot
+before creating the ISO. The validator checks the ISO data area and El Torito
+boot catalog, extracts `live/filesystem.squashfs`, runs `unsquashfs -t` across
+the complete filesystem, and checks required installer, greeter, welcome and
+updater files. It then records a SHA256 checksum. GitHub Actions retains the
+ISO and checksum manifest as a workflow artifact.
 
 A source-level change or a successful package build is not proof that the
-pipeline passed. No successful current-main GitHub Actions run, ISO build, QEMU boot or installer
-run is being claimed until the corresponding jobs and runtime tests succeed.
+pipeline passed. The ISO build and integrity gate are now defined in source,
+but no successful current-main ISO build is being claimed until the workflow
+actually completes.
 
 ## Development live-session login
 The live username is `zenova`. Before greetd starts, a systemd unit generates
