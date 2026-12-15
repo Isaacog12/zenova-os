@@ -51,13 +51,14 @@ The baseline addresses malicious downloads, compromised websites, untrusted loca
 
 ## Implemented source baseline
 - AppArmor, apparmor-utils, firewalld, auditd, USBGuard tools and unattended-upgrades are included in the base package profile.
-- auditd is enabled with rules monitoring identity files, sudo/polkit policy, APT trust/configuration, package database and systemd service changes.
+- auditd is enabled with rules monitoring identity files, sudo/polkit policy, APT trust/configuration, package database and systemd service changes. Local logs are root-owned and rotated; they are not tamper-proof against a compromised root account.
 - USBGuard is installed but not enabled until device allow-list enrollment and recovery have been qualified.
 - Kernel and network sysctl hardening is configured.
 - APT signature verification is enabled in live-build and hardened with explicit APT settings.
 - Firewalld is enabled at boot; the default public zone opens no inbound service.
 - Security updates are downloaded for review; unattended installation is disabled to preserve user approval.
-- Zenova Security Center provides a read-only status overview, reports audit and USBGuard state, displays declared Flatpak permissions, lists listening sockets and enabled services, and reports block-device layout, TPM2 availability, Secure Boot state and selected runtime kernel protections. Interactive permission editing remains pending.
+- Zenova Security Center provides a read-only status overview, reports audit daemon status and audit log permissions, USBGuard state, declared Flatpak permissions, listening sockets, enabled services, block-device layout, TPM2 availability, Secure Boot state, selected runtime kernel protections and application isolation tools. Interactive permission editing remains pending.
+- Windows EXE/MSI helper launches Wine in a bubblewrap namespace with the user home hidden, the Wine prefix writable, and networking disabled unless the user opts in. This is a process sandbox, not a VM, and still needs runtime/escape qualification. Standalone Winetricks is disabled until sandboxed.
 - A detailed requirement-by-requirement hardening backlog and qualification status is maintained in SECURITY-HARDENING-REQUIREMENTS.md.
 
 ## Qualification gates
