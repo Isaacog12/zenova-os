@@ -6,7 +6,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gdk, Gio, GLib
 
-from settings import load_settings, save_settings
+from settings import apply_gtk_preferences, load_settings, save_settings, theme_css
 
 CSS = b"""
 window { background: #101629; color: #eef0ff; }
@@ -41,9 +41,14 @@ class ZenovaLauncher(Gtk.Application):
             return
         display = Gdk.Display.get_default()
         provider = Gtk.CssProvider()
+        preferences = load_settings()
+        apply_gtk_preferences(preferences)
         provider.load_from_data(CSS)
         if display:
             Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            theme_provider = Gtk.CssProvider()
+            theme_provider.load_from_data(theme_css(preferences))
+            Gtk.StyleContext.add_provider_for_display(display, theme_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
         window = Gtk.ApplicationWindow(application=self, title="Zenova")
         window.set_default_size(820, 640)
         window.set_default_width(560)
