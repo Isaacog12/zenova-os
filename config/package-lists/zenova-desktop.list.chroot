@@ -8,6 +8,7 @@ squashfs-tools
 parted
 dosfstools
 xfsprogs
+exfatprogs
 ntfs-3g
 grub2-common
 grub-efi-amd64-bin
