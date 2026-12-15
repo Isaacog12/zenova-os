@@ -70,7 +70,7 @@ class CalamaresConfigurationTests(unittest.TestCase):
 
     def test_required_installer_tools_are_in_live_package_profile(self):
         packages = set(PACKAGES.read_text(encoding='utf-8').split())
-        for package in ('calamares', 'rsync', 'squashfs-tools', 'parted', 'ntfs-3g', 'grub-efi-amd64-bin', 'grub-pc-bin', 'efibootmgr', 'os-prober'):
+        for package in ('calamares', 'rsync', 'squashfs-tools', 'parted', 'ntfs-3g', 'xfsprogs', 'grub-efi-amd64-bin', 'grub-pc-bin', 'efibootmgr', 'os-prober'):
             self.assertIn(package, packages)
 
 if __name__ == '__main__':
