@@ -19,10 +19,15 @@ will work.
 ## Windows applications
 
 The first optional integration is Wine. The `zenova-windows-app` helper
-supports EXE and MSI installer workflows in a per-user Wine prefix at
-`~/.local/share/zenova/wine-prefix`. The first installation asks before
-installing Wine and Winetricks from configured Debian repositories. Users must
-only run installers they trust.
+supports EXE and MSI workflows in a per-user Wine prefix at
+`~/.local/share/zenova/wine-prefix`. It requires bubblewrap, hides the user's
+home and removable-media mountpoints from the Windows process, keeps the Wine
+prefix as the only writable user data, and disables network access unless the
+user explicitly allows it. The selected installer is copied into the isolated
+prefix before launch. Standalone Winetricks is disabled until it has an equally
+confined workflow. The sandbox still requires runtime qualification and is not
+a virtual machine or a guarantee against sandbox escapes. Users must only run
+installers they trust.
 
 Winetricks is an optional helper for installing Windows runtime components into
 a Wine prefix; it does not guarantee application compatibility. There is no
