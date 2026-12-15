@@ -70,10 +70,22 @@ jobs:
             --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor"
           sudo lb build
 
+      - name: Generate and verify SHA-256 manifest
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          images=( *.iso )
+          (("${#images[@]}" > 0))
+          sha256sum "${images[@]}" > SHA256SUMS
+          sha256sum --check SHA256SUMS
+          file "${images[@]}"
+
       - name: Upload development artifact
         uses: actions/upload-artifact@v4
         with:
           name: zenova-live-amd64-development
-          path: "*.iso"
+          path: |
+            *.iso
+            SHA256SUMS
           if-no-files-found: error
           retention-days: 7
