@@ -39,9 +39,14 @@ cat > /run/zenova-greetd/credential.svg <<SVG
   </g>
 </svg>
 SVG
+if ! command -v rsvg-convert >/dev/null 2>&1; then
+  echo "rsvg-convert is required to render the graphical Live credential screen." >&2
+  exit 1
+fi
+rsvg-convert --output /run/zenova-greetd/credential.png /run/zenova-greetd/credential.svg
 cat > /run/zenova-greetd/greeter.css <<'CSS'
 window {
-  background-image: url("file:///run/zenova-greetd/credential.svg");
+  background-image: url("file:///run/zenova-greetd/credential.png");
   background-size: cover;
   background-position: center;
 }
@@ -51,6 +56,6 @@ box#body {
   padding: 30px;
 }
 CSS
-chown root:_greetd /run/zenova-greetd/credential.svg /run/zenova-greetd/greeter.css
-chmod 0640 /run/zenova-greetd/credential.svg /run/zenova-greetd/greeter.css
+chown root:_greetd /run/zenova-greetd/credential.svg /run/zenova-greetd/credential.png /run/zenova-greetd/greeter.css
+chmod 0640 /run/zenova-greetd/credential.svg /run/zenova-greetd/credential.png /run/zenova-greetd/greeter.css
 unset password
