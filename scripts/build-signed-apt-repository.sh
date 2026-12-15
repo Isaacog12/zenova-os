@@ -38,13 +38,13 @@ actual_fingerprint="$(gpg --batch --homedir "$gnupg_home" --with-colons --finger
   exit 1
 }
 
-pool="$repo_dir/pool/main"
+pool="$repo_dir/pool/$suite/main"
 binary="$repo_dir/dists/$suite/main/binary-amd64"
 mkdir -p "$pool" "$binary"
 install -m 0644 "${debs[@]}" "$pool/"
 (
   cd "$repo_dir"
-  apt-ftparchive packages pool/main > "$binary/Packages"
+  apt-ftparchive packages "pool/$suite/main" > "$binary/Packages"
   gzip -n -9 -c "$binary/Packages" > "$binary/Packages.gz"
   apt-ftparchive \
     -o APT::FTPArchive::Release::Origin="Zenova" \
