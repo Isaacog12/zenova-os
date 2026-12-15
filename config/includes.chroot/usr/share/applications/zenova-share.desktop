@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Zenova Share
+Comment=Share files with nearby iPhone, Android and computer devices
+Exec=python3 /usr/lib/zenova/zenova-share.py
+Icon=folder-download
+Terminal=false
+Categories=Network;Utility;
+StartupNotify=true
