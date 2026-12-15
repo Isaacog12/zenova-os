@@ -15,11 +15,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install build and test tools
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends bash python3 python3-yaml dpkg-dev
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends bash python3 python3-yaml dpkg-dev shellcheck bandit
       - name: Validate shell, desktop configuration and Python
         run: bash scripts/validate-desktop.sh
       - name: Validate security configuration
         run: bash scripts/validate-security.sh
+      - name: Static analysis of security-sensitive Python and shell code
+        run: |
+          bandit -q -lll -r config/includes.chroot/usr/lib/zenova/security_center.py config/includes.chroot/usr/lib/zenova/update_manager.py
+          shellcheck scripts/audit-attack-surface.sh scripts/validate-security.sh config/includes.chroot/usr/bin/zenova-update-notify config/includes.chroot/usr/bin/zenova-windows-app config/includes.chroot/usr/bin/zenova-winetricks config/includes.chroot/usr/bin/zenova-live-greeter config/includes.chroot/usr/lib/zenova/set-live-password.sh
       - name: Compile installer and desktop modules
         run: python3 -m py_compile installer/zenova-installer.py installer/storage.py installer/setup.py config/includes.chroot/usr/lib/zenova/*.py
       - name: Verify installer source copies
