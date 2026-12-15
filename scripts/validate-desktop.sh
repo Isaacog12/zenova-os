@@ -3,21 +3,32 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 packages="$root/config/package-lists/zenova-desktop.list.chroot"
 [[ -s "$packages" ]]
-for package in labwc waybar wofi foot thunar greetd tuigreet pipewire wireplumber; do
+for package in labwc waybar wofi foot thunar greetd tuigreet pipewire wireplumber python3-gi gir1.2-gtk4layershell-1.0; do
   grep -qx "$package" "$packages" || { echo "Missing desktop package: $package" >&2; exit 1; }
 done
 for file in \
   "$root/config/includes.chroot/etc/skel/.config/labwc/rc.xml" \
   "$root/config/includes.chroot/etc/skel/.config/labwc/menu.xml" \
   "$root/config/includes.chroot/etc/skel/.config/waybar/config" \
-  "$root/config/includes.chroot/etc/greetd/config.toml"; do
-  test -s "$file" || { echo "Missing desktop config: $file" >&2; exit 1; }
+  "$root/config/includes.chroot/etc/skel/.config/waybar/style.css" \
+  "$root/config/includes.chroot/etc/skel/.config/labwc/autostart" \
+  "$root/config/includes.chroot/etc/greetd/config.toml" \
+  "$root/config/includes.chroot/usr/lib/zenova/dock.py"; do
+  test -s "$file" || { echo "Missing desktop file: $file" >&2; exit 1; }
 done
 python3 - "$root" <<'PY'
 import json, pathlib, sys, xml.etree.ElementTree as ET
 root = pathlib.Path(sys.argv[1])
 json.loads((root / "config/includes.chroot/etc/skel/.config/waybar/config").read_text())
-ET.parse(root / "config/includes.chroot/etc/skel/.config/labwc/rc.xml")
+rc = ET.parse(root / "config/includes.chroot/etc/skel/.config/labwc/rc.xml")
 ET.parse(root / "config/includes.chroot/etc/skel/.config/labwc/menu.xml")
-print("Zenova desktop configuration syntax: OK")
+root_context = rc.find("./mouse/context[@name='Root']")
+assert root_context is not None, "Root mouse context missing"
+left = root_context.find("./mousebind[@button='Left'][@action='Press']")
+right = root_context.find("./mousebind[@button='Right'][@action='Press']")
+assert left is not None and len(left) == 0, "Desktop left-click must not open a menu"
+assert right is not None and right.find("./action[@name='ShowMenu']") is not None, "Desktop right-click must retain context menu"
+print("Zenova desktop configuration syntax and pointer bindings: OK")
 PY
+bash -n "$root/config/includes.chroot/etc/skel/.config/labwc/autostart"
+python3 -m py_compile "$root/config/includes.chroot/usr/lib/zenova/dock.py"
