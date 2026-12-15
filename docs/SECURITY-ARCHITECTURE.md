@@ -17,7 +17,7 @@ The baseline addresses malicious downloads, compromised websites, untrusted loca
 ### Accounts and privilege
 - Daily work must use a standard user account.
 - Administrative operations must go through polkit/pkexec or sudo with authentication.
-- Never ship a shared default administrator password or enable remote root login.
+- Never ship a shared default administrator password or enable remote root login. The live image replaces Debian Live’s shared default password with a per-boot random YESCRYPT credential before greetd starts; it is shown only on the local greeter and stored temporarily in `/run` for the greeter account.
 - Do not grant blanket passwordless sudo. Individual narrowly scoped polkit actions require review.
 - Lock the screen on idle and require authentication to unlock.
 
@@ -53,6 +53,7 @@ The baseline addresses malicious downloads, compromised websites, untrusted loca
 - AppArmor, apparmor-utils, firewalld, auditd, USBGuard tools and unattended-upgrades are included in the base package profile.
 - auditd is enabled with rules monitoring identity files, sudo/polkit policy, APT trust/configuration, package database and systemd service changes. Local logs are root-owned and rotated; they are not tamper-proof against a compromised root account.
 - USBGuard is installed but not enabled until device allow-list enrollment and recovery have been qualified.
+- A boot-ordered systemd unit generates a one-boot live-user password after `live-config` and before greetd; if password generation fails, greetd is not allowed to start.
 - Kernel and network sysctl hardening is configured.
 - APT signature verification is enabled in live-build and hardened with explicit APT settings.
 - Firewalld is enabled at boot; the default public zone opens no inbound service.
