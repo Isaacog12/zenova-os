@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+root="$(cd "$(dirname "\${BASH_SOURCE[0]}")/.." && pwd)"
 base="$root/config/package-lists/zenova-base.list.chroot"
 desktop="$root/config/package-lists/zenova-desktop.list.chroot"
 boot="$root/config/auto/config"
@@ -16,6 +16,13 @@ audit_rules="$root/config/includes.chroot/etc/audit/rules.d/zenova.rules"
 auditd_conf="$root/config/includes.chroot/etc/audit/auditd.conf"
 security_center="$root/config/includes.chroot/usr/lib/zenova/security_center.py"
 updater="$root/config/includes.chroot/usr/lib/zenova/update_manager.py"
+live_password="$root/config/includes.chroot/usr/lib/zenova/set-live-password.sh"
+live_greeter="$root/config/includes.chroot/usr/bin/zenova-live-greeter"
+live_service="$root/config/includes.chroot/etc/systemd/system/zenova-live-password.service"
+greetd_dropin="$root/config/includes.chroot/etc/systemd/system/greetd.service.d/zenova-live-password.conf"
+windows_helper="$root/config/includes.chroot/usr/bin/zenova-windows-app"
+winetricks_helper="$root/config/includes.chroot/usr/bin/zenova-winetricks"
+notify_helper="$root/config/includes.chroot/usr/bin/zenova-update-notify"
 
 for package in apparmor apparmor-utils firewalld unattended-upgrades mokutil auditd usbguard iproute2 util-linux libnotify-bin; do
   grep -qx "$package" "$base" || { echo "Missing security package: $package" >&2; exit 1; }
@@ -27,7 +34,7 @@ grep -q 'APT::Periodic::Unattended-Upgrade "0"' "$updates"
 grep -q 'APT::Periodic::Download-Upgradeable-Packages "1"' "$updates"
 grep -q 'AllowUnauthenticated "false"' "$apt_secure"
 grep -q 'AllowInsecureRepositories "false"' "$apt_secure"
-grep -Fq '${distro_codename}-security' "$policy"
+grep -Fq '\${distro_codename}-security' "$policy"
 grep -q 'Automatic-Reboot "false"' "$policy"
 
 for setting in \
@@ -43,137 +50,24 @@ for setting in \
   grep -Fq "$setting" "$sysctl" || { echo "Missing kernel hardening: $setting" >&2; exit 1; }
 done
 
+grep -q 'systemctl enable zenova-live-password.service' "$hook"
+grep -q 'systemctl enable greetd.service' "$hook"
+grep -q 'chmod 0755 /usr/lib/zenova/set-live-password.sh /usr/bin/zenova-live-greeter' "$hook"
+grep -q 'chpasswd --crypt-method YESCRYPT' "$live_password"
+grep -q 'ConditionKernelCommandLine=boot=live' "$live_service"
+grep -q 'Requires=zenova-live-password.service' "$greetd_dropin"
+grep -q '/usr/bin/zenova-live-greeter' "$root/config/includes.chroot/etc/greetd/config.toml"
+grep -q 'Temporary live password:' "$live_greeter"
+
 grep -q 'systemctl enable firewalld.service' "$hook"
 grep -q 'systemctl enable auditd.service' "$hook"
 grep -q 'systemctl disable usbguard.service' "$hook"
 grep -q '/etc/sudoers.d/' "$audit_rules"
-grep -q '^write_logs = yesgrep -q '/etc/apt/apt.conf.d/' "$audit_rules"
-grep -q 'package_changes' "$audit_rules"
-grep -q 'visudo -cf /etc/sudoers' "$hook"
-grep -q 'Defaults use_pty' "$sudoers"
-grep -q 'Defaults timestamp_timeout=5' "$sudoers"
-if grep -Eq 'NOPASSWD|!authenticate' "$sudoers"; then
-  echo "Unsafe passwordless sudo rule found" >&2
-  exit 1
-fi
-
-grep -q '^DefaultZone=public$' "$firewall"
-grep -q '<zone>' "$zone"
-grep -q 'No unsolicited inbound services' "$zone"
-if grep -Eq '^(openssh-server|telnetd|vsftpd|proftpd-basic|xrdp|cockpit)$' "$base"; then
-  echo "Unexpected remote service package in base image" >&2
-  exit 1
-fi
-
-for file in "$security_center" "$updater" \
-  "$root/config/includes.chroot/usr/share/applications/zenova-security-center.desktop" \
-  "$root/docs/SECURITY-ARCHITECTURE.md" \
-  "$root/docs/SECURITY-TEST-PLAN.md" \
-  "$root/docs/USB-DEVICE-SECURITY.md" \
-  "$root/docs/SECURITY-HARDENING-REQUIREMENTS.md" \
-  "$root/docs/RUNTIME-SECURITY-AUDIT.md" \
-  "$root/scripts/audit-attack-surface.sh" \
-  "$root/config/includes.chroot/usr/bin/zenova-update-notify" \
-  "$root/config/includes.chroot/usr/bin/zenova-windows-app"; do
-  test -s "$file" || { echo "Missing security file: $file" >&2; exit 1; }
-done
-
-bash -n "$root/scripts/audit-attack-surface.sh"
-bash -n "$root/scripts/validate-security.sh"
-bash -n "$root/config/includes.chroot/usr/bin/zenova-update-notify"
-bash -n "$root/config/includes.chroot/usr/bin/zenova-windows-app"
-bash -n "$root/config/includes.chroot/usr/bin/zenova-live-greeter"
-bash -n "$root/config/includes.chroot/usr/lib/zenova/set-live-password.sh"
-bash -n "$root/config/includes.chroot/usr/bin/zenova-winetricks"
-python3 -m py_compile "$security_center" "$updater"
-python3 -m unittest discover -s "$root/tests" -p 'test_security_config.py' -v
-
-echo "Zenova security configuration checks: OK"
- "$auditd_conf"
-grep -q '^log_group = rootgrep -q '/etc/apt/apt.conf.d/' "$audit_rules"
-grep -q 'package_changes' "$audit_rules"
-grep -q 'visudo -cf /etc/sudoers' "$hook"
-grep -q 'Defaults use_pty' "$sudoers"
-grep -q 'Defaults timestamp_timeout=5' "$sudoers"
-if grep -Eq 'NOPASSWD|!authenticate' "$sudoers"; then
-  echo "Unsafe passwordless sudo rule found" >&2
-  exit 1
-fi
-
-grep -q '^DefaultZone=public$' "$firewall"
-grep -q '<zone>' "$zone"
-grep -q 'No unsolicited inbound services' "$zone"
-if grep -Eq '^(openssh-server|telnetd|vsftpd|proftpd-basic|xrdp|cockpit)$' "$base"; then
-  echo "Unexpected remote service package in base image" >&2
-  exit 1
-fi
-
-for file in "$security_center" "$updater" \
-  "$root/config/includes.chroot/usr/share/applications/zenova-security-center.desktop" \
-  "$root/docs/SECURITY-ARCHITECTURE.md" \
-  "$root/docs/SECURITY-TEST-PLAN.md" \
-  "$root/docs/USB-DEVICE-SECURITY.md" \
-  "$root/docs/SECURITY-HARDENING-REQUIREMENTS.md" \
-  "$root/docs/RUNTIME-SECURITY-AUDIT.md" \
-  "$root/scripts/audit-attack-surface.sh" \
-  "$root/config/includes.chroot/usr/bin/zenova-update-notify" \
-  "$root/config/includes.chroot/usr/bin/zenova-windows-app"; do
-  test -s "$file" || { echo "Missing security file: $file" >&2; exit 1; }
-done
-
-bash -n "$root/scripts/audit-attack-surface.sh"
-bash -n "$root/scripts/validate-security.sh"
-bash -n "$root/config/includes.chroot/usr/bin/zenova-update-notify"
-bash -n "$root/config/includes.chroot/usr/bin/zenova-windows-app"
-bash -n "$root/config/includes.chroot/usr/bin/zenova-winetricks"
-python3 -m py_compile "$security_center" "$updater"
-python3 -m unittest discover -s "$root/tests" -p 'test_security_config.py' -v
-
-echo "Zenova security configuration checks: OK"
- "$auditd_conf"
-grep -q '^max_log_file_action = ROTATEgrep -q '/etc/apt/apt.conf.d/' "$audit_rules"
-grep -q 'package_changes' "$audit_rules"
-grep -q 'visudo -cf /etc/sudoers' "$hook"
-grep -q 'Defaults use_pty' "$sudoers"
-grep -q 'Defaults timestamp_timeout=5' "$sudoers"
-if grep -Eq 'NOPASSWD|!authenticate' "$sudoers"; then
-  echo "Unsafe passwordless sudo rule found" >&2
-  exit 1
-fi
-
-grep -q '^DefaultZone=public$' "$firewall"
-grep -q '<zone>' "$zone"
-grep -q 'No unsolicited inbound services' "$zone"
-if grep -Eq '^(openssh-server|telnetd|vsftpd|proftpd-basic|xrdp|cockpit)$' "$base"; then
-  echo "Unexpected remote service package in base image" >&2
-  exit 1
-fi
-
-for file in "$security_center" "$updater" \
-  "$root/config/includes.chroot/usr/share/applications/zenova-security-center.desktop" \
-  "$root/docs/SECURITY-ARCHITECTURE.md" \
-  "$root/docs/SECURITY-TEST-PLAN.md" \
-  "$root/docs/USB-DEVICE-SECURITY.md" \
-  "$root/docs/SECURITY-HARDENING-REQUIREMENTS.md" \
-  "$root/docs/RUNTIME-SECURITY-AUDIT.md" \
-  "$root/scripts/audit-attack-surface.sh" \
-  "$root/config/includes.chroot/usr/bin/zenova-update-notify" \
-  "$root/config/includes.chroot/usr/bin/zenova-windows-app"; do
-  test -s "$file" || { echo "Missing security file: $file" >&2; exit 1; }
-done
-
-bash -n "$root/scripts/audit-attack-surface.sh"
-bash -n "$root/scripts/validate-security.sh"
-bash -n "$root/config/includes.chroot/usr/bin/zenova-update-notify"
-bash -n "$root/config/includes.chroot/usr/bin/zenova-windows-app"
-bash -n "$root/config/includes.chroot/usr/bin/zenova-winetricks"
-python3 -m py_compile "$security_center" "$updater"
-python3 -m unittest discover -s "$root/tests" -p 'test_security_config.py' -v
-
-echo "Zenova security configuration checks: OK"
- "$auditd_conf"
 grep -q '/etc/apt/apt.conf.d/' "$audit_rules"
 grep -q 'package_changes' "$audit_rules"
+grep -q '^write_logs = yes$' "$auditd_conf"
+grep -q '^log_group = root$' "$auditd_conf"
+grep -q '^max_log_file_action = ROTATE$' "$auditd_conf"
 grep -q 'visudo -cf /etc/sudoers' "$hook"
 grep -q 'Defaults use_pty' "$sudoers"
 grep -q 'Defaults timestamp_timeout=5' "$sudoers"
@@ -190,24 +84,29 @@ if grep -Eq '^(openssh-server|telnetd|vsftpd|proftpd-basic|xrdp|cockpit)$' "$bas
   exit 1
 fi
 
-for file in "$security_center" "$updater" \
+grep -q 'bwrap' "$windows_helper"
+grep -q -- '--unshare-net' "$windows_helper"
+grep -q 'disabled until a sandboxed workflow is implemented' "$winetricks_helper"
+
+for file in "$security_center" "$updater" "$live_password" "$live_greeter" \
+  "$live_service" "$greetd_dropin" "$windows_helper" "$winetricks_helper" "$notify_helper" "$auditd_conf" \
   "$root/config/includes.chroot/usr/share/applications/zenova-security-center.desktop" \
   "$root/docs/SECURITY-ARCHITECTURE.md" \
   "$root/docs/SECURITY-TEST-PLAN.md" \
   "$root/docs/USB-DEVICE-SECURITY.md" \
   "$root/docs/SECURITY-HARDENING-REQUIREMENTS.md" \
   "$root/docs/RUNTIME-SECURITY-AUDIT.md" \
-  "$root/scripts/audit-attack-surface.sh" \
-  "$root/config/includes.chroot/usr/bin/zenova-update-notify" \
-  "$root/config/includes.chroot/usr/bin/zenova-windows-app"; do
+  "$root/scripts/audit-attack-surface.sh"; do
   test -s "$file" || { echo "Missing security file: $file" >&2; exit 1; }
 done
 
 bash -n "$root/scripts/audit-attack-surface.sh"
 bash -n "$root/scripts/validate-security.sh"
-bash -n "$root/config/includes.chroot/usr/bin/zenova-update-notify"
-bash -n "$root/config/includes.chroot/usr/bin/zenova-windows-app"
-bash -n "$root/config/includes.chroot/usr/bin/zenova-winetricks"
+bash -n "$notify_helper"
+bash -n "$windows_helper"
+bash -n "$winetricks_helper"
+bash -n "$live_greeter"
+bash -n "$live_password"
 python3 -m py_compile "$security_center" "$updater"
 python3 -m unittest discover -s "$root/tests" -p 'test_security_config.py' -v
 
