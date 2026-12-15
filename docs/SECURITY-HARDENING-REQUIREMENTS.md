@@ -87,7 +87,8 @@ This document records the security requirements adopted for Zenova. A configured
 - [x] Security Center reports audit service state, firewall state, listeners, enabled services, encryption layout, TPM availability, Secure Boot and selected kernel protections.
 - [ ] Protect audit logs against ordinary-user tampering and forward critical events to a separate protected destination only with user consent.
 - [x] Add Bandit high-severity analysis for security-sensitive Python and ShellCheck for security-sensitive shell scripts to CI.
-- [ ] Add repository secret scanning, dependency vulnerability scanning and SBOM generation to CI.
+- [x] Add a repository secret scanner for common private-key and credential patterns to CI.
+- [ ] Add dependency vulnerability scanning and SBOM generation to CI.
 - [ ] Fuzz Zenova parsers and privileged interfaces; use AFL++ for native parsers and syzkaller only in isolated kernel-testing infrastructure.
 - [ ] Run automated sandbox escape and privilege-boundary tests.
 - [ ] Commission an independent penetration test before public release and remediate critical/high findings.
