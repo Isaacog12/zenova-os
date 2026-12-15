@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Lock Screen
+Comment=Lock the Zenova session
+Exec=python3 /usr/lib/zenova/lock_screen.py
+Icon=system-lock-screen
+Terminal=false
+Categories=System;Security;
+StartupNotify=false
