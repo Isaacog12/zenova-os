@@ -40,6 +40,13 @@ class SecurityConfigTests(unittest.TestCase):
         self.assertIn("auditd", script)
         self.assertIn("ss -lntup", script)
         self.assertIn("--strict", script)
+        self.assertIn("aa-enabled >/dev/null 2>&1", script)
+
+    def test_update_installation_rechecks_reviewed_plan(self):
+        source = self.read("config/includes.chroot/usr/lib/zenova/update_manager.py")
+        self.assertIn("self.reviewed_updates = list(lines)", source)
+        self.assertIn("if current != self.reviewed_updates:", source)
+        self.assertIn("self._show_plan_changed", source)
 
     def test_security_center_reports_usb_and_flatpak_permissions(self):
         source = self.read("config/includes.chroot/usr/lib/zenova/security_center.py")
