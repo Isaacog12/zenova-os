@@ -37,6 +37,8 @@ for file in \
   "$root/config/includes.chroot/usr/lib/zenova/recovery_center.py" \
   "$root/config/includes.chroot/usr/lib/zenova/security_center.py" \
   "$root/config/includes.chroot/usr/lib/zenova/live_welcome.py" \
+  "$root/config/includes.chroot/usr/lib/zenova/user_config_migrate.py" \
+  "$root/config/includes.chroot/usr/lib/systemd/user/zenova-config-migrate.service" \
   "$root/config/includes.chroot/usr/bin/zenova-windows-app" \
   "$root/config/includes.chroot/usr/bin/zenova-winetricks" \
   "$root/config/includes.chroot/usr/bin/zenova-update-notify" \
@@ -114,7 +116,8 @@ python3 -m py_compile \
   "$root/config/includes.chroot/usr/lib/zenova/recovery.py" \
   "$root/config/includes.chroot/usr/lib/zenova/recovery_center.py" \
   "$root/config/includes.chroot/usr/lib/zenova/security_center.py" \
-  "$root/config/includes.chroot/usr/lib/zenova/live_welcome.py"
+  "$root/config/includes.chroot/usr/lib/zenova/live_welcome.py" \
+  "$root/config/includes.chroot/usr/lib/zenova/user_config_migrate.py"
 
 PYTHONPATH="$root/config/includes.chroot/usr/lib/zenova" python3 - <<'PY'
 import tempfile
