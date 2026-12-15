@@ -5,6 +5,29 @@ set -u
 ROOT="${1:-chroot}"
 section() { printf '\n===== %s =====\n' "$1"; }
 
+if [ "$ROOT" = "preflight" ]; then
+  section "Live-build capability preflight"
+  if ! command -v unshare >/dev/null 2>&1 || ! command -v mount >/dev/null 2>&1 || ! command -v umount >/dev/null 2>&1; then
+    echo "BUILD_BLOCKED: unshare, mount and umount are required for the live-build preflight." >&2
+    exit 1
+  fi
+  probe="$(mktemp -d)"
+  cleanup() { rmdir "$probe" 2>/dev/null || true; }
+  trap cleanup EXIT
+  if ! unshare --mount --fork sh -c 'mount -t tmpfs tmpfs "$1" && umount "$1"' sh "$probe" >/dev/null 2>&1; then
+    echo "BUILD_BLOCKED: the runner cannot create and remove a temporary mount in a private mount namespace; live-build/debootstrap may fail." >&2
+    exit 1
+  fi
+  echo "PRIVATE_MOUNT_PROBE=OK"
+  if [ ! -c /dev/null ] || [ ! -w /dev/null ] || ! ( : > /dev/null ) 2>/dev/null; then
+    echo "BUILD_BLOCKED: host /dev/null is missing or not writable." >&2
+    exit 1
+  fi
+  echo "HOST_DEV_NULL=OK"
+  echo "Runner has passed the live-build capability preflight."
+  exit 0
+fi
+
 section "Runner identity"
 printf 'CI_RUNNER_DESCRIPTION=%s\n' "${CI_RUNNER_DESCRIPTION:-unknown}"
 printf 'CI_RUNNER_TAGS=%s\n' "${CI_RUNNER_TAGS:-unknown}"
