@@ -7,3 +7,6 @@ cache/
 config/binary
 config/chroot
 config/bootstrap
+
+# Never commit private APT archive signing material.
+zenova-signing-material/
