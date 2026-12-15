@@ -37,14 +37,17 @@ validate:
 
 build-iso:
   stage: build
+  # The small hosted runner has only 30 GB total storage. live-build needs
+  # more workspace headroom, so use the 50 GB medium runner for ISO creation.
   tags:
-    - saas-linux-small-amd64
+    - saas-linux-medium-amd64
   timeout: 90m
   script:
     # Fail before the expensive ISO build if its permanent update trust anchor is missing.
     - 'test -n "${ZENOVA_APT_PUBLIC_KEY_B64:-}" && test -n "${ZENOVA_APT_REPOSITORY_URL:-}" && test -n "${ZENOVA_APT_SIGNING_FINGERPRINT:-}"'
     - apt-get update
     - apt-get install -y --no-install-recommends git bash ca-certificates curl util-linux live-build debootstrap squashfs-tools xorriso gnupg
+    - apt-get clean && rm -rf /var/lib/apt/lists/*
     # GitLab's /builds workspace is commonly nodev; use /work for debootstrap and the live-build chroot.
     - mkdir -p /work/zenova-device-probe
     - cp -a /dev/null /work/zenova-device-probe/null
@@ -77,7 +80,16 @@ build-iso:
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb bootstrap
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && bash scripts/diagnose-live-build-runner.sh chroot
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb chroot
-    - cd "/work/zenova-build-${CI_JOB_ID}/source" && test -x chroot/usr/bin/calamares && test -s chroot/etc/calamares/settings.conf && test -s chroot/etc/calamares/modules/partition.conf && test -s chroot/etc/calamares/modules/unpackfs.conf && test -s chroot/etc/calamares/modules/bootloader.conf && test -s chroot/etc/calamares/modules/finished.conf && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/partition/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/bootloader/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/welcome/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/locale/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/keyboard/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/partition/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/users/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/summary/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/mount/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/unpackfs/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/machineid/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/fstab/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/localecfg/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/initramfs/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/networkcfg/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/hwclock/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/bootloader/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/umount/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/finished/module.desc && test -s chroot/etc/default/grub.d/zenova-os-prober.cfg && test -s chroot/usr/share/applications/zenova-installer.desktop && dpkg-query --admindir=chroot/var/lib/dpkg -W -f='${Status}' zenova-desktop | grep -q 'install ok installed'
+    - |
+      cd "/work/zenova-build-${CI_JOB_ID}/source"
+      audit_output="$(chroot chroot dpkg --audit)"
+      if [ -n "$audit_output" ]; then
+        printf '%s\\n' "$audit_output" >&2
+        echo "BUILD_BLOCKED: dpkg reports unconfigured or incomplete packages in the live system." >&2
+        exit 1
+      fi
+      chroot chroot apt-get check
+    - cd "/work/zenova-build-${CI_JOB_ID}/source" && test -x chroot/usr/bin/calamares && test -x chroot/usr/bin/gtkgreet && test -x chroot/usr/bin/zenova-live-greeter && test -s chroot/usr/lib/zenova/live_welcome.py && test -s chroot/usr/lib/zenova/user_config_migrate.py && test -s chroot/etc/wlogout/layout && test -s chroot/etc/calamares/settings.conf && test -s chroot/etc/calamares/modules/partition.conf && test -s chroot/etc/calamares/modules/unpackfs.conf && test -s chroot/etc/calamares/modules/bootloader.conf && test -s chroot/etc/calamares/modules/finished.conf && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/partition/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/bootloader/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/welcome/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/locale/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/keyboard/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/partition/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/users/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/summary/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/mount/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/unpackfs/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/machineid/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/fstab/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/localecfg/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/initramfs/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/networkcfg/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/hwclock/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/bootloader/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/umount/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/finished/module.desc && test -s chroot/etc/default/grub.d/zenova-os-prober.cfg && test -s chroot/usr/share/applications/zenova-installer.desktop && dpkg-query --admindir=chroot/var/lib/dpkg -W -f='${Status}' zenova-desktop | grep -q 'install ok installed'
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb binary
     - mkdir -p "$CI_PROJECT_DIR/zenova-iso"
     - cp "/work/zenova-build-${CI_JOB_ID}/source"/*.iso "$CI_PROJECT_DIR/zenova-iso/"
