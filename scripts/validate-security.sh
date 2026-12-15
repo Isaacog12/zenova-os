@@ -70,7 +70,8 @@ for file in "$security_center" "$updater" \
   "$root/docs/SECURITY-HARDENING-REQUIREMENTS.md" \
   "$root/docs/RUNTIME-SECURITY-AUDIT.md" \
   "$root/scripts/audit-attack-surface.sh" \
-  "$root/config/includes.chroot/usr/bin/zenova-update-notify"; do
+  "$root/config/includes.chroot/usr/bin/zenova-update-notify" \
+  "$root/config.includes.chroot/usr/bin/zenova-windows-app"; do
   test -s "$file" || { echo "Missing security file: $file" >&2; exit 1; }
 done
 
