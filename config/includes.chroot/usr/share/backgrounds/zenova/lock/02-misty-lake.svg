@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-label="Misty Lake">
+<defs>
+ <linearGradient id="base" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#182544"/><stop offset="1" stop-color="#a06b83"/></linearGradient>
+ <linearGradient id="flow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7b9bc"/><stop offset=".52" stop-color="#8aa8e8"/><stop offset="1" stop-color="#f3e9ff"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#f7b9bc" stop-opacity=".58"/><stop offset="1" stop-color="#f7b9bc" stop-opacity="0"/></radialGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="46"/></filter>
+ <filter id="shadow"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect width="1920" height="1080" fill="url(#base)"/>
+
+<circle cx="1460" cy="230" r="340" fill="url(#glow)" filter="url(#soft)"/>
+<path d="M0 660L280 350 500 570 760 270 1040 610 1320 320 1590 590 1820 390 2020 650V1080H0Z" fill="#394667" opacity=".85"/>
+<path d="M0 730L280 450 500 650 760 370 1040 700 1320 420 1590 680 1820 500 2020 740V1080H0Z" fill="#263653"/>
+<path d="M0 760Q480 700 960 760T1920 750V1080H0Z" fill="#182c49"/>
+<path d="M0 850Q480 790 960 850T1920 840V1080H0Z" fill="#101f38"/>
+<path d="M0 880Q480 820 960 880T1920 870" fill="none" stroke="#f1b9c4" stroke-width="4" opacity=".4"/>
+<path d="M0 950Q480 890 960 950T1920 940" fill="none" stroke="#b2c5ec" stroke-width="3" opacity=".32"/>
+
+<rect width="1920" height="1080" fill="url(#glow)" opacity=".2"/>
+</svg>
