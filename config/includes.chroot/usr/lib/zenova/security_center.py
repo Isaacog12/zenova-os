@@ -30,7 +30,7 @@ def flatpak_permissions() -> list[tuple[str, str]]:
     )
     apps = []
     for line in result.stdout.splitlines():
-        fields = line.split("\\t", 1)
+        fields = line.split("\t", 1)
         app_id = fields[0].strip()
         if not app_id:
             continue
@@ -49,12 +49,12 @@ def checks() -> list[tuple[str, str]]:
     updates = command("systemctl", "is-enabled", "unattended-upgrades.service")
     secure_boot = command("mokutil", "--sb-state")
     return [
-        ("AppArmor", apparmor + "\\n" + command("aa-status")),
-        ("Firewall", firewall + ("\\n" + zone if zone else "")),
-        ("Security audit logging", audit + "\\nAudit rules are installed under /etc/audit/rules.d."),
-        ("USB device control", "USBGuard service: " + usbguard + "\\nDeliberately disabled until a tested device allow-list and recovery path exist."),
+        ("AppArmor", apparmor + "\n" + command("aa-status")),
+        ("Firewall", firewall + ("\n" + zone if zone else "")),
+        ("Security audit logging", audit + "\nAudit rules are installed under /etc/audit/rules.d."),
+        ("USB device control", "USBGuard service: " + usbguard + "\nDeliberately disabled until a tested device allow-list and recovery path exist."),
         ("APT authentication", "APT secure defaults are configured; APT verifies signed repository metadata."),
-        ("Update policy", "Updates are checked/downloaded for review; installation requires user approval.\\n" + updates),
+        ("Update policy", "Updates are checked/downloaded for review; installation requires user approval.\n" + updates),
         ("Secure Boot", secure_boot),
         ("Kernel hardening", "Configured sysctl hardening is applied at boot; runtime verification is required."),
     ]
