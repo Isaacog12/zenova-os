@@ -128,7 +128,7 @@ class UpdateManager(Gtk.Application):
             result = subprocess.run(["pkexec", "apt-get", "upgrade", "-y"],
                                     text=True, capture_output=True,
                                     timeout=3600, check=False)
-            detail = (result.stdout + "\\n" + result.stderr)[-8000:]
+            detail = (result.stdout + "\n" + result.stderr)[-8000:]
             GLib.idle_add(self._show_install_result, result.returncode, detail)
         except (OSError, subprocess.TimeoutExpired) as error:
             GLib.idle_add(self._show_install_result, 1, str(error))
