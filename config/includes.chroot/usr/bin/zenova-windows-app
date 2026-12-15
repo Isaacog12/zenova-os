@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  echo "Usage: zenova-windows-app {install|run} FILE.exe|FILE.msi" >&2
+  exit 2
+}
+[[ $# -eq 2 ]] || usage
+action="$1"
+file="$(realpath -- "$2")"
+[[ -f "$file" ]] || { echo "File not found: $file" >&2; exit 1; }
+case "${file,,}" in
+  *.exe|*.msi) ;;
+  *) echo "Only Windows .exe and .msi installers/applications are supported." >&2; exit 1 ;;
+esac
+command -v zenity >/dev/null 2>&1 || { echo "Zenova GUI confirmation requires zenity." >&2; exit 1; }
+command -v wine >/dev/null 2>&1 || {
+  zenity --question --title="Enable Windows app support" --text="Wine is not installed. Install Wine and Winetricks from the configured Debian repositories?" || exit 0
+  pkexec apt-get install --no-install-recommends wine wine64 winetricks
+}
+command -v wine >/dev/null 2>&1 || { zenity --error --text="Wine installation did not provide the wine command."; exit 1; }
+export WINEPREFIX="${WINEPREFIX:-$HOME/.local/share/zenova/wine-prefix}"
+mkdir -p "$(dirname "$WINEPREFIX")"
+if [[ "$action" == install ]]; then
+  zenity --question --title="Install Windows application" --text="Run this Windows installer in your personal Wine environment?\n\n$file\n\nOnly install software you trust." || exit 0
+  wineboot -u
+  case "${file,,}" in
+    *.msi) wine msiexec /i "$file" ;;
+    *.exe) wine "$file" ;;
+  esac
+elif [[ "$action" == run ]]; then
+  case "${file,,}" in
+    *.msi) wine msiexec /i "$file" ;;
+    *.exe) wine "$file" ;;
+  esac
+else
+  usage
+fi
