@@ -47,6 +47,10 @@ test -s "$root/config/includes.chroot/usr/share/applications/zenova-security-cen
 test -s "$root/docs/SECURITY-ARCHITECTURE.md"
 test -s "$root/docs/SECURITY-TEST-PLAN.md"
 test -s "$root/docs/USB-DEVICE-SECURITY.md"
+test -s "$root/docs/SECURITY-HARDENING-REQUIREMENTS.md"
+grep -q '"Attack surface"' "$root/config/includes.chroot/usr/lib/zenova/security_center.py"
+grep -q '"Disk encryption and TPM"' "$root/config/includes.chroot/usr/lib/zenova/security_center.py"
+grep -q '"Runtime kernel protections"' "$root/config/includes.chroot/usr/lib/zenova/security_center.py"
 python3 -m py_compile "$root/config/includes.chroot/usr/lib/zenova/security_center.py"
 python3 -m unittest discover -s "$root/tests" -p 'test_security_config.py' -v
 echo "Zenova security configuration checks: OK"
