@@ -20,7 +20,7 @@ class UpdateNotificationTests(unittest.TestCase):
         service = SERVICE.read_text()
         timer = TIMER.read_text()
         self.assertIn("ExecStart=/usr/bin/bash /usr/bin/zenova-update-notify", service)
-        self.assertIn("OnUnitActiveSec=6h", timer)
+        self.assertIn("OnCalendar=*-*-* 00/6:00:00", timer)
         self.assertIn("Persistent=true", timer)
 
 
