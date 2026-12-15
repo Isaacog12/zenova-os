@@ -19,7 +19,7 @@ validate:
   script:
     - apt-get update
     - apt-get install -y --no-install-recommends git bash python3 python3-yaml ca-certificates dpkg-dev desktop-file-utils
-    - cd "$CI_PROJECT_DIR" && bash -n scripts/configure-zenova-apt-source.sh && bash -n scripts/build-signed-apt-repository.sh && bash -n scripts/check-build-host.sh && bash -n scripts/verify-checksum.sh && bash -n scripts/validate-desktop.sh && bash -n scripts/install-windows-compat.sh && bash -n scripts/install-android-compat.sh && bash -n scripts/validate-security.sh && bash -n scripts/zenova-hardware-report.sh && bash -n scripts/diagnose-live-build-runner.sh
+    - cd "$CI_PROJECT_DIR" && bash -n scripts/configure-zenova-apt-source.sh && bash -n scripts/build-signed-apt-repository.sh && bash -n scripts/check-build-host.sh && bash -n scripts/verify-checksum.sh && bash -n scripts/validate-desktop.sh && bash -n scripts/install-windows-compat.sh && bash -n scripts/install-android-compat.sh && bash -n scripts/validate-security.sh && bash -n scripts/zenova-hardware-report.sh && bash -n scripts/diagnose-live-build-runner.sh && bash -n scripts/validate-live-iso.sh
     - cd "$CI_PROJECT_DIR" && sh -n config/auto/config && sh -n config/hooks/normal/010-enable-greetd.hook.chroot
     - cd "$CI_PROJECT_DIR" && find scripts config -type f \( -name '*.sh' -o -name '*.bash' \) -print0 | xargs -0 -r -n1 bash -n
     - cd "$CI_PROJECT_DIR" && python3 -m compileall -q installer scripts config/includes.chroot/usr/lib/zenova tests
@@ -81,6 +81,9 @@ build-iso:
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb binary
     - mkdir -p "$CI_PROJECT_DIR/zenova-iso"
     - cp "/work/zenova-build-${CI_JOB_ID}/source"/*.iso "$CI_PROJECT_DIR/zenova-iso/"
+    - ISO_FILE="$(find "$CI_PROJECT_DIR/zenova-iso" -maxdepth 1 -type f -name '*.iso' -print -quit)"
+    - test -n "$ISO_FILE" && test -s "$ISO_FILE"
+    - cd "$CI_PROJECT_DIR" && bash scripts/validate-live-iso.sh "$ISO_FILE"
     - cd "$CI_PROJECT_DIR/zenova-iso" && sha256sum *.iso > SHA256SUMS && sha256sum --check SHA256SUMS
     # Store the large ISO in the Generic Package Registry, not the size-limited job-artifact archive.
     - ISO_FILE="$(find "$CI_PROJECT_DIR/zenova-iso" -maxdepth 1 -type f -name '*.iso' -print -quit)"
