@@ -57,8 +57,8 @@ for required in \
   /usr/lib/systemd/user/zenova-config-migrate.service \
   /etc/greetd/config.toml \
   /etc/zenova/wlgreet.toml \
-  /etc/wlogout/layout \
-  /etc/wlogout/style.css \
+  /usr/lib/zenova/wlogout-layout \
+  /usr/lib/zenova/wlogout-style.css \
   /usr/share/keyrings/zenova-archive-keyring.gpg \
   /etc/apt/sources.list.d/zenova.list; do
   grep -Fq "$required" "$tmp/filesystem-list.txt" || {
