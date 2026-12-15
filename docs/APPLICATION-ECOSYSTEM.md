@@ -6,7 +6,7 @@ Zenova presents a consistent first-party application layer on top of well-mainta
 |---|---|
 | App Store | GNOME Software with Debian and Flatpak support |
 | File Manager | Thunar with a Zenova launcher |
-| Settings | Zenova Control Center settings pages |
+| Settings | New Zenova GTK4 Settings hub linking display, sound, network, Bluetooth, power, hardware, security and updates |
 | Control Center | Existing GTK4 Zenova Control Center |
 | Update Manager | Existing user-approved Zenova updater |
 | Security Center | Existing Zenova security dashboard |
