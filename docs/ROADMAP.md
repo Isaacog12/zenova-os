@@ -101,11 +101,15 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 - [x] Add an initial GTK update manager that refreshes APT metadata, previews upgrade candidates and requires an explicit Install click plus administrator authorization
 - [x] Add initial Debian packaging metadata and a script for the Zenova desktop components
 - [ ] Verify Zenova package build and contents in CI
-- [ ] Add background update notifications, release channels, signed Zenova release metadata, unattended security policy and tested rollback/recovery\n- [ ] Choose and provision official Zenova APT repository hosting
-- [ ] Protect production signing keys and implement signed APT repository metadata
+- [x] Add a cached-APT background update check and desktop notification timer (not runtime tested)
+- [x] Add a fail-closed signed APT repository metadata builder that requires an external private key and approved fingerprint
+- [ ] Choose and provision official Zenova APT repository hosting and deployment
+- [ ] Protect production signing keys; document expiry, rotation, revocation and recovery
+- [ ] Publish signed APT metadata and Zenova packages through an approval-gated workflow
 - [ ] Connect the updater to the signed Zenova package channel
-- [ ] Zenova signed update repository and metadata
-- [ ] Signed release manifests and key rotation/recovery plan
+- [ ] Add stable/beta channels and signed Zenova release manifests
+- [ ] Add release notes, graphical scheduling and per-package selection
+- [ ] Test failed-update recovery, rollback and major-version migration
 - [ ] Preserve user settings, themes and data through supported upgrades
 - [x] Versioned configuration schemas and migration tests (desktop preferences v1 to v3)
 - [ ] Failed-update recovery and rollback tests
@@ -114,16 +118,19 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 - [ ] SBOM, vulnerability scanning and dependency review
 
 ## M4 — Applications and compatibility
-- [x] GNOME Software package center with Debian and Flatpak plugins included
-- [x] Optional Wine/Winetricks installation script
-- [ ] Configure and verify a default Flatpak remote
-- [ ] AppImage integration and FUSE compatibility tests
-- [ ] Wine installer and representative Windows app tests
-- [ ] Proton/Steam opt-in and GPU support tests
-- [x] Optional Waydroid installation script using Debian Trixie backports, binder check and low-memory warning
-- [ ] Android runtime boot and APK compatibility tests
-- [ ] Chrome installed through an official supported distribution channel
-- [ ] App Store compatibility labels for Linux, Windows and Android software
+- [x] Include GNOME Software with Debian and Flatpak plugins for Linux app install/update/removal
+- [x] Add a user-confirmed Wine install and EXE/MSI installer/launch helper (source only; not runtime tested)
+- [x] Add a per-user Wine prefix path and Winetricks package installation option
+- [ ] Verify Flatpak remote setup and Flathub application lifecycle
+- [ ] Add AppImage integration and FUSE compatibility tests
+- [ ] Add a tested Windows application compatibility database and labels
+- [ ] Test common Windows apps across graphics, audio, networking, updates and uninstall
+- [ ] Add optional Waydroid installation from a verified supported source
+- [ ] Add APK install interface and Android launcher integration
+- [ ] Add binder/GPU/memory hardware compatibility checks for Waydroid
+- [ ] Test Android runtime boot and representative APKs
+- [ ] Add Proton/Steam opt-in and GPU support tests
+- [ ] Add Chrome only through an official supported distribution channel
 
 ## M5 — Release qualification
 - [ ] Hardware test matrix across Intel, AMD, NVIDIA and software rendering
