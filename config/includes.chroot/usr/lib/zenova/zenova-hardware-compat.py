@@ -56,6 +56,14 @@ def build_report():
     lines.append("Kernel driver bindings:")
     bindings = re.findall(r"(?m)^\s*(?:Kernel driver in use|Kernel modules):.*$", pci)
     lines.extend("  " + x.strip() for x in bindings[:30])
+    lines += ["", "[GPU ACCELERATION AND USB]"]
+    renderer = run(["glxinfo", "-B"])
+    renderer_lines = [line.strip() for line in renderer.splitlines()
+                      if line.strip().startswith(("OpenGL vendor string:", "OpenGL renderer string:", "OpenGL version string:"))]
+    lines.extend(renderer_lines or ["OpenGL renderer: NOT CONFIRMED (glxinfo unavailable or no graphical session)"])
+    usb = run(["lsusb", "-t"])
+    lines.append("USB topology:")
+    lines.extend("  " + line for line in usb.splitlines()[:30]) if usb else lines.append("  Not available")
     lines += ["", "[LAPTOP FEATURES]"]
     wifi = devices("/sys/class/net/*/wireless")
     lines.append(status_line("Wi-Fi", "DETECTED" if wifi else "NOT DETECTED", "wireless interface exists" if wifi else "may be absent, blocked, or driver not loaded"))
@@ -76,8 +84,26 @@ def build_report():
     drm = devices("/sys/class/drm/card*-*")
     connected = [Path(p).name for p in drm if read(p + "/status") == "connected"]
     lines.append(status_line("External display", "CONNECTED DISPLAY DETECTED" if connected else "NO EXTERNAL DISPLAY DETECTED", ", ".join(connected) if connected else "connect a display and rerun"))
+    lines += ["", "[THERMAL AND POWER HARDWARE]"]
+    cpu_policies = devices("/sys/devices/system/cpu/cpufreq/policy*")
+    for policy in cpu_policies[:16]:
+        name = Path(policy).name
+        governor = read(policy + "/scaling_governor") or "unknown"
+        driver = read(policy + "/scaling_driver") or "unknown"
+        lines.append(status_line(name, "AVAILABLE", f"driver={driver}; governor={governor}"))
+    if not cpu_policies:
+        lines.append("CPU frequency scaling: no cpufreq policy interface detected")
+    thermal_zones = devices("/sys/class/thermal/thermal_zone*")
+    lines.append(status_line("Thermal zones", "DETECTED" if thermal_zones else "NOT DETECTED",
+                             ", ".join(read(p + "/type") or Path(p).name for p in thermal_zones[:12])))
+    sensor_data = run(["sensors"])
+    lines.append("Sensor readings:")
+    lines.extend("  " + line for line in sensor_data.splitlines()[:40]) if sensor_data else lines.append("  Not available (lm-sensors may need configuration)")
+    rfkill = run(["rfkill", "list"])
+    lines.append("Radio block state:")
+    lines.extend("  " + line for line in rfkill.splitlines()[:30]) if rfkill else lines.append("  Not available")
     lines += ["", "[DRIVER AND SERVICE CHECKS]"]
-    for command, label in [("lspci", "PCI inventory"), ("lsusb", "USB inventory"), ("rfkill", "Radio block state"), ("libinput", "Input diagnostics"), ("fwupdmgr", "Firmware update capability")]:
+    for command, label in [("lspci", "PCI inventory"), ("lsusb", "USB inventory"), ("rfkill", "Radio block state"), ("libinput", "Input diagnostics"), ("sensors", "Thermal sensor diagnostics"), ("glxinfo", "OpenGL renderer diagnostics"), ("fwupdmgr", "Firmware update capability")]:
         lines.append(status_line(label, "AVAILABLE" if shutil.which(command) else "TOOL NOT INSTALLED"))
     lines += ["", "[QUALIFICATION STATUS]",
       "This inventory is not a certification that the laptop is fully supported.",
