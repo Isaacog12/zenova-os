@@ -1,42 +1,65 @@
 # Zenova Development Roadmap
 
+Status reflects source code committed to `main`; it does not imply a successful
+build or runtime test. CI and QEMU validation remain release gates.
+
 ## M0 — Repository and build foundation
 - [x] Initial architecture, security, hardware and installer specifications
-- [x] Minimal Debian live-build configuration
-- [ ] First CI image build succeeds
+- [x] Debian 13 live-build configuration and package profiles
+- [ ] First CI image build succeeds (runner/build currently failing; diagnose)
 - [ ] Boot test in QEMU documented
 
 ## M1 — Usable live desktop
-- [ ] Select lightweight compositor and panel
-- [ ] Zenova theme, launcher, settings and system tray
-- [ ] Keyboard, touchpad, display and network usability
-- [ ] 4 GB memory profile tested
+- [x] Select lightweight Wayland compositor and panel (labwc + Waybar)
+- [x] Launcher, terminal, file manager, notification daemon and session defaults
+- [x] Zenova dark theme baseline and SVG application icon
+- [x] Zenova Control Center first GTK4 implementation
+- [ ] Login/session lifecycle validated in QEMU
+- [ ] Keyboard, touchpad, display, audio, network and Bluetooth tested
+- [ ] 4 GB memory profile measured and tuned
+- [ ] Software-rendering fallback validated on real hardware
 
 ## M2 — Safe installer
-- [ ] Hardware and disk inventory
-- [ ] Read-only partition plan preview
+- [x] Read-only hardware and whole-disk inventory implementation
+- [x] Non-destructive storage-plan preview implementation
+- [x] Unit tests written for mounted/read-only/small-disk refusal and erase acknowledgement
+- [ ] CI test run succeeds
+- [ ] Graphical preview validated in QEMU
+- [ ] Transaction executor for partitioning and formatting
 - [ ] Dual boot alongside Windows
 - [ ] Manual partitioning and unallocated-space installation
 - [ ] LUKS2 encryption
-- [ ] Explicit destructive confirmations
-- [ ] UEFI bootloader recovery
+- [ ] Explicit per-operation destructive confirmations
+- [ ] UEFI bootloader installation and recovery
+
+**Important:** the current installer is preview-only. It cannot partition, format,
+encrypt, copy the operating system or install a bootloader.
 
 ## M3 — Security and updates
-- [ ] Signed Zenova repository metadata
-- [ ] Signed release manifests
-- [ ] AppArmor profiles and firewall defaults
-- [ ] Secure Boot signing/key enrollment plan
-- [ ] SBOM and dependency scanning
+- [x] AppArmor enabled in the live boot command line
+- [x] Conservative sysctl hardening defaults
+- [x] Firewalld service enabled by the image hook
+- [x] Security design and installer safety invariants documented
+- [ ] Verify AppArmor enforcement and firewall behavior in a booted image
+- [ ] Zenova signed update repository and metadata
+- [ ] Signed release manifests and key rotation/recovery plan
+- [ ] AppArmor profiles for Zenova-owned services
+- [ ] Secure Boot signing/key enrollment and recovery tests
+- [ ] SBOM, vulnerability scanning and dependency review
 
 ## M4 — Applications and compatibility
-- [ ] Native package-manager front-end
-- [ ] Flatpak integration and permission UI
-- [ ] Wine/Proton opt-in
+- [x] GNOME Software package center with Debian and Flatpak plugins included
+- [x] Optional Wine/Winetricks installation script
+- [ ] Configure and verify a default Flatpak remote
+- [ ] AppImage integration and FUSE compatibility tests
+- [ ] Wine installer and representative Windows app tests
+- [ ] Proton/Steam opt-in and GPU support tests
 - [ ] Android runtime opt-in and hardware gating
 
 ## M5 — Release qualification
-- [ ] Hardware test matrix
-- [ ] Upgrade and rollback tests
-- [ ] Installer data-preservation tests
+- [ ] Hardware test matrix across Intel, AMD, NVIDIA and software rendering
+- [ ] Upgrade, rollback and recovery tests
+- [ ] Installer data-preservation tests using disposable virtual disks
 - [ ] Independent security review
-- [ ] Reproducible release build and checksums
+- [ ] Reproducible release build, checksums and signed artifacts
+- [ ] Alpha, Beta and Stable release criteria met
