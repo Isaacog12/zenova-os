@@ -12,7 +12,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
-from gi.repository import Gtk, Gdk, Gtk4LayerShell as LayerShell
+from gi.repository import Gtk, Gdk, GLib, Gtk4LayerShell as LayerShell
 
 from settings import apply_gtk_preferences, load_settings, theme_css
 
@@ -80,6 +80,10 @@ class ZenovaDock(Gtk.Application):
         self.reduced_motion = all_preferences.get("appearance", {}).get("reduced_motion", False)
         self.icon_size = int(self.preferences.get("icon_size", 42))
         self.magnification = bool(self.preferences.get("magnification", True)) and not self.reduced_motion
+        self.auto_hide = bool(self.preferences.get("auto_hide", False))
+        self.edge_reveal = bool(self.preferences.get("edge_reveal", True))
+        self.hide_source = 0
+        self.edge_window = None
 
     def do_activate(self):
         if self.window:
@@ -153,7 +157,60 @@ class ZenovaDock(Gtk.Application):
 
         window.set_child(dock)
         self.window = window
-        window.present()
+        motion = Gtk.EventControllerMotion()
+        motion.connect("enter", self.on_dock_enter)
+        motion.connect("leave", self.on_dock_leave)
+        dock.add_controller(motion)
+        if self.auto_hide and self.edge_reveal:
+            self.create_edge_revealer(position)
+            self.edge_window.present()
+        else:
+            window.present()
+
+    def create_edge_revealer(self, position):
+        edge = Gtk.ApplicationWindow(application=self, title="Zenova Dock Edge")
+        edge.set_decorated(False)
+        edge.set_resizable(False)
+        edge.set_opacity(0.18)
+        if position in {"left", "right"}:
+            edge.set_default_size(3, 72)
+        else:
+            edge.set_default_size(72, 3)
+        LayerShell.init_for_window(edge)
+        LayerShell.set_namespace(edge, "zenova-dock-edge")
+        LayerShell.set_layer(edge, LayerShell.Layer.TOP)
+        LayerShell.set_anchor(edge, LayerShell.Edge.BOTTOM, position == "bottom")
+        LayerShell.set_anchor(edge, LayerShell.Edge.LEFT, position == "left")
+        LayerShell.set_anchor(edge, LayerShell.Edge.RIGHT, position == "right")
+        LayerShell.set_exclusive_zone(edge, -1)
+        LayerShell.set_keyboard_mode(edge, LayerShell.KeyboardMode.NONE)
+        edge.set_child(Gtk.Box())
+        motion = Gtk.EventControllerMotion()
+        motion.connect("enter", lambda *_: self.reveal_dock())
+        edge.add_controller(motion)
+        self.edge_window = edge
+
+    def reveal_dock(self):
+        if self.hide_source:
+            GLib.source_remove(self.hide_source)
+            self.hide_source = 0
+        if self.window:
+            self.window.present()
+
+    def on_dock_enter(self, *_):
+        if self.hide_source:
+            GLib.source_remove(self.hide_source)
+            self.hide_source = 0
+
+    def on_dock_leave(self, *_):
+        if self.auto_hide and self.hide_source == 0:
+            self.hide_source = GLib.timeout_add(650, self.hide_dock)
+
+    def hide_dock(self):
+        self.hide_source = 0
+        if self.auto_hide and self.window:
+            self.window.set_visible(False)
+        return GLib.SOURCE_REMOVE
 
     def on_enter(self, _controller, _x, _y, index):
         if not self.magnification:
