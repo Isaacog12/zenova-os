@@ -26,8 +26,8 @@ This audit separates source inspection from a successful CI execution. It does n
 
 ## Still unverified / external blockers
 
-- No successful GitLab pipeline run has been observed for the current feature branch. The GitLab account/runner must be accessible to execute the pipeline.
-- The `/work` device-node probe and chroot `/dev/null` check can detect a runner that cannot support live-build; they cannot grant missing container capabilities. If the runner denies device nodes or mount operations, the ISO build still needs a runner that supports the required operations.
+- No successful GitLab pipeline run has yet been verified for the current `main` branch. The GitLab account/runner must be accessible to execute the pipeline.
+- The jobs request GitLab's `saas-linux-small-amd64` hosted runner. GitLab documents this runner as an 8 GB RAM / 30 GB storage VM and documents hosted `saas-linux-*` runners as privileged for Docker-in-Docker. That is more capable than an ordinary unprivileged shared Docker runner, but it does not prove that every required mount/device operation works in this particular job. The pipeline now performs an actual private mount/unmount probe before `lb bootstrap`, then checks the generated chroot's writable `/dev/null` before `lb chroot`.
 - Generic Package Registry upload depends on the project's package registry being enabled and the CI job token being permitted to publish packages.
 - No successful current-branch ISO build, checksum verification, QEMU boot, installer test or physical USB qualification is recorded by this audit.
 - GitHub Actions currently reports a `startup_failure` run associated with a deleted legacy workflow named `BuildFailed`, with zero jobs. This is a workflow-dispatch/integration problem, not a failed test result from the active `.github/workflows/zenova-ci.yml` workflow.
@@ -42,7 +42,7 @@ Do not mark CI, ISO build, installer, security or hardware qualification complet
 **Current decision: NO-GO / BLOCKED / NOT VERIFIED.** It is not safe to tell the project owner that GitLab will pass.
 
 1. The previously reported billing-related GitLab account lock can prevent pipeline execution. The account's current status has not been checked from inside GitLab.
-2. If the account is unlocked, the `saas-linux-small-amd64` runner may still lack the device-node and mount capabilities required by debootstrap/live-build. The pipeline probes `/work` and the generated chroot's `/dev/null`, but those checks cannot grant capabilities.
+2. The configured `saas-linux-small-amd64` hosted runner is documented by GitLab as privileged, with 8 GB RAM and 30 GB storage. The pipeline now verifies a real private mount/unmount operation before bootstrap and verifies chroot `/dev/null` before package configuration. These checks provide early evidence, not a guarantee that the full live-build process will succeed.
 3. The HTTP 413 mitigation is in place by uploading the ISO to the Generic Package Registry, but this depends on registry enablement and job-token package-write permission.
 4. There is no successful current-branch GitLab pipeline evidence. Treat the pipeline as likely to remain blocked/fail until a real run proves otherwise.
 
