@@ -18,9 +18,8 @@ for service in firewalld auditd; do
   printf '%-12s %s\n' "$service" "${state:-unknown}"
   if [[ "$state" != active ]]; then failed=1; fi
 done
-apparmor="$(aa-enabled 2>/dev/null || true)"
-printf '%-12s %s\n' "AppArmor" "${apparmor:-unknown}"
-if [[ "$apparmor" != yes ]]; then failed=1; fi
+if aa-enabled >/dev/null 2>&1; then apparmor=enabled; else apparmor=disabled; failed=1; fi
+printf '%-12s %s\n' "AppArmor" "$apparmor"
 echo
 echo "== Remote services (must remain disabled unless explicitly approved) =="
 for service in ssh.service sshd.service telnet.socket rsh.socket vsftpd.service proftpd.service apache2.service nginx.service cockpit.socket xrdp.service; do
