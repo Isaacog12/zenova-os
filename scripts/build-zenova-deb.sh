@@ -24,9 +24,10 @@ dpkg --validate-version "$version" >/dev/null || {
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 pkg="$stage/zenova-desktop"
-install -d "$pkg/DEBIAN" "$pkg/usr/lib/zenova" "$pkg/usr/share/applications"
+install -d "$pkg/DEBIAN" "$pkg/usr/lib/zenova" "$pkg/usr/share/applications" "$pkg/etc/zenova"
 
 sed "s/@VERSION@/$version/g" "$template" > "$pkg/DEBIAN/control"
+install -m 0644 "$source_root/etc/zenova/defaults.json" "$pkg/etc/zenova/defaults.json"
 
 for name in dock.py launcher.py settings.py control_center.py first_run.py update_manager.py wallpaper.py installer_setup.py setup_wizard.py; do
   source="$source_root/usr/lib/zenova/$name"
