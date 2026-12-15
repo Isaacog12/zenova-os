@@ -1,0 +1,9 @@
+[Unit]
+Description=Apply additive, backed-up Zenova desktop configuration migrations
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/lib/zenova/user_config_migrate.py
+
+[Install]
+WantedBy=default.target
