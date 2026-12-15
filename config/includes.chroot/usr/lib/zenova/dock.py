@@ -1,0 +1,148 @@
+#!/usr/bin/python3
+"""Zenova's first native Wayland dock prototype.
+
+Runs as the logged-in user. It never performs privileged operations.
+"""
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gtk4LayerShell", "1.0")
+from gi.repository import Gtk, Gdk, Gtk4LayerShell as LayerShell
+
+
+CSS = b"""
+window { background: transparent; }
+.dock {
+  background: rgba(17, 22, 39, 0.90);
+  border: 1px solid rgba(154, 164, 214, 0.32);
+  border-radius: 22px;
+  padding: 8px 12px 9px 12px;
+}
+.dock-button {
+  background: transparent;
+  border: 0;
+  border-radius: 13px;
+  padding: 3px;
+  min-width: 48px;
+  min-height: 48px;
+}
+.dock-button:hover { background: rgba(255,255,255,0.10); }
+.dock-separator {
+  background: rgba(190, 198, 232, 0.35);
+  min-width: 1px;
+  min-height: 34px;
+  margin: 0 5px;
+}
+"""
+
+
+APPS = [
+    ("Launcher", "view-app-grid-symbolic", ["wofi", "--show", "drun"]),
+    ("Files", "system-file-manager", ["thunar"]),
+    ("Browser", "web-browser", ["firefox-esr"]),
+    ("Software", "system-software-install", ["gnome-software"]),
+    ("Settings", "preferences-system", ["python3", "/usr/lib/zenova/control_center.py"]),
+    ("Terminal", "utilities-terminal", ["foot"]),
+]
+
+
+def launch(command: list[str]) -> None:
+    executable = shutil.which(command[0])
+    if not executable:
+        return
+    try:
+        subprocess.Popen(
+            [executable, *command[1:]],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except OSError:
+        pass
+
+
+class ZenovaDock(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="name.zenova.Dock")
+        self.window = None
+        self.images: list[Gtk.Image] = []
+        self.buttons: list[Gtk.Button] = []
+
+    def do_activate(self):
+        if self.window:
+            self.window.present()
+            return
+
+        display = Gdk.Display.get_default()
+        provider = Gtk.CssProvider()
+        provider.load_from_data(CSS)
+        if display:
+            Gtk.StyleContext.add_provider_for_display(
+                display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            )
+
+        window = Gtk.ApplicationWindow(application=self, title="Zenova Dock")
+        window.set_decorated(False)
+        window.set_resizable(False)
+        window.set_default_size(390, 72)
+
+        LayerShell.init_for_window(window)
+        LayerShell.set_namespace(window, "zenova-dock")
+        LayerShell.set_layer(window, LayerShell.Layer.TOP)
+        LayerShell.set_anchor(window, LayerShell.Edge.BOTTOM, True)
+        LayerShell.set_anchor(window, LayerShell.Edge.LEFT, False)
+        LayerShell.set_anchor(window, LayerShell.Edge.RIGHT, False)
+        LayerShell.set_margin(window, LayerShell.Edge.BOTTOM, 12)
+        LayerShell.set_exclusive_zone(window, -1)
+        LayerShell.set_keyboard_mode(window, LayerShell.KeyboardMode.NONE)
+
+        dock = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
+        dock.add_css_class("dock")
+
+        for index, (label, icon_name, command) in enumerate(APPS):
+            if index == 4:
+                separator = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
+                separator.add_css_class("dock-separator")
+                dock.append(separator)
+
+            button = Gtk.Button()
+            button.set_tooltip_text(label)
+            button.add_css_class("dock-button")
+            image = Gtk.Image.new_from_icon_name(icon_name)
+            image.set_pixel_size(42)
+            button.set_child(image)
+            button.connect("clicked", lambda _button, cmd=command: launch(cmd))
+
+            motion = Gtk.EventControllerMotion()
+            motion.connect("enter", self.on_enter, index)
+            motion.connect("leave", self.on_leave)
+            button.add_controller(motion)
+
+            self.buttons.append(button)
+            self.images.append(image)
+            dock.append(button)
+
+        window.set_child(dock)
+        self.window = window
+        window.present()
+
+    def on_enter(self, _controller, _x, _y, index):
+        # A lightweight, discrete approximation of the macOS dock magnification.
+        for position, image in enumerate(self.images):
+            distance = abs(position - index)
+            image.set_pixel_size(60 if distance == 0 else 51 if distance == 1 else 44)
+
+    def on_leave(self, _controller):
+        for image in self.images:
+            image.set_pixel_size(42)
+
+
+if __name__ == "__main__":
+    raise SystemExit(ZenovaDock().run())
