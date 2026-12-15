@@ -27,6 +27,8 @@ atril
 xarchiver
 fonts-noto-core
 fonts-noto-color-emoji
+libfuse2t64
+fuse3
 gnome-software
 gnome-software-plugin-deb
 gnome-software-plugin-flatpak
