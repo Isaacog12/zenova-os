@@ -52,6 +52,8 @@ for required in \
   /usr/lib/zenova/update_manager.py \
   /etc/greetd/config.toml \
   /etc/greetd/environments \
+  /etc/wlogout/layout \
+  /etc/wlogout/style.css \
   /usr/share/keyrings/zenova-archive-keyring.gpg \
   /etc/apt/sources.list.d/zenova.list; do
   grep -Fq "$required" "$tmp/filesystem-list.txt" || {
