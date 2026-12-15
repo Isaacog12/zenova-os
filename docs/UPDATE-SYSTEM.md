@@ -189,12 +189,11 @@ The following remain image/base-system or migration-level changes and must
 not be promised as ordinary desktop package updates until separately packaged
 and tested:
 
-- Linux kernel, initramfs, firmware and hardware enablement.
+- Changes to the kernel flavor, boot integration, custom driver/firmware stack or hardware-support policy. Routine updates to already-installed Debian kernel, initramfs and firmware packages can arrive through the approved APT upgrade path.
 - Live-build boot configuration, bootloader/GRUB and partition/installer
   configuration, including Calamares modules and disk-layout behavior.
 - greetd/login and early-boot/live-session services and policies.
-- Base Debian package-profile changes and additions/removals of large system
-  dependencies.
+- Changes to the base Debian package profile that are not represented as package dependencies. New dependencies declared by the Zenova Debian package can be installed during its approved package upgrade.
 - Existing users' copied `~/.config/labwc`, Waybar, Wofi and other skeleton
   settings. Updating `/etc/skel` only affects newly created accounts; existing
   user configuration needs a versioned migration that preserves user edits.
