@@ -77,6 +77,8 @@ grep -Fq 'systemctl poweroff' "$root/config/includes.chroot/etc/wlogout/layout"
 grep -Fq 'labwc --session' "$root/config/includes.chroot/usr/bin/zenova-live-greeter"
 grep -Fq 'zenova-live-wlgreet-session' "$root/config/includes.chroot/usr/bin/zenova-live-greeter"
 grep -Fq 'wlgreet' "$root/config/includes.chroot/usr/bin/zenova-live-wlgreet-session"
+grep -Fq 'usermod -aG video _greetd' "$root/config/hooks/normal/010-enable-greetd.hook.chroot"
+grep -Fq 'usermod -aG video _greetd' "$root/scripts/build-zenova-deb.sh"
 grep -Fq '/usr/sbin/wlgreet' "$root/config/includes.chroot/usr/bin/zenova-live-wlgreet-session"
 grep -Fq '/etc/zenova/wlgreet.toml' "$root/config/includes.chroot/usr/bin/zenova-live-wlgreet-session"
 python3 - "$root" <<'PY'
