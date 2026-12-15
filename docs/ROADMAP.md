@@ -58,7 +58,8 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [x] Non-destructive storage-plan preview implementation
 - [x] Unit tests written for mounted/read-only/small-disk refusal and erase acknowledgement
 - [x] First-install setup foundation: account/password validation, IANA time-zone validation, read-only network and hardware inventory, password-free setup summary
-- [ ] Connect the setup flow to the graphical installer and target-system transaction executor
+- [x] GTK4 guided setup preview with account, time-zone, network, hardware and final-summary pages
+- [ ] Connect the setup flow to the graphical disk installer and target-system transaction executor
 - [ ] Add Wi-Fi selection and secure in-memory credential handoff to NetworkManager
 - [ ] Apply user creation, password hash, time zone and locale only to the installed target system
 - [ ] CI test run succeeds
