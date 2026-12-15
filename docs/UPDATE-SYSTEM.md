@@ -2,11 +2,10 @@
 
 ## Product behavior
 
-A user should be able to install Zenova once and receive future Zenova desktop,
-application and supported operating-system improvements without downloading a
-new ISO for every release. A full ISO remains available for fresh installations,
-recovery and major release migration; it is not the normal delivery mechanism
-for routine fixes.
+A user should install Zenova once and receive routine Zenova desktop, application
+and supported operating-system improvements through signed packages. A full ISO
+remains available for fresh installations, recovery and major release migration;
+it is not the normal delivery mechanism for routine fixes.
 
 The updater must notify the user, show what will change, and wait for explicit
 approval before installing updates.
@@ -23,54 +22,88 @@ approval before installing updates.
 4. **Major releases:** separately qualified migrations with compatibility
    checks, user-data preservation and a tested recovery path.
 
-## User experience
+## Current implementation
 
-- Check for updates in the background on a reasonable schedule.
-- Notify the user when updates are available.
-- Show package names, versions, release notes and restart requirements.
-- Allow the user to install now or defer.
-- Never silently install feature or major-release updates.
-- Keep the selected release channel visible and user-controlled.
-- Explain failures and provide a safe retry path.
+- GTK updater refreshes configured APT repositories through administrator
+  authentication, simulates a conservative `apt-get upgrade`, displays the
+  packages to be upgraded and waits for an explicit install action.
+- The update notification user service checks cached APT metadata every six
+  hours and displays a desktop notification. It does not install anything or
+  refresh metadata with elevated privileges.
+- The default timer can be disabled with
+  `systemctl --user disable --now zenova-update-notify.timer`. Users can
+  override its schedule with `systemctl --user edit zenova-update-notify.timer`.
+- `scripts/build-zenova-deb.sh` builds the Zenova desktop package.
+- `scripts/build-signed-apt-repository.sh` creates a Debian APT repository,
+  signs Release metadata and fails closed unless an externally supplied key
+  file and expected fingerprint are present. It never generates or commits a
+  signing key.
+
+These are development foundations. The notification timer, updater and signed
+repository builder have not yet passed end-to-end testing on an installed
+Zenova system.
+
+## Repository arrangement
+
+- `Isaacog12/zenova-os`: private source and release engineering.
+- `Isaacog12/zenova-apt`: public binary package and signed repository content.
+
+The public repository is currently documentation only. No APT source URL, Pages
+deployment, production signing key, public keyring package or publishing
+credential is configured. Do not add it to installed systems yet.
+
+## User experience still required
+
+- Display Zenova-specific release notes, package versions and restart notices.
+- Stable and beta channels with a clear, user-controlled channel selection.
+- Background notification preferences and a graphical update schedule.
+- Show per-package selection and explain packages that cannot be upgraded.
+- Major-version migration with compatibility checks and explicit consent.
+- Clear retry, recovery and support diagnostics after failed updates.
 
 ## Security requirements
 
-- Publish Zenova packages through an HTTPS Debian APT repository.
-- Require APT signature verification using a dedicated Zenova archive keyring
-  and a signed-by source entry. Never use trusted=yes or disable signature
-  checks.
-- Keep the repository signing private key out of Git and out of built images.
-  Signing should use a protected release secret or an offline release process.
-- Document key rotation, revocation and recovery before enabling the production
-  repository.
-- Validate release metadata and package compatibility before offering updates.
-- Do not execute git pull, downloaded shell scripts, or unsigned manifests as
+- Publish only over HTTPS with signed APT Release/InRelease metadata.
+- Install the public key in a dedicated keyring and configure the source with
+  `signed-by=`. Never use `trusted=yes` or disable signature checks.
+- Keep private signing keys outside Git, the ISO, package artifacts and public
+  repository. Use a protected signing environment or offline release process.
+- Verify the imported signing key fingerprint against a separately approved
+  value. Define expiry, rotation, revocation, backup and emergency replacement
+  before production activation.
+- Require a successful build/test pipeline and explicit release approval before
+  publishing packages.
+- Do not execute `git pull`, downloaded shell scripts, or unsigned manifests as
   root.
 
 ## Data preservation and recovery
 
-- Keep user data in /home and user preferences in versioned per-user config.
-- Treat /etc configuration as package-managed configuration with migrations.
+- Keep user data in `/home` and preferences in versioned per-user config.
+- Treat `/etc` configuration as package-managed configuration with migrations.
 - Test upgrades from every supported release before publishing.
-- Do not claim rollback support until the target filesystem/snapshot strategy
-  and recovery procedure have been implemented and tested.
+- Do not claim rollback support until a filesystem snapshot/recovery strategy
+  and its restore procedure have been implemented and tested.
 - Major OS upgrades remain disabled until a tested recovery path exists.
 
 ## Implementation status
 
-- [x] Initial GTK updater with an explicit install action for configured APT
-  packages (prototype; not yet a Zenova release channel).
-- [x] Initial zenova-desktop Debian package build script and package metadata.
-- [ ] Build and inspect the package in CI.
-- [ ] Add package versioning tied to Zenova releases.
+- [x] Initial GTK updater with explicit install consent for configured APT packages.
+- [x] Zenova desktop Debian package template and build script.
+- [x] Fail-closed signed APT repository metadata builder (requires an external key).
+- [x] Background cached-metadata check and desktop notification timer (not runtime tested).
+- [ ] Build and inspect the package in a successful CI run.
 - [ ] Choose and provision the official repository hosting endpoint.
-- [ ] Generate and protect the production archive signing key.
-- [ ] Publish signed APT metadata and Zenova packages.
-- [ ] Add a signed release manifest and stable/beta channel policy.
-- [ ] Extend the updater to show Zenova-specific release notes and updates.
-- [ ] Add background checks and desktop notifications.
-- [ ] Test user-data/config preservation and recovery before major upgrades.
+- [ ] Establish and document the production archive signing-key lifecycle.
+- [ ] Configure protected publishing credentials and an approval-gated publishing workflow.
+- [ ] Publish and verify signed APT metadata from a clean Debian Trixie amd64 environment.
+- [ ] Ship the public key and signed-by APT source in a tested Zenova release.
+- [ ] Implement stable/beta channels and signed Zenova release metadata.
+- [ ] Extend the updater with release notes, package selection and restart information.
+- [ ] Test notification preferences and graphical scheduling.
+- [ ] Test package upgrade, user-data preservation, failed-update recovery and rollback.
+- [ ] Implement and test a major-version migration mechanism.
 
-The package build script is a development artifact. No production repository URL
-or signing key is configured, and the current updater does not yet fetch Zenova
-project releases.
+No production repository URL or signing key is configured. The current updater
+does not yet fetch Zenova project releases. Do not publish a release or configure
+an installed machine against the public repository until the security and
+end-to-end test gates above pass.
