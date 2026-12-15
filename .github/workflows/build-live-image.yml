@@ -29,12 +29,12 @@ jobs:
         run: |
           bash -n scripts/check-build-host.sh
           bash -n scripts/verify-checksum.sh
-          test -s config/auto/config
+          sh -n config/auto/config
           test -s config/package-lists/zenova-base.list.chroot
 
       - name: Build development live image
         run: |
-          sudo lb config \
+          sudo lb config noauto \
             --distribution trixie \
             --architectures amd64 \
             --binary-images iso-hybrid \
