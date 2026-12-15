@@ -17,6 +17,7 @@ for file in \
   "$root/config/includes.chroot/usr/lib/zenova/launcher.py" \
   "$root/config/includes.chroot/usr/lib/zenova/settings.py" \
   "$root/config/includes.chroot/usr/lib/zenova/control_center.py" \
+  "$root/config/includes.chroot/usr/lib/zenova/first_run.py" \
   "$root/config/includes.chroot/etc/zenova/defaults.json"; do
   test -s "$file" || { echo "Missing desktop file: $file" >&2; exit 1; }
 done
@@ -47,7 +48,8 @@ python3 -m py_compile \
   "$root/config/includes.chroot/usr/lib/zenova/dock.py" \
   "$root/config/includes.chroot/usr/lib/zenova/launcher.py" \
   "$root/config/includes.chroot/usr/lib/zenova/settings.py" \
-  "$root/config/includes.chroot/usr/lib/zenova/control_center.py"
+  "$root/config/includes.chroot/usr/lib/zenova/control_center.py" \
+  "$root/config/includes.chroot/usr/lib/zenova/first_run.py"
 
 PYTHONPATH="$root/config/includes.chroot/usr/lib/zenova" python3 - <<'PY'
 import tempfile
