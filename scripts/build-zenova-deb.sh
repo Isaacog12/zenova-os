@@ -55,7 +55,10 @@ for relative in \
   etc/security/limits.d/90-zenova.conf \
   etc/sudoers.d/zenova-admin \
   etc/sysctl.d/90-zenova-hardening.conf \
-  etc/xdg/autostart/zenova-first-run.desktop; do
+  etc/xdg/autostart/zenova-first-run.desktop \
+  etc/greetd/config.toml \
+  etc/greetd/environments \
+  etc/greetd/zenova.css; do
   copy_conffile "$relative"
 done
 
