@@ -84,6 +84,7 @@ if grep -Eq '^(openssh-server|telnetd|vsftpd|proftpd-basic|xrdp|cockpit)$' "$bas
   exit 1
 fi
 
+grep -q 'unexpected_tcp' "$root/scripts/audit-attack-surface.sh"
 grep -q 'bwrap' "$windows_helper"
 grep -q -- '--unshare-net' "$windows_helper"
 grep -q 'disabled until a sandboxed workflow is implemented' "$winetricks_helper"
