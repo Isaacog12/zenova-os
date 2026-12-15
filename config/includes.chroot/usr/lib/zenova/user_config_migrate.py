@@ -55,7 +55,7 @@ def migrate_waybar(path: Path) -> bool:
     power = {
         "format": "⏻",
         "tooltip": "Power options · shutdown · restart · sleep · lock",
-        "on-click": "wlogout",
+        "on-click": "wlogout --layout /usr/lib/zenova/wlogout-layout --css /usr/lib/zenova/wlogout-style.css",
     }
     if "custom/power" not in config:
         config["custom/power"] = power
@@ -97,7 +97,7 @@ def migrate_labwc_menu(path: Path) -> bool:
     changed = False
     entries = {
         "Lock screen": "python3 /usr/lib/zenova/lock_screen.py",
-        "Power options": "wlogout",
+        "Power options": "wlogout --layout /usr/lib/zenova/wlogout-layout --css /usr/lib/zenova/wlogout-style.css",
     }
     for label, command in entries.items():
         if any(item.get("label") == label for item in menu.findall("item")):
@@ -123,7 +123,7 @@ def migrate_labwc_keys(path: Path) -> bool:
     if keyboard.find("./keybind[@key='XF86PowerOff']") is not None:
         return False
     keybind = ET.SubElement(keyboard, "keybind", {"key": "XF86PowerOff"})
-    ET.SubElement(keybind, "action", {"name": "Execute", "command": "wlogout"})
+    ET.SubElement(keybind, "action", {"name": "Execute", "command": "wlogout --layout /usr/lib/zenova/wlogout-layout --css /usr/lib/zenova/wlogout-style.css"})
     _backup(path)
     ET.indent(tree, space="  ")
     _atomic_write(path, ET.tostring(root, encoding="unicode") + "\n")
