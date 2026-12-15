@@ -55,6 +55,122 @@ grep -q 'systemctl enable greetd.service' "$hook"
 grep -q 'chmod 0755 /usr/lib/zenova/set-live-password.sh /usr/bin/zenova-live-greeter' "$hook"
 grep -q 'chpasswd --crypt-method YESCRYPT' "$live_password"
 grep -q 'ConditionKernelCommandLine=boot=live' "$live_service"
+grep -q '^After=live-config.servicegrep -q 'Requires=zenova-live-password.service' "$greetd_dropin"
+grep -q '/usr/bin/zenova-live-greeter' "$root/config/includes.chroot/etc/greetd/config.toml"
+grep -q 'Temporary live password:' "$live_greeter"
+
+grep -q 'systemctl enable firewalld.service' "$hook"
+grep -q 'systemctl enable auditd.service' "$hook"
+grep -q 'systemctl disable usbguard.service' "$hook"
+grep -q '/etc/sudoers.d/' "$audit_rules"
+grep -q '/etc/apt/apt.conf.d/' "$audit_rules"
+grep -q 'package_changes' "$audit_rules"
+grep -q '^write_logs = yes$' "$auditd_conf"
+grep -q '^log_group = root$' "$auditd_conf"
+grep -q '^max_log_file_action = ROTATE$' "$auditd_conf"
+grep -q 'visudo -cf /etc/sudoers' "$hook"
+grep -q 'Defaults use_pty' "$sudoers"
+grep -q 'Defaults timestamp_timeout=5' "$sudoers"
+if grep -Eq 'NOPASSWD|!authenticate' "$sudoers"; then
+  echo "Unsafe passwordless sudo rule found" >&2
+  exit 1
+fi
+
+grep -q '^DefaultZone=public$' "$firewall"
+grep -q '<zone>' "$zone"
+grep -q 'No unsolicited inbound services' "$zone"
+if grep -Eq '^(openssh-server|telnetd|vsftpd|proftpd-basic|xrdp|cockpit)$' "$base"; then
+  echo "Unexpected remote service package in base image" >&2
+  exit 1
+fi
+
+grep -q 'unexpected_tcp' "$root/scripts/audit-attack-surface.sh"
+grep -q 'bwrap' "$windows_helper"
+grep -q -- '--unshare-net' "$windows_helper"
+grep -q 'disabled until a sandboxed workflow is implemented' "$winetricks_helper"
+
+for file in "$security_center" "$updater" "$live_password" "$live_greeter" \
+  "$live_service" "$greetd_dropin" "$windows_helper" "$winetricks_helper" "$notify_helper" "$auditd_conf" \
+  "$root/config/includes.chroot/usr/share/applications/zenova-security-center.desktop" \
+  "$root/docs/SECURITY-ARCHITECTURE.md" \
+  "$root/docs/SECURITY-TEST-PLAN.md" \
+  "$root/docs/USB-DEVICE-SECURITY.md" \
+  "$root/docs/SECURITY-HARDENING-REQUIREMENTS.md" \
+  "$root/docs/RUNTIME-SECURITY-AUDIT.md" \
+  "$root/scripts/audit-attack-surface.sh"; do
+  test -s "$file" || { echo "Missing security file: $file" >&2; exit 1; }
+done
+
+bash -n "$root/scripts/audit-attack-surface.sh"
+bash -n "$root/scripts/validate-security.sh"
+bash -n "$notify_helper"
+bash -n "$windows_helper"
+bash -n "$winetricks_helper"
+bash -n "$live_greeter"
+bash -n "$live_password"
+python3 -m py_compile "$security_center" "$updater"
+python3 -m unittest discover -s "$root/tests" -p 'test_security_config.py' -v
+
+echo "Zenova security configuration checks: OK"
+ "$live_service"
+grep -q '^Before=greetd.servicegrep -q 'Requires=zenova-live-password.service' "$greetd_dropin"
+grep -q '/usr/bin/zenova-live-greeter' "$root/config/includes.chroot/etc/greetd/config.toml"
+grep -q 'Temporary live password:' "$live_greeter"
+
+grep -q 'systemctl enable firewalld.service' "$hook"
+grep -q 'systemctl enable auditd.service' "$hook"
+grep -q 'systemctl disable usbguard.service' "$hook"
+grep -q '/etc/sudoers.d/' "$audit_rules"
+grep -q '/etc/apt/apt.conf.d/' "$audit_rules"
+grep -q 'package_changes' "$audit_rules"
+grep -q '^write_logs = yes$' "$auditd_conf"
+grep -q '^log_group = root$' "$auditd_conf"
+grep -q '^max_log_file_action = ROTATE$' "$auditd_conf"
+grep -q 'visudo -cf /etc/sudoers' "$hook"
+grep -q 'Defaults use_pty' "$sudoers"
+grep -q 'Defaults timestamp_timeout=5' "$sudoers"
+if grep -Eq 'NOPASSWD|!authenticate' "$sudoers"; then
+  echo "Unsafe passwordless sudo rule found" >&2
+  exit 1
+fi
+
+grep -q '^DefaultZone=public$' "$firewall"
+grep -q '<zone>' "$zone"
+grep -q 'No unsolicited inbound services' "$zone"
+if grep -Eq '^(openssh-server|telnetd|vsftpd|proftpd-basic|xrdp|cockpit)$' "$base"; then
+  echo "Unexpected remote service package in base image" >&2
+  exit 1
+fi
+
+grep -q 'unexpected_tcp' "$root/scripts/audit-attack-surface.sh"
+grep -q 'bwrap' "$windows_helper"
+grep -q -- '--unshare-net' "$windows_helper"
+grep -q 'disabled until a sandboxed workflow is implemented' "$winetricks_helper"
+
+for file in "$security_center" "$updater" "$live_password" "$live_greeter" \
+  "$live_service" "$greetd_dropin" "$windows_helper" "$winetricks_helper" "$notify_helper" "$auditd_conf" \
+  "$root/config/includes.chroot/usr/share/applications/zenova-security-center.desktop" \
+  "$root/docs/SECURITY-ARCHITECTURE.md" \
+  "$root/docs/SECURITY-TEST-PLAN.md" \
+  "$root/docs/USB-DEVICE-SECURITY.md" \
+  "$root/docs/SECURITY-HARDENING-REQUIREMENTS.md" \
+  "$root/docs/RUNTIME-SECURITY-AUDIT.md" \
+  "$root/scripts/audit-attack-surface.sh"; do
+  test -s "$file" || { echo "Missing security file: $file" >&2; exit 1; }
+done
+
+bash -n "$root/scripts/audit-attack-surface.sh"
+bash -n "$root/scripts/validate-security.sh"
+bash -n "$notify_helper"
+bash -n "$windows_helper"
+bash -n "$winetricks_helper"
+bash -n "$live_greeter"
+bash -n "$live_password"
+python3 -m py_compile "$security_center" "$updater"
+python3 -m unittest discover -s "$root/tests" -p 'test_security_config.py' -v
+
+echo "Zenova security configuration checks: OK"
+ "$live_service"
 grep -q 'Requires=zenova-live-password.service' "$greetd_dropin"
 grep -q '/usr/bin/zenova-live-greeter' "$root/config/includes.chroot/etc/greetd/config.toml"
 grep -q 'Temporary live password:' "$live_greeter"
