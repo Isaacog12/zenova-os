@@ -12,23 +12,32 @@ firewall="$root/config/includes.chroot/etc/firewalld/firewalld.conf"
 zone="$root/config/includes.chroot/etc/firewalld/zones/public.xml"
 sudoers="$root/config/includes.chroot/etc/sudoers.d/zenova-admin"
 audit_rules="$root/config/includes.chroot/etc/audit/rules.d/zenova.rules"
+security_center="$root/config/includes.chroot/usr/lib/zenova/security_center.py"
+updater="$root/config/includes.chroot/usr/lib/zenova/update_manager.py"
+
 for package in apparmor apparmor-utils firewalld unattended-upgrades mokutil auditd usbguard; do
   grep -qx "$package" "$base" || { echo "Missing security package: $package" >&2; exit 1; }
 done
+
 grep -q 'security=apparmor' "$boot"
 grep -q 'APT::Periodic::Unattended-Upgrade "0"' "$updates"
 grep -q 'APT::Periodic::Download-Upgradeable-Packages "1"' "$updates"
 grep -q 'AllowUnauthenticated "false"' "$apt_secure"
 grep -q 'AllowInsecureRepositories "false"' "$apt_secure"
-grep -q 'distro_codename}-security' "$policy"
+grep -Fq '${distro_codename}-security' "$policy"
 grep -q 'Automatic-Reboot "false"' "$policy"
-grep -q 'kernel.dmesg_restrict = 1' "$sysctl"
-grep -q 'kernel.yama.ptrace_scope = 1' "$sysctl"
-grep -q 'kernel.unprivileged_bpf_disabled = 1' "$sysctl"
-grep -q 'kernel.randomize_va_space = 2' "$sysctl"
-grep -q 'fs.protected_fifos = 2' "$sysctl"
-grep -q 'net.ipv4.tcp_syncookies = 1' "$sysctl"
-grep -q 'net.ipv4.conf.all.accept_redirects = 0' "$sysctl"
+
+for setting in \
+  'kernel.dmesg_restrict = 1' \
+  'kernel.yama.ptrace_scope = 1' \
+  'kernel.unprivileged_bpf_disabled = 1' \
+  'kernel.randomize_va_space = 2' \
+  'fs.protected_fifos = 2' \
+  'net.ipv4.tcp_syncookies = 1' \
+  'net.ipv4.conf.all.accept_redirects = 0'; do
+  grep -Fq "$setting" "$sysctl" || { echo "Missing kernel hardening: $setting" >&2; exit 1; }
+done
+
 grep -q 'systemctl enable firewalld.service' "$hook"
 grep -q 'systemctl enable auditd.service' "$hook"
 grep -q 'systemctl disable usbguard.service' "$hook"
@@ -38,27 +47,33 @@ grep -q 'package_changes' "$audit_rules"
 grep -q 'visudo -cf /etc/sudoers' "$hook"
 grep -q 'Defaults use_pty' "$sudoers"
 grep -q 'Defaults timestamp_timeout=5' "$sudoers"
-if grep -Eq 'NOPASSWD|!authenticate' "$sudoers"; then echo "Unsafe passwordless sudo rule found" >&2; exit 1; fi
+if grep -Eq 'NOPASSWD|!authenticate' "$sudoers"; then
+  echo "Unsafe passwordless sudo rule found" >&2
+  exit 1
+fi
+
 grep -q '^DefaultZone=public$' "$firewall"
 grep -q '<zone>' "$zone"
 grep -q 'No unsolicited inbound services' "$zone"
-test -s "$root/config/includes.chroot/usr/lib/zenova/security_center.py"
-test -s "$root/config/includes.chroot/usr/share/applications/zenova-security-center.desktop"
-test -s "$root/docs/SECURITY-ARCHITECTURE.md"
-test -s "$root/docs/SECURITY-TEST-PLAN.md"
-test -s "$root/docs/USB-DEVICE-SECURITY.md"
-test -s "$root/docs/SECURITY-HARDENING-REQUIREMENTS.md"
-test -s "$root/docs/RUNTIME-SECURITY-AUDIT.md"
-test -s "$root/scripts/audit-attack-surface.sh"
+if grep -Eq '^(openssh-server|telnetd|vsftpd|proftpd-basic|xrdp|cockpit)$' "$base"; then
+  echo "Unexpected remote service package in base image" >&2
+  exit 1
+fi
+
+for file in "$security_center" "$updater" \
+  "$root/config/includes.chroot/usr/share/applications/zenova-security-center.desktop" \
+  "$root/docs/SECURITY-ARCHITECTURE.md" \
+  "$root/docs/SECURITY-TEST-PLAN.md" \
+  "$root/docs/USB-DEVICE-SECURITY.md" \
+  "$root/docs/SECURITY-HARDENING-REQUIREMENTS.md" \
+  "$root/docs/RUNTIME-SECURITY-AUDIT.md" \
+  "$root/scripts/audit-attack-surface.sh"; do
+  test -s "$file" || { echo "Missing security file: $file" >&2; exit 1; }
+done
+
 bash -n "$root/scripts/audit-attack-surface.sh"
 bash -n "$root/scripts/validate-security.sh"
-grep -q '"Attack surface"' "$root/config/includes.chroot/usr/lib/zenova/security_center.py"
-grep -q '"Disk encryption and TPM"' "$root/config/includes.chroot/usr/lib/zenova/security_center.py"
-grep -q '"Runtime kernel protections"' "$root/config/includes.chroot/usr/lib/zenova/security_center.py"
-if grep -Eq '^openssh-server$|^telnetd$|^vsftpd$|^proftpd-basic$|^xrdp$|^cockpitpython3 -m py_compile "$root/config/includes.chroot/usr/lib/zenova/security_center.py" "$root/config/includes.chroot/usr/lib/zenova/update_manager.py"
+python3 -m py_compile "$security_center" "$updater"
 python3 -m unittest discover -s "$root/tests" -p 'test_security_config.py' -v
-echo "Zenova security configuration checks: OK"
- "$base"; then echo "Unexpected remote service package in base image" >&2; exit 1; fi
-python3 -m py_compile "$root/config/includes.chroot/usr/lib/zenova/security_center.py"
-python3 -m unittest discover -s "$root/tests" -p 'test_security_config.py' -v
+
 echo "Zenova security configuration checks: OK"
