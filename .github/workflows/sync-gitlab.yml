@@ -1,0 +1,36 @@
+name: Sync main to GitLab
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gitlab-main-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Push main to GitLab
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out GitHub main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Push commit to GitLab main
+        env:
+          GITLAB_MIRROR_TOKEN: ${{ secrets.GITLAB_MIRROR_TOKEN }}
+        shell: bash
+        run: |
+          set +x
+          if [[ -z "${GITLAB_MIRROR_TOKEN}" ]]; then
+            echo "GITLAB_MIRROR_TOKEN is not configured in GitHub repository secrets." >&2
+            exit 1
+          fi
+          git push "https://oauth2:${GITLAB_MIRROR_TOKEN}@gitlab.com/tife-gt/zenova-os.git" HEAD:refs/heads/main
