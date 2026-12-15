@@ -18,7 +18,7 @@ validate:
     - apt-get update
     - apt-get install -y --no-install-recommends git bash python3 ca-certificates
     - git clone --depth 1 https://github.com/Isaacog12/zenova-os.git zenova-source
-    - cd zenova-source && bash -n scripts/check-build-host.sh && bash -n scripts/verify-checksum.sh && bash -n scripts/validate-desktop.sh && bash -n scripts/install-windows-compat.sh && bash -n scripts/install-android-compat.sh && bash -n scripts/validate-security.sh && bash -n scripts/zenova-hardware-report.sh
+    - cd zenova-source && bash -n scripts/check-build-host.sh && bash -n scripts/verify-checksum.sh && bash -n scripts/validate-desktop.sh && bash -n scripts/install-windows-compat.sh && bash -n scripts/install-android-compat.sh && bash -n scripts/validate-security.sh && bash -n scripts/zenova-hardware-report.sh && bash -n scripts/diagnose-live-build-runner.sh
     - cd zenova-source && sh -n config/auto/config
     - cd zenova-source && test -s config/package-lists/zenova-base.list.chroot && test -s config/package-lists/zenova-desktop.list.chroot
     - cd zenova-source && bash scripts/validate-desktop.sh
