@@ -1,5 +1,9 @@
 #!/bin/sh
 # Zenova session startup. Optional helpers must never block the compositor.
+# First-run setup is per-user and never changes system settings without consent.
+if [ ! -f "$HOME/.config/zenova/first-run.json" ] && [ -r /usr/lib/zenova/first_run.py ]; then
+  (python3 /usr/lib/zenova/first_run.py >/dev/null 2>&1 || true) &
+fi
 command -v xdg-user-dirs-update >/dev/null 2>&1 && xdg-user-dirs-update >/dev/null 2>&1
 command -v lxpolkit >/dev/null 2>&1 && lxpolkit >/dev/null 2>&1 &
 command -v waybar >/dev/null 2>&1 && waybar >/dev/null 2>&1 &
