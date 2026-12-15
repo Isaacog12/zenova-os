@@ -17,7 +17,7 @@ validate:
   timeout: 20m
   script:
     - apt-get update
-    - apt-get install -y --no-install-recommends git bash python3 ca-certificates dpkg-dev
+    - apt-get install -y --no-install-recommends git bash python3 python3-yaml ca-certificates dpkg-dev
     - cd "$CI_PROJECT_DIR" && bash -n scripts/check-build-host.sh && bash -n scripts/verify-checksum.sh && bash -n scripts/validate-desktop.sh && bash -n scripts/install-windows-compat.sh && bash -n scripts/install-android-compat.sh && bash -n scripts/validate-security.sh && bash -n scripts/zenova-hardware-report.sh && bash -n scripts/diagnose-live-build-runner.sh
     - cd "$CI_PROJECT_DIR" && sh -n config/auto/config
     - cd "$CI_PROJECT_DIR" && test -s config/package-lists/zenova-base.list.chroot && test -s config/package-lists/zenova-desktop.list.chroot
