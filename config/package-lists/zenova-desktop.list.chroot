@@ -1,0 +1,32 @@
+# Zenova lightweight Wayland desktop profile for Debian 13 (Trixie).
+# Keep this profile composable: the base image can remain headless/minimal.
+labwc
+waybar
+wofi
+foot
+thunar
+firefox-esr
+greetd
+tuigreet
+network-manager-gnome
+pipewire
+pipewire-pulse
+wireplumber
+pavucontrol
+blueman
+brightnessctl
+grim
+slurp
+wl-clipboard
+mako-notifier
+swaybg
+swayidle
+swaylock
+wlogout
+xdg-desktop-portal
+xdg-desktop-portal-wlr
+xdg-desktop-portal-gtk
+dbus-user-session
+policykit-1-gnome
+fonts-dejavu-core
+adwaita-icon-theme
