@@ -29,10 +29,12 @@ for file in \
   "$root/config/includes.chroot/usr/lib/zenova/recovery.py" \
   "$root/config/includes.chroot/usr/lib/zenova/recovery_center.py" \
   "$root/config/includes.chroot/usr/bin/zenova-windows-app" \
+  "$root/config/includes.chroot/usr/bin/zenova-winetricks" \
   "$root/config/includes.chroot/usr/bin/zenova-update-notify" \
   "$root/config/includes.chroot/etc/skel/.config/systemd/user/zenova-update-notify.service" \
   "$root/config/includes.chroot/etc/skel/.config/systemd/user/zenova-update-notify.timer" \
   "$root/config/includes.chroot/usr/share/applications/zenova-windows-installer.desktop" \
+  "$root/config/includes.chroot/usr/share/applications/zenova-winetricks.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-setup.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-control-center.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-launcher.desktop" \
@@ -75,6 +77,7 @@ bash -n "$autostart"
 bash -n "$root/scripts/validate-desktop.sh"
 bash -n "$root/scripts/build-signed-apt-repository.sh"
 bash -n "$root/config/includes.chroot/usr/bin/zenova-windows-app"
+bash -n "$root/config/includes.chroot/usr/bin/zenova-winetricks"
 bash -n "$root/config/includes.chroot/usr/bin/zenova-update-notify"
 python3 -m py_compile \
   "$root/config/includes.chroot/usr/lib/zenova/dock.py" \
