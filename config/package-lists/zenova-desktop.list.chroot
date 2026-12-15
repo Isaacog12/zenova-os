@@ -49,6 +49,8 @@ fuse3
 gnome-software
 gnome-software-plugin-deb
 gnome-software-plugin-flatpak
+zenity
+libnotify-bin
 python3-gi
 gir1.2-gtk-4.0
 gir1.2-gtk4layershell-1.0
