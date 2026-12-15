@@ -54,6 +54,7 @@ jobs:
       - name: Sign and publish selected channel while preserving the other channel
         env:
           ZENOVA_APT_SIGNING_KEY_B64: ${{ secrets.ZENOVA_APT_SIGNING_KEY_B64 }}
+          ZENOVA_APT_SIGNING_KEY_PASSPHRASE: ${{ secrets.ZENOVA_APT_SIGNING_KEY_PASSPHRASE }}
           ZENOVA_APT_SIGNING_FINGERPRINT: ${{ vars.ZENOVA_APT_SIGNING_FINGERPRINT }}
           ZENOVA_APT_DEPLOY_TOKEN: ${{ secrets.ZENOVA_APT_DEPLOY_TOKEN }}
           ZENOVA_APT_SUITE: ${{ inputs.channel }}
@@ -62,6 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$ZENOVA_APT_SIGNING_KEY_B64"
+          test -n "$ZENOVA_APT_SIGNING_KEY_PASSPHRASE"
           test -n "$ZENOVA_APT_SIGNING_FINGERPRINT"
           test -n "$ZENOVA_APT_DEPLOY_TOKEN"
           publish_dir="$RUNNER_TEMP/zenova-apt-publish"
