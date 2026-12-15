@@ -1,9 +1,11 @@
-# Building the First Development Image
+# Building Zenova development images
 
-This is an experimental live image, not the final installer or desktop release.
+The current target is an experimental Debian 13 live image. It is not a
+production installer or stable OS release.
 
 ## Recommended build environment
-Use a disposable Debian 13/Trixie x86-64 VM with at least 8 GB RAM and 40 GB free disk.
+Use a disposable Debian 13/Trixie x86-64 VM with at least 8 GB RAM and 40 GB
+free disk. The 4 GB laptop target is for running Zenova, not building the ISO.
 
 Install:
 ```bash
@@ -13,17 +15,36 @@ sudo apt install live-build debootstrap squashfs-tools xorriso
 
 From the repository root:
 ```bash
-sudo lb config \
-  --distribution trixie \
-  --architectures amd64 \
-  --binary-images iso-hybrid \
-  --debian-installer none \
-  --archive-areas "main contrib non-free non-free-firmware" \
-  --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us"
+sudo lb config
 sudo lb build
 ```
 
-The first image is a minimal live-system engineering baseline. It does not yet contain the finished Zenova desktop, graphical installer, Windows/Android runtimes or production signing infrastructure.
+The executable `config/auto/config` file applies the checked-in Trixie
+configuration. Live-build includes the base and desktop package lists.
 
-## Test safely
-Boot the ISO in QEMU using a disposable virtual disk. Do not test partitioning against a physical laptop disk. Record boot logs, memory use, device detection, networking and shutdown behavior.
+## Pre-build checks
+```bash
+bash scripts/validate-desktop.sh
+bash scripts/validate-security.sh
+python3 -m py_compile installer/zenova-installer.py installer/storage.py
+python3 -m unittest discover -s tests -v
+```
+
+## CI
+The GitHub Actions workflow validates the desktop and security configuration,
+runs installer unit tests, and builds an amd64 ISO. A completed workflow with
+a downloadable artifact is required before claiming a successful build.
+If a run fails before any job steps are listed, inspect the red job summary in
+the Actions UI: that indicates a runner/startup problem rather than a failure
+inside the live-build commands. Preserve the exact runner error when reporting
+it; do not infer the cause from an empty log.
+
+## Safe testing
+Boot the ISO in QEMU using disposable virtual disks. Never test experimental
+partitioning against a physical laptop disk. Record boot logs, memory use,
+device detection, networking, suspend/resume and shutdown behavior.
+
+The current Zenova Installer Preview only discovers disks and displays a
+non-destructive plan. It cannot partition, format, encrypt or install a
+bootloader. A successful ISO build and QEMU boot are prerequisites for adding
+and validating real installation writes.
