@@ -21,7 +21,7 @@ class ApplicationEcosystemTests(unittest.TestCase):
 
     def test_custom_application_modules_exist(self):
         for name in ("software_installer.py", "hardware_manager.py",
-                     "backup_recovery.py", "welcome.py", "zenova-share.py", "app_store.py", "zenova-share-firewall.py",
+                     "backup_recovery.py", "welcome.py", "zenova-share.py", "app_store.py", "settings_app.py", "zenova-share-firewall.py",
                      "zenova-hardware-compat.py"):
             with self.subTest(name=name):
                 self.assertTrue((LIB_DIR / name).is_file())
