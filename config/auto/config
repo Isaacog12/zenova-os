@@ -1,7 +1,8 @@
 #!/bin/sh
-# live-build configuration for the first Zenova development image.
+# live-build auto-configuration entry point.
+# "noauto" prevents live-build from invoking config/auto/config recursively.
 set -eu
-lb config \
+lb config noauto \
   --distribution trixie \
   --architectures amd64 \
   --binary-images iso-hybrid \
