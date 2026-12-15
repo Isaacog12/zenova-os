@@ -45,6 +45,7 @@ mpv
 atril
 xarchiver
 fonts-noto-core
+librsvg2-common
 fonts-noto-color-emoji
 libfuse2t64
 fuse3
