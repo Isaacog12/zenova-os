@@ -47,14 +47,16 @@ for required in \
   /etc/calamares/settings.conf \
   /usr/share/applications/zenova-installer.desktop \
   /usr/bin/zenova-live-greeter \
-  /usr/bin/gtkgreet \
+  /usr/sbin/wlgreet \
+  /usr/bin/swaybg \
+  /usr/bin/zenova-live-wlgreet-session \
   /usr/bin/rsvg-convert \
   /usr/lib/zenova/live_welcome.py \
   /usr/lib/zenova/update_manager.py \
   /usr/lib/zenova/user_config_migrate.py \
   /usr/lib/systemd/user/zenova-config-migrate.service \
   /etc/greetd/config.toml \
-  /etc/greetd/environments \
+  /etc/zenova/wlgreet.toml \
   /etc/wlogout/layout \
   /etc/wlogout/style.css \
   /usr/share/keyrings/zenova-archive-keyring.gpg \
