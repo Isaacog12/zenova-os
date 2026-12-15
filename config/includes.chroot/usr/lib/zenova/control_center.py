@@ -368,10 +368,29 @@ class ControlCenter(Gtk.Application):
         chooser.show()
 
     def notifications_page(self):
-        box = self.page("Notifications", "Manage Zenova desktop alerts. Do Not Disturb suppresses pop-up notifications while applications continue running.")
+        box = self.page("Notification Centre", "Review recent alerts, restore dismissed notifications and control Do Not Disturb. Mako keeps a rolling notification history.")
         box.append(self.card("Notification daemon", "mako available" if shutil.which("mako") else "not installed"))
-        status = Gtk.Label(label="Choose how Zenova should handle incoming notifications.")
+        status = Gtk.Label(label="Notification history has not been loaded yet.")
         status.set_xalign(0); status.set_wrap(True); status.add_css_class("muted")
+        history_view = Gtk.TextView()
+        history_view.set_editable(False)
+        history_view.set_cursor_visible(False)
+        history_view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+        history_view.add_css_class("panel")
+        history_scroll = Gtk.ScrolledWindow()
+        history_scroll.set_min_content_height(220)
+        history_scroll.set_child(history_view)
+        def load_history(*_args):
+            if not shutil.which("makoctl"):
+                status.set_text("makoctl is not installed in this session.")
+                return
+            try:
+                result = subprocess.run(["makoctl", "history"], capture_output=True, text=True, timeout=5, check=False)
+                text = result.stdout.strip() if result.returncode == 0 else (result.stderr.strip() or "Could not read notification history.")
+                history_view.get_buffer().set_text(text or "No dismissed notifications in history.")
+                status.set_text("Notification history refreshed.")
+            except (OSError, subprocess.TimeoutExpired) as error:
+                status.set_text(f"Could not read notification history: {error}")
         def run_mako(args, message):
             if not shutil.which("makoctl"):
                 status.set_text("makoctl is not installed in this session.")
@@ -379,15 +398,23 @@ class ControlCenter(Gtk.Application):
             try:
                 result = subprocess.run(["makoctl", *args], capture_output=True, text=True, timeout=5, check=False)
                 status.set_text(message if result.returncode == 0 else (result.stderr.strip() or "Notification command failed."))
+                load_history()
             except (OSError, subprocess.TimeoutExpired) as error:
                 status.set_text(f"Could not update notifications: {error}")
-        enable = Gtk.Button(label="Turn on Do Not Disturb"); enable.add_css_class("action"); enable.set_halign(Gtk.Align.START)
+        refresh = Gtk.Button(label="Refresh history"); refresh.set_halign(Gtk.Align.START)
+        refresh.connect("clicked", load_history)
+        restore = Gtk.Button(label="Restore most recent"); restore.add_css_class("action"); restore.set_halign(Gtk.Align.START)
+        restore.connect("clicked", lambda *_: run_mako(["restore"], "Most recent notification restored."))
+        enable = Gtk.Button(label="Turn on Do Not Disturb"); enable.set_halign(Gtk.Align.START)
         enable.connect("clicked", lambda *_: run_mako(["mode", "-a", "do-not-disturb"], "Do Not Disturb enabled."))
         disable = Gtk.Button(label="Turn off Do Not Disturb"); disable.set_halign(Gtk.Align.START)
         disable.connect("clicked", lambda *_: run_mako(["mode", "-r", "do-not-disturb"], "Do Not Disturb disabled."))
         clear = Gtk.Button(label="Dismiss visible notifications"); clear.set_halign(Gtk.Align.START)
         clear.connect("clicked", lambda *_: run_mako(["dismiss", "-a"], "Visible notifications dismissed."))
-        box.append(enable); box.append(disable); box.append(clear); box.append(status)
+        box.append(history_scroll)
+        box.append(refresh); box.append(restore); box.append(enable); box.append(disable); box.append(clear)
+        box.append(status)
+        load_history()
         return box
 
     def hardware_page(self):
