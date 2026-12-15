@@ -37,7 +37,7 @@ build-iso:
     - validate
   script:
     - apt-get update
-    - apt-get install -y --no-install-recommends git bash ca-certificates live-build debootstrap squashfs-tools xorriso
+    - apt-get install -y --no-install-recommends git bash ca-certificates curl live-build debootstrap squashfs-tools xorriso
     # GitLab's /builds workspace is commonly nodev; use /work for debootstrap and the live-build chroot.
     - mkdir -p /work/zenova-device-probe
     - cp -a /dev/null /work/zenova-device-probe/null
@@ -54,10 +54,17 @@ build-iso:
     - mkdir -p "$CI_PROJECT_DIR/zenova-iso"
     - cp "/work/zenova-build-${CI_JOB_ID}/source"/*.iso "$CI_PROJECT_DIR/zenova-iso/"
     - cd "$CI_PROJECT_DIR/zenova-iso" && sha256sum *.iso > SHA256SUMS && sha256sum --check SHA256SUMS
+    # Store the large ISO in the Generic Package Registry, not the size-limited job-artifact archive.
+    - ISO_FILE="$(find "$CI_PROJECT_DIR/zenova-iso" -maxdepth 1 -type f -name '*.iso' -print -quit)"
+    - test -n "$ISO_FILE" && test -s "$ISO_FILE"
+    - PACKAGE_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/zenova-iso/${CI_PIPELINE_ID}"
+    - 'curl --fail --show-error --location --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$ISO_FILE" "${PACKAGE_URL}/$(basename "$ISO_FILE")"'
+    - printf 'Zenova ISO package: %s\n' "$PACKAGE_URL" > "$CI_PROJECT_DIR/zenova-iso/DOWNLOAD.txt"
+    - rm -rf "/work/zenova-build-${CI_JOB_ID}"
   artifacts:
     name: "zenova-live-amd64-${CI_COMMIT_SHORT_SHA}"
     paths:
-      - "zenova-iso/*.iso"
       - "zenova-iso/SHA256SUMS"
+      - "zenova-iso/DOWNLOAD.txt"
     expire_in: 7 days
     when: on_success
