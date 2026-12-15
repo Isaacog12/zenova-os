@@ -51,29 +51,18 @@ jobs:
           python3 -m unittest discover -s tests -v
           bash scripts/build-zenova-deb.sh "$version" "$GITHUB_WORKSPACE/dist/packages"
           dpkg-deb --info "dist/packages/zenova-desktop_${version}_all.deb"
-      - name: Build signed APT metadata
+      - name: Sign and publish selected channel while preserving the other channel
         env:
           ZENOVA_APT_SIGNING_KEY_B64: ${{ secrets.ZENOVA_APT_SIGNING_KEY_B64 }}
           ZENOVA_APT_SIGNING_FINGERPRINT: ${{ vars.ZENOVA_APT_SIGNING_FINGERPRINT }}
+          ZENOVA_APT_DEPLOY_TOKEN: ${{ secrets.ZENOVA_APT_DEPLOY_TOKEN }}
           ZENOVA_APT_SUITE: ${{ inputs.channel }}
           ZENOVA_APT_CODENAME: trixie
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
           test -n "$ZENOVA_APT_SIGNING_KEY_B64"
           test -n "$ZENOVA_APT_SIGNING_FINGERPRINT"
-          key_file="$RUNNER_TEMP/zenova-archive-key.asc"
-          umask 077
-          printf '%s' "$ZENOVA_APT_SIGNING_KEY_B64" | base64 --decode > "$key_file"
-          export ZENOVA_APT_SIGNING_KEY_FILE="$key_file"
-          bash scripts/build-signed-apt-repository.sh "$GITHUB_WORKSPACE/dist/packages" "$GITHUB_WORKSPACE/dist/apt-repository"
-          rm -f "$key_file"
-      - name: Publish repository to the public zenova-apt gh-pages branch
-        env:
-          ZENOVA_APT_DEPLOY_TOKEN: ${{ secrets.ZENOVA_APT_DEPLOY_TOKEN }}
-          CHANNEL: ${{ inputs.channel }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
-        run: |
-          set -euo pipefail
           test -n "$ZENOVA_APT_DEPLOY_TOKEN"
           publish_dir="$RUNNER_TEMP/zenova-apt-publish"
           git clone --depth 1 "https://x-access-token:${ZENOVA_APT_DEPLOY_TOKEN}@github.com/Isaacog12/zenova-apt.git" "$publish_dir"
@@ -84,11 +73,18 @@ jobs:
           else
             git checkout --orphan gh-pages
             git rm -rf . >/dev/null 2>&1 || true
+            find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           fi
-          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-          cp -a "$GITHUB_WORKSPACE/dist/apt-repository/." .
+          key_file="$RUNNER_TEMP/zenova-archive-key.asc"
+          trap 'rm -f "$key_file"' EXIT
+          umask 077
+          printf '%s' "$ZENOVA_APT_SIGNING_KEY_B64" | base64 --decode > "$key_file"
+          export ZENOVA_APT_SIGNING_KEY_FILE="$key_file"
+          version="${RELEASE_TAG#v}"
+          bash "$GITHUB_WORKSPACE/scripts/build-signed-apt-repository.sh" "$GITHUB_WORKSPACE/dist/packages" "$publish_dir"
+          rm -f "$key_file"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Publish Zenova ${RELEASE_TAG} to ${CHANNEL}"
+          git commit -m "Publish Zenova ${RELEASE_TAG} to ${ZENOVA_APT_SUITE}"
           git push origin HEAD:gh-pages
