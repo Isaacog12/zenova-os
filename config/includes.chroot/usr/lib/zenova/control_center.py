@@ -93,12 +93,12 @@ class ControlCenter(Gtk.Application):
             Gtk.StyleContext.add_provider_for_display(display, theme_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
 
         self.window = Gtk.ApplicationWindow(application=self, title="Zenova Control Center")
-        self.window.set_default_size(960, 660)
-        self.window.set_size_request(720, 520)
+        self.window.set_default_size(900, 640)
+        self.window.set_size_request(560, 460)
         shell = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
         nav = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
         nav.add_css_class("navigation")
-        nav.set_size_request(210, -1)
+        nav.set_size_request(168, -1)
         brand = Gtk.Label(label="◆  ZENOVA")
         brand.add_css_class("nav-title")
         brand.set_xalign(0)
@@ -303,6 +303,15 @@ class ControlCenter(Gtk.Application):
         accent_row.append(accent); accent_row.add_css_class("panel"); box.append(accent_row)
         reduced = Gtk.CheckButton(label="Reduce motion and transitions")
         reduced.set_active(current.get("reduced_motion", False)); reduced.add_css_class("panel"); box.append(reduced)
+        high_contrast = Gtk.CheckButton(label="High contrast accessibility")
+        high_contrast.set_active(current.get("high_contrast", False)); high_contrast.add_css_class("panel"); box.append(high_contrast)
+        scale_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        scale_label = Gtk.Label(label="Text size"); scale_label.set_xalign(0); scale_label.set_hexpand(True)
+        scale_row.append(scale_label)
+        scale_values = [80, 90, 100, 110, 125, 150]
+        scale = Gtk.DropDown.new_from_strings([f"{value}%" for value in scale_values])
+        scale.set_selected(scale_values.index(current.get("text_scale", 100)) if current.get("text_scale", 100) in scale_values else 2)
+        scale_row.append(scale); scale_row.add_css_class("panel"); box.append(scale_row)
         wallpaper_status = Gtk.Label(label=current.get("wallpaper", "/usr/share/backgrounds/zenova.svg"))
         wallpaper_status.set_xalign(0); wallpaper_status.set_wrap(True); wallpaper_status.add_css_class("muted")
         choose = Gtk.Button(label="Choose wallpaper…"); choose.set_halign(Gtk.Align.START)
@@ -316,6 +325,8 @@ class ControlCenter(Gtk.Application):
                 "theme": ["dark", "light", "system"][theme.get_selected()],
                 "accent": ["violet", "blue", "teal", "rose", "amber"][accent.get_selected()],
                 "reduced_motion": reduced.get_active(),
+                "high_contrast": high_contrast.get_active(),
+                "text_scale": scale_values[scale.get_selected()],
             }}
             try:
                 save_settings(values)
