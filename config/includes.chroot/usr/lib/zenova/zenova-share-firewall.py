@@ -28,7 +28,7 @@ def main():
     except (ValueError, IndexError, KeyError, TypeError):
         print("Could not determine the active network interface.", file=sys.stderr)
         return 1
-    if interface.startswith(("lo", "docker", "podman", "virbr", "veth", "tun", "tap", "wg")):
+    if interface.startswith(("lo", "docker", "podman", "virbr", "veth", "tun", "tap", "wg", "tailscale", "zt", "ppp")):
         print("The active route uses a virtual or tunnel interface. Refusing to open sharing ports.", file=sys.stderr)
         return 1
     addresses = run(["ip", "-j", "-4", "address", "show", "dev", interface])
@@ -42,6 +42,9 @@ def main():
         network = None
     if network is None:
         print("No usable local IPv4 subnet was found. No firewall rule was changed.", file=sys.stderr)
+        return 1
+    if network.prefixlen < 16:
+        print(f"Refusing to open sharing on an unusually broad subnet ({network}).", file=sys.stderr)
         return 1
     zone_result = run(["firewall-cmd", f"--get-zone-of-interface={interface}"])
     zone = zone_result.stdout.strip()
