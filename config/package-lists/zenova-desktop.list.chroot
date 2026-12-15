@@ -64,5 +64,7 @@ xdg-desktop-portal-wlr
 xdg-desktop-portal-gtk
 dbus-user-session
 lxpolkit
+pkexec
+procps
 fonts-dejavu-core
 adwaita-icon-theme
