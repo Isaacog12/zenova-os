@@ -35,6 +35,16 @@ class SecurityConfigTests(unittest.TestCase):
         hook = self.read("config/hooks/normal/010-enable-greetd.hook.chroot")
         self.assertIn("systemctl enable auditd.service", hook)
 
+    def test_live_session_does_not_ship_a_shared_default_password(self):
+        script = self.read("config/includes.chroot/usr/lib/zenova/set-live-password.sh")
+        service = self.read("config/includes.chroot/etc/systemd/system/zenova-live-password.service")
+        greeter = self.read("config/includes.chroot/usr/bin/zenova-live-greeter")
+        self.assertIn("od -An -N24 -tx1 /dev/urandom", script)
+        self.assertIn("chpasswd --crypt-method YESCRYPT", script)
+        self.assertIn("ConditionKernelCommandLine=boot=live", service)
+        self.assertIn("Temporary live password:", greeter)
+        self.assertNotIn("password=live", script)
+
     def test_base_image_does_not_ship_remote_access_servers(self):
         packages = self.read("config/package-lists/zenova-base.list.chroot").splitlines()
         forbidden = {"openssh-server", "telnetd", "vsftpd", "proftpd-basic", "xrdp", "cockpit"}
