@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 import threading
+from pathlib import Path
 
 import gi
 gi.require_version("Gtk", "4.0")
@@ -69,6 +70,16 @@ class UpdateManager(Gtk.Application):
 
     def _check_worker(self):
         try:
+            source_file = Path("/etc/apt/sources.list.d/zenova.list")
+            keyring_file = Path("/usr/share/keyrings/zenova-archive-keyring.gpg")
+            try:
+                source_text = source_file.read_text(encoding="utf-8")
+            except OSError:
+                source_text = ""
+            if (not keyring_file.is_file() or "https://" not in source_text
+                    or "signed-by=/usr/share/keyrings/zenova-archive-keyring.gpg" not in source_text):
+                GLib.idle_add(self._show_bootstrap_required)
+                return
             update = subprocess.run(["pkexec", "apt-get", "update"], text=True, capture_output=True, timeout=900, check=False)
             if update.returncode != 0:
                 detail = (update.stderr or update.stdout or "Repository refresh failed.")[-5000:]
@@ -82,6 +93,17 @@ class UpdateManager(Gtk.Application):
             GLib.idle_add(self._show_updates, lines)
         except (OSError, subprocess.TimeoutExpired) as error:
             GLib.idle_add(self._show_check_error, str(error))
+
+    def _show_bootstrap_required(self):
+        self.status.set_text("Zenova's signed update source is not configured on this installation.")
+        self.set_output(
+            "This installation cannot receive Zenova project updates yet. "
+            "A one-time trusted-repository bootstrap is required. "
+            "See docs/UPDATE-SYSTEM.md for the verified bootstrap procedure. "
+            "Do not install packages from an unverified source."
+        )
+        self.install_button.set_sensitive(False)
+        return GLib.SOURCE_REMOVE
 
     def _show_check_error(self, detail):
         self.status.set_text("Could not safely check updates. Review the message below.")
