@@ -28,8 +28,6 @@ for file in \
   "$root/config/includes.chroot/usr/lib/zenova/setup_wizard.py" \
   "$root/config/includes.chroot/usr/lib/zenova/recovery.py" \
   "$root/config/includes.chroot/usr/lib/zenova/recovery_center.py" \
-  "$root/config/includes.chroot/usr/lib/zenova/recovery.py" \
-  "$root/config/includes.chroot/usr/lib/zenova/recovery_center.py" \
   "$root/config/includes.chroot/usr/share/applications/zenova-setup.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-control-center.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-launcher.desktop" \
