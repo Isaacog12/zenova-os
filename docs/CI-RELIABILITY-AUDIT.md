@@ -35,7 +35,7 @@ This audit separates source inspection from a successful CI execution. It does n
 - The ISO build now requests GitLab's `saas-linux-medium-amd64` hosted runner (50 GB storage); validation and Pages publishing still use the small runner. GitLab documents hosted `saas-linux-*` runners as privileged for Docker-in-Docker, but this does not prove that every required mount/device operation works in this particular job. The pipeline performs an actual private mount/unmount probe before `lb bootstrap`, then checks the generated chroot's writable `/dev/null` before `lb chroot`.
 - Generic Package Registry upload depends on the project's package registry being enabled and the CI job token being permitted to publish packages.
 - No successful current-main pipeline after the latest changes has been verified. No resulting ISO, successful checksum verification, QEMU boot, installer test or physical USB qualification is being claimed.
-- GitHub Actions currently reports a `startup_failure` run associated with a deleted legacy workflow named `BuildFailed`, with zero jobs. This is a workflow-dispatch/integration problem, not a failed test result from the active `.github/workflows/zenova-ci.yml` workflow.
+- A historical GitHub Actions `startup_failure` was associated with the deleted legacy `BuildFailed` workflow and created zero jobs. GitHub Actions is not an active build route for Zenova; GitLab `.gitlab-ci.yml` is authoritative.
 
 ## Release rule
 
