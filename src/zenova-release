@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Initial Zenova identity helper; not an installer.
+set -euo pipefail
+printf '%s\n' \
+  'Zenova OS' \
+  'A New Era of Computing.' \
+  'Security-first | Performance-focused | User-controlled'
