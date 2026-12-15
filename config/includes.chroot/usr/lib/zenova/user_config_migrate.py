@@ -43,6 +43,8 @@ def migrate_waybar(path: Path) -> bool:
     if not path.is_file():
         return False
     config = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(config, dict):
+        return False
     modules = config.setdefault("modules-right", [])
     if not isinstance(modules, list):
         return False
@@ -55,7 +57,7 @@ def migrate_waybar(path: Path) -> bool:
         "tooltip": "Power options · shutdown · restart · sleep · lock",
         "on-click": "wlogout",
     }
-    if config.get("custom/power") != power:
+    if "custom/power" not in config:
         config["custom/power"] = power
         changed = True
     if changed:
