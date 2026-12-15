@@ -127,7 +127,7 @@ pages:
     - rm -f "$KEY_FILE"
     - cd "$CI_PROJECT_DIR" && cp docs/UPDATE-SYSTEM.md public/apt/UPDATE-SYSTEM.txt
     - printf '%s' "$ZENOVA_APT_PUBLIC_KEY_B64" | base64 --decode > "$CI_PROJECT_DIR/public/apt/zenova-archive-keyring.asc"
-    - printf '%s\\n' "$ZENOVA_APT_SIGNING_FINGERPRINT" > "$CI_PROJECT_DIR/public/apt/KEY-FINGERPRINT"
+    - printf '%s\n' "$ZENOVA_APT_SIGNING_FINGERPRINT" > "$CI_PROJECT_DIR/public/apt/KEY-FINGERPRINT"
     - cp "$CI_PROJECT_DIR/scripts/bootstrap-zenova-updates.sh" "$CI_PROJECT_DIR/public/apt/bootstrap-zenova-updates.sh"
     - chmod 0644 "$CI_PROJECT_DIR/public/apt/zenova-archive-keyring.asc" "$CI_PROJECT_DIR/public/apt/KEY-FINGERPRINT" "$CI_PROJECT_DIR/public/apt/bootstrap-zenova-updates.sh"
   pages: true
