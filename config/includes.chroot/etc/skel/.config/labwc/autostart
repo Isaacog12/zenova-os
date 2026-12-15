@@ -18,7 +18,7 @@ if [ -r /usr/lib/zenova/wallpaper.py ]; then
 fi
 command -v nm-applet >/dev/null 2>&1 && nm-applet --indicator >/dev/null 2>&1 &
 command -v blueman-applet >/dev/null 2>&1 && blueman-applet >/dev/null 2>&1 &
-command -v swayidle >/dev/null 2>&1 && swayidle -w timeout 600 'swaylock -f -c 101629' before-sleep 'swaylock -f -c 101629' >/dev/null 2>&1 &
+command -v swayidle >/dev/null 2>&1 && swayidle -w timeout 600 'python3 /usr/lib/zenova/lock_screen.py' before-sleep 'python3 /usr/lib/zenova/lock_screen.py' >/dev/null 2>&1 &
 # Background checks inspect cached APT metadata only; installation always stays manual.
 if ! grep -qw 'boot=live' /proc/cmdline && command -v systemctl >/dev/null 2>&1; then
   (systemctl --user daemon-reload >/dev/null 2>&1; systemctl --user enable --now zenova-update-notify.timer >/dev/null 2>&1 || true) &
