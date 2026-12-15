@@ -5,7 +5,7 @@ packages="$root/config/package-lists/zenova-desktop.list.chroot"
 [[ -s "$packages" ]]
 base_packages="$root/config/package-lists/zenova-base.list.chroot"
 grep -qx "udisks2" "$base_packages" || { echo "Missing base package: udisks2" >&2; exit 1; }
-for package in labwc waybar wtype libglib2.0-bin gsettings-desktop-schemas wofi foot thunar greetd tuigreet gtkgreet lxpolkit pkexec procps pipewire wireplumber wlogout swaylock swayidle brightnessctl python3-gi gir1.2-gtk4layershell-1.0 zenity libnotify-bin gnome-software gnome-software-plugin-deb gnome-software-plugin-flatpak; do
+for package in labwc waybar wtype libglib2.0-bin gsettings-desktop-schemas wofi foot thunar greetd tuigreet gtkgreet librsvg2-bin lxpolkit pkexec procps pipewire wireplumber wlogout swaylock swayidle brightnessctl python3-gi gir1.2-gtk4layershell-1.0 zenity libnotify-bin gnome-software gnome-software-plugin-deb gnome-software-plugin-flatpak; do
   grep -qx "$package" "$packages" || { echo "Missing desktop package: $package" >&2; exit 1; }
 done
 for file in \
