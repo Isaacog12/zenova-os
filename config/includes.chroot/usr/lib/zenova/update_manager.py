@@ -17,6 +17,7 @@ class UpdateManager(Gtk.Application):
         self.status = None
         self.output = None
         self.install_button = None
+        self.reviewed_updates = []
 
     def do_activate(self):
         if self.window:
@@ -89,6 +90,7 @@ class UpdateManager(Gtk.Application):
         return GLib.SOURCE_REMOVE
 
     def _show_updates(self, lines):
+        self.reviewed_updates = list(lines)
         self.pending = bool(lines)
         if lines:
             self.status.set_text(f"{len(lines)} package update(s) are available. Review the package list before installing.")
@@ -114,6 +116,10 @@ class UpdateManager(Gtk.Application):
             GLib.idle_add(self._show_install_result, result.returncode, detail)
         except (OSError, subprocess.TimeoutExpired) as error:
             GLib.idle_add(self._show_install_result, 1, str(error))
+
+    def _show_plan_changed(self):
+        self.status.set_text("The available update plan changed. Review the refreshed list and click Install again to approve it.")
+        return GLib.SOURCE_REMOVE
 
     def _show_install_result(self, code, detail):
         self.set_output(detail)
