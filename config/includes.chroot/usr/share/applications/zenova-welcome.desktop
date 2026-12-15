@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Zenova Welcome
+Comment=Get started with Zenova
+Exec=python3 /usr/lib/zenova/welcome.py
+Icon=help-about
+Terminal=false
+Categories=System;
+StartupNotify=true
