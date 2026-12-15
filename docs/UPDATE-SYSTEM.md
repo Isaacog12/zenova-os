@@ -48,9 +48,15 @@ Zenova system.
 - `Isaacog12/zenova-os`: private source and release engineering.
 - `Isaacog12/zenova-apt`: public binary package and signed repository content.
 
-The public repository is currently documentation only. No APT source URL, Pages
-deployment, production signing key, public keyring package or publishing
-credential is configured. Do not add it to installed systems yet.
+The public repository is currently documentation only. A manual, tag-based
+publishing workflow now exists in the private source branch, but it is not
+activated until the `zenova-production` GitHub environment is configured with
+required reviewers, the protected signing-key secret, its approved fingerprint,
+and a narrowly scoped token that can write only to `Isaacog12/zenova-apt`.
+GitHub Pages must also be configured to serve the public repository's
+`gh-pages` branch from its root. None of those account-level settings has been
+configured or verified here. No public keyring package or signed-by source
+configuration is shipped yet. Do not add the repository to installed systems.
 
 ## User experience still required
 
@@ -92,10 +98,12 @@ credential is configured. Do not add it to installed systems yet.
 - [x] Fail-closed signed APT repository metadata builder (requires an external key).
 - [x] Background cached-metadata check and desktop notification timer (not runtime tested).
 - [ ] Build and inspect the package in a successful CI run.
-- [ ] Choose and provision the official repository hosting endpoint.
+- [x] Add a manual, release-tag-based APT publishing workflow for stable/beta channels (requires protected environment setup).
+- [ ] Choose and provision the official repository hosting endpoint and configure GitHub Pages to serve gh-pages.
+- [ ] Configure a required-reviewer production environment, deploy token scoped only to zenova-apt, and signing-key secret.
 - [ ] Establish and document the production archive signing-key lifecycle.
 - [ ] Configure protected publishing credentials and an approval-gated publishing workflow.
-- [ ] Publish and verify signed APT metadata from a clean Debian Trixie amd64 environment.
+- [ ] Publish the first signed release and verify it from a clean Debian Trixie amd64 environment.
 - [ ] Ship the public key and signed-by APT source in a tested Zenova release.
 - [ ] Implement stable/beta channels and signed Zenova release metadata.
 - [ ] Extend the updater with release notes, package selection and restart information.
