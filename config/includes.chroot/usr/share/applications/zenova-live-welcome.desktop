@@ -8,3 +8,4 @@ Icon=zenova
 Terminal=false
 Categories=System;
 StartupNotify=true
+NoDisplay=true
