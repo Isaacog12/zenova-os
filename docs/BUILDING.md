@@ -33,9 +33,16 @@ python3 -m unittest discover -s tests -v
 GitHub Actions `.github/workflows/ci.yml` runs source/package checks on `main`.
 The ISO job runs when manually dispatched or when a `v*` tag is pushed. It uses
 the checked-in `scripts/build-zenova-iso.sh` entry point and does not require
-GitLab variables or a pre-published Zenova APT repository. The runner must have
-at least 32 GiB free and working private-mount/device-node support; the script
-fails early if those requirements are absent.
+GitLab variables or a pre-published Zenova APT repository. The ISO job deliberately targets a self-hosted Linux x86-64 runner labelled
+`zenova-iso`. GitHub's standard private-repository runners provide only 14 GB
+of SSD storage, which is below this project's 32 GiB build-space requirement.
+Using a standard runner here would predictably fail; using a larger hosted
+runner may incur charges. The self-hosted runner must have at least 8 GB RAM,
+40 GB free disk (with 32 GiB available to the build workspace), `sudo` access,
+and working private-mount/device-node support. Register it in GitHub under
+**Settings → Actions → Runners** and add the custom label `zenova-iso`. The
+build script fails early if the host capabilities or free-space requirement
+are absent.
 
 The build script runs `dpkg --audit` and `apt-get check` inside the live chroot
 before creating the ISO. The validator checks the ISO data area and El Torito
