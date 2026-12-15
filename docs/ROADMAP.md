@@ -31,26 +31,26 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [x] Override labwc's default desktop left-click menu binding; keep the desktop context menu on right-click
 - [x] Add a searchable GTK4 application-grid launcher prototype and connect it to the menu bar, dock and keyboard shortcut
 - [x] Add automated static checks for desktop dependencies, configuration syntax and pointer bindings
-- [ ] Run the desktop validation script successfully in CI
-- [ ] Boot and interactively test the dock, launcher and top bar in Live Mode
+- [ ] Run the desktop validation script successfully in CI (latest changes still require a successful pipeline)
+- [ ] Boot and interactively test the dock, launcher, taskbar and top panel in Live Mode
 
 ### Remaining desktop work
 - [x] Add versioned per-user preference storage with validated values and atomic writes
 - [x] Add system defaults separate from user preferences so package updates do not overwrite user settings
 - [x] Add Control Center options for dock position, icon size and pointer magnification
 - [x] Make the dock read saved position, size and magnification preferences at startup
-- [ ] Add dock auto-hide and edge-reveal behavior
-- [ ] Add explicit schema migration routines and migration tests for future settings versions
-- [ ] Add running-app indicators and focus/switch behavior to the dock
-- [ ] Add launcher categories, favorites and recent applications
+- [x] Add dock auto-hide with an edge-reveal strip
+- [x] Add schema v1-to-v2 preference migration; migration test coverage added
+- [x] Add running-app taskbar indicators and activate/close actions to the top panel; [ ] add per-icon dock indicators
+- [x] Add launcher categories, favorites and recent applications
 - [x] Add versioned user preferences and atomic persistence foundation
 - [ ] Add explicit schema migration routines and migration tests
-- [ ] Integrate Control Center quick toggles
-- [ ] Add notification centre and Do Not Disturb
-- [ ] Add workspace overview and application switching
+- [x] Add initial notification and Do Not Disturb controls; [ ] add audio, network, Bluetooth and brightness quick toggles
+- [x] Add Control Center notification controls and Do Not Disturb actions (notification history centre remains pending)
+- [x] Add workspace switching through Waybar and labwc keyboard shortcuts; [ ] add visual workspace overview
 - [ ] Add Finder-style file manager presentation with alternate Explorer-style layout
 - [ ] Add custom login, lock and boot experiences
-- [ ] Add themes, light/dark modes, accessibility and reduced-motion settings
+- [x] Add saved theme, accent, wallpaper and reduced-motion preferences; [ ] finish full-system light theme, high contrast and text scaling
 - [ ] Keep the existing session selectable until the custom shell is validated
 
 ## M2 — Safe installer
