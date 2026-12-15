@@ -48,6 +48,7 @@ for required in \
   /usr/share/applications/zenova-installer.desktop \
   /usr/bin/zenova-live-greeter \
   /usr/bin/gtkgreet \
+  /usr/bin/rsvg-convert \
   /usr/lib/zenova/live_welcome.py \
   /usr/lib/zenova/update_manager.py \
   /usr/lib/zenova/user_config_migrate.py \
