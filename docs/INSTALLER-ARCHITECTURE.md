@@ -38,7 +38,7 @@ Zenova uses Debian 13 (Trixie)'s Calamares 3.3.14 package as the disk-installati
 
 ## Graphical Live USB entry
 
-The boot-to-session path uses greetd with the Wayland wlgreet greeter hosted by labwc. In Live Mode, a per-boot random password is shown on the greeter artwork and is regenerated for each boot. After authentication, the desktop autostart opens the Zenova Live Welcome window. Its actions open Calamares, continue into the live desktop, open Recovery Center, or personalize the live desktop. The Live Welcome is not the disk installer itself; Calamares performs the actual disk installation.
+The boot-to-session path uses greetd with the Wayland wlgreet greeter hosted by labwc. The Trixie gtkgreet 0.8-1 package was rejected after Debian bug #1120433 reported unauthenticated arbitrary command execution in its greeter command selector; Zenova instead uses wlgreet with a fixed `labwc` session command. The Debian wlgreet package depends on Sway, but Zenova continues to use labwc as its actual desktop compositor. In Live Mode, a per-boot random password is shown on the greeter artwork and is regenerated for each boot. After authentication, the desktop autostart opens the Zenova Live Welcome window. Its actions open Calamares, continue into the live desktop, open Recovery Center, or personalize the live desktop. The Live Welcome is not the disk installer itself; Calamares performs the actual disk installation.
 
 The graphical greeter and welcome flow are source-configured but still require QEMU and physical USB boot tests before release qualification.
 
