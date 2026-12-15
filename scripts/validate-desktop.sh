@@ -73,6 +73,7 @@ print("Zenova desktop configuration syntax and pointer bindings: OK")
 PY
 bash -n "$autostart"
 bash -n "$root/scripts/validate-desktop.sh"
+bash -n "$root/scripts/build-signed-apt-repository.sh"
 bash -n "$root/config/includes.chroot/usr/bin/zenova-windows-app"
 bash -n "$root/config/includes.chroot/usr/bin/zenova-update-notify"
 python3 -m py_compile \
