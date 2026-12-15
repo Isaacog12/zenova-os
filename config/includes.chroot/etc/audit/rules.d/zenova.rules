@@ -9,11 +9,8 @@
 -w /etc/sudoers -p wa -k privilege
 -w /etc/sudoers.d/ -p wa -k privilege
 -w /etc/polkit-1/ -p wa -k privilege
--w /etc/apt/sources.list -p wa -k software_sources
--w /etc/apt/sources.list.d/ -p wa -k software_sources
+-w /etc/apt/apt.conf.d/ -p wa -k software_sources
 -w /etc/apt/trusted.gpg.d/ -p wa -k software_trust
 -w /var/lib/dpkg/status -p wa -k package_changes
--w /etc/ssh/sshd_config -p wa -k remote_access
 -w /etc/systemd/system/ -p wa -k service_changes
 -w /etc/usbguard/ -p wa -k usb_policy
--e 2
