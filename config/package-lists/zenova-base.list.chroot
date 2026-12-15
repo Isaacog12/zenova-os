@@ -6,12 +6,15 @@ locales
 keyboard-configuration
 console-setup
 systemd
+linux-image-amd64
 sudo
+irqbalance
 unattended-upgrades
 apt-listchanges
 network-manager
 wpasupplicant
 firmware-linux
+firmware-linux-free
 firmware-linux-nonfree
 amd64-microcode
 intel-microcode
