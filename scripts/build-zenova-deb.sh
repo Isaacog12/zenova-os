@@ -24,7 +24,7 @@ dpkg --validate-version "$version" >/dev/null || {
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 pkg="$stage/zenova-desktop"
-install -d "$pkg/DEBIAN" "$pkg/usr/lib/zenova" "$pkg/usr/bin" "$pkg/usr/share/applications" "$pkg/etc/zenova" "$pkg/usr/share/backgrounds/zenova" "$pkg/etc/apt/apt.conf.d" "$pkg/etc/apt/sources.list.d" "$pkg/usr/share/keyrings"
+install -d "$pkg/DEBIAN" "$pkg/usr/lib/zenova" "$pkg/usr/bin" "$pkg/usr/share/applications" "$pkg/etc/zenova" "$pkg/usr/share/backgrounds/zenova" "$pkg/usr/share/icons/hicolor/scalable/apps" "$pkg/etc/apt/apt.conf.d" "$pkg/etc/apt/sources.list.d" "$pkg/usr/share/keyrings" "$pkg/etc/xdg/autostart"
 
 sed "s/@VERSION@/$version/g" "$template" > "$pkg/DEBIAN/control"
 install -m 0644 "$source_root/etc/zenova/defaults.json" "$pkg/etc/zenova/defaults.json"
@@ -43,9 +43,10 @@ done
 
 # Ship the complete Zenova-owned user-space application set. New desktop
 # utilities, helpers, launchers and artwork become updateable Debian files.
-find "$source_root/usr/lib/zenova" -maxdepth 1 -type f -name '*.py' -print0 |
+find "$source_root/usr/lib/zenova" -maxdepth 1 -type f -print0 |
   while IFS= read -r -d '' source; do
-    install -m 0644 "$source" "$pkg/usr/lib/zenova/$(basename "$source")"
+    mode="$(stat -c '%a' "$source")"
+    install -m "$mode" "$source" "$pkg/usr/lib/zenova/$(basename "$source")"
   done
 find "$source_root/usr/bin" -maxdepth 1 -type f -name 'zenova-*' -print0 |
   while IFS= read -r -d '' source; do
@@ -64,6 +65,16 @@ find "$source_root/usr/share/backgrounds/zenova" -type f -name '*.svg' -print0 |
     relative="${source#"$source_root"/}"
     install -D -m 0644 "$source" "$pkg/$relative"
   done
+
+# Keep the primary brand assets and first-run entry point in the package too.
+for relative in \
+  usr/share/backgrounds/zenova.svg \
+  usr/share/icons/hicolor/scalable/apps/zenova.svg \
+  etc/xdg/autostart/zenova-first-run.desktop; do
+  if [[ -s "$source_root/$relative" ]]; then
+    install -D -m 0644 "$source_root/$relative" "$pkg/$relative"
+  fi
+done
 
 # Keep notification checks enabled for all user sessions. This timer only
 # reads cached APT metadata; it never installs packages automatically.
