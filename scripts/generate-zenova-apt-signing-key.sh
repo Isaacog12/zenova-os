@@ -44,7 +44,7 @@ chmod 0644 "$output_dir/fingerprint.txt"
 echo
 echo "Zenova archive signing material created."
 echo "Fingerprint: $fingerprint"
-echo "Private-key base64: $output_dir/private-key.b64 (SECRET; upload only as a protected GitLab CI variable)"
+echo "Private-key base64: $output_dir/private-key.b64 (SECRET; upload only as a protected GitHub Actions secret or equivalent protected CI secret store)"
 echo "Private-key passphrase: the one you entered in GnuPG (store it securely; never commit it)"
 echo "Public-key base64: $output_dir/public-key.b64 (public)"
 echo "Fingerprint file: $output_dir/fingerprint.txt (public)"
