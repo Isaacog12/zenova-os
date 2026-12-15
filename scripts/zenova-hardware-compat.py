@@ -33,7 +33,11 @@ def build_report():
     mem = read("/proc/meminfo")
     match = next((re.search(r"\d+", x) for x in mem.splitlines() if x.startswith("MemTotal:")), None)
     gib = int(match.group()) / 1024 / 1024 if match else 0
-    lines += ["[CPU AND MEMORY]", f"CPU: {model}", f"Logical CPUs: {cpus}", f"Installed RAM: {gib:.1f} GiB",
+    lines += ["[CPU AND MEMORY]", f"CPU: {model}", f"Logical CPUs: {cpus}", f"Installed RAM: {gib:.1f} GiB"]
+    for package in ("amd64-microcode", "intel-microcode"):
+        state = run(["dpkg-query", "-W", "-f=${db:Status-Status}", package])
+        lines.append(status_line(package, "INSTALLED" if state == "installed" else "NOT INSTALLED"))
+    lines += [
               status_line("Zenova baseline", "MEETS INITIAL TARGET" if platform.machine() in ("x86_64", "amd64") and gib >= 4 else "BELOW INITIAL TARGET", "x86-64 and at least 4 GiB RAM; performance still requires testing"), ""]
     pci = run(["lspci", "-nnk"])
     lines += ["[GRAPHICS, NETWORK AND AUDIO]"]
