@@ -5,7 +5,8 @@ Zenova uses native Linux packages and Flatpak as its primary application paths.
 ## Linux
 - Debian packages through APT.
 - Flatpak through GNOME Software's Flatpak plugin.
-- AppImage files can be run with FUSE 3 and the Debian 13 `libfuse2t64` compatibility library for older AppImage runtimes; extraction is a fallback.
+- AppImage files can be run with FUSE 3 and the Debian 13 `libfuse2t64`
+  compatibility library for older AppImage runtimes; extraction is a fallback.
 
 ## Windows
 Wine is an optional, user-installed compatibility layer. Run
@@ -19,10 +20,16 @@ to work. Proton is primarily a Steam gaming runtime and is not a universal
 Windows application installer.
 
 ## Android
-Android APK support is a later optional milestone using Waydroid or another
-maintained Android container/runtime. It depends on kernel binder support,
-graphics integration, session setup and the device's memory. It will not be
-installed by default on 4 GiB systems. APK support is not yet implemented.
+Waydroid is an optional Android container. Debian 13 (Trixie) provides it
+through the official `trixie-backports` repository. Run
+`sudo bash scripts/install-android-compat.sh` to enable that repository,
+install Waydroid, check binder support and initialize the Android image. The
+image download can be large. The script warns on systems with less than 6 GiB
+RAM; Waydroid is not installed by default on 4 GiB systems.
+
+Android support depends on binder/binderfs, graphics integration, session setup
+and the APK's CPU architecture. ARM-only APKs may not run on amd64 without an
+additional translation layer. Google Play services are not included.
 
 ## Compatibility policy
 Compatibility layers must be opt-in, sandboxed where practical, and clearly
