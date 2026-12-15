@@ -11,7 +11,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gdk, Gtk
 
-from settings import load_settings, save_settings
+from settings import apply_gtk_preferences, load_settings, save_settings, theme_css
 
 
 CSS = b"""
@@ -83,9 +83,14 @@ class ControlCenter(Gtk.Application):
             return
         display = Gdk.Display.get_default()
         provider = Gtk.CssProvider()
+        preferences = load_settings()
+        apply_gtk_preferences(preferences)
         provider.load_from_data(CSS)
         if display:
             Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            theme_provider = Gtk.CssProvider()
+            theme_provider.load_from_data(theme_css(preferences))
+            Gtk.StyleContext.add_provider_for_display(display, theme_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
 
         self.window = Gtk.ApplicationWindow(application=self, title="Zenova Control Center")
         self.window.set_default_size(1000, 680)
@@ -102,7 +107,7 @@ class ControlCenter(Gtk.Application):
         self.stack.set_vexpand(True)
         pages = [
             ("overview", "Overview", self.overview_page()),
-            ("appearance", "Appearance", self.info_page("Appearance", "Zenova uses a dark Adwaita base theme. More theme controls will arrive in a later release.", [("Theme", "Adwaita Dark"), ("Icon set", "Adwaita"), ("Compositor", "labwc / Wayland")])),
+            ("appearance", "Appearance", self.appearance_page()),
             ("personalization", "Dock & Preferences", self.preferences_page()),
             ("hardware", "Hardware", self.hardware_page()),
             ("security", "Security", self.security_page()),
@@ -241,6 +246,10 @@ class ControlCenter(Gtk.Application):
         magnification.set_active(dock.get("magnification", True))
         magnification.add_css_class("panel")
         box.append(magnification)
+        auto_hide = Gtk.CheckButton(label="Automatically hide the dock (preview setting)")
+        auto_hide.set_active(dock.get("auto_hide", False))
+        auto_hide.add_css_class("panel")
+        box.append(auto_hide)
 
         status = Gtk.Label(label="")
         status.add_css_class("muted")
@@ -257,7 +266,8 @@ class ControlCenter(Gtk.Application):
                     "dock": {
                         "position": position,
                         "icon_size": icon_size,
-                        "magnification": magnification.get_active()
+                        "magnification": magnification.get_active(),
+                        "auto_hide": auto_hide.get_active()
                     }
                 })
                 status.set_text("Saved. Restart the dock or sign out and back in to apply.")
@@ -268,6 +278,76 @@ class ControlCenter(Gtk.Application):
         box.append(save)
         box.append(status)
         return box
+
+    def appearance_page(self):
+        current = load_settings().get("appearance", {})
+        box = self.page("Appearance", "Personalize the Zenova desktop. Theme and accent preferences are saved to your account.")
+        theme_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        theme_label = Gtk.Label(label="Color mode"); theme_label.set_xalign(0); theme_label.set_hexpand(True)
+        theme_row.append(theme_label)
+        theme = Gtk.DropDown.new_from_strings(["Dark", "Light", "System"])
+        theme.set_selected({"dark": 0, "light": 1, "system": 2}.get(current.get("theme", "dark"), 0))
+        theme_row.append(theme); theme_row.add_css_class("panel"); box.append(theme_row)
+        accent_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        accent_label = Gtk.Label(label="Accent colour"); accent_label.set_xalign(0); accent_label.set_hexpand(True)
+        accent_row.append(accent_label)
+        accent = Gtk.DropDown.new_from_strings(["Violet", "Blue", "Teal", "Rose", "Amber"])
+        accent.set_selected({"violet": 0, "blue": 1, "teal": 2, "rose": 3, "amber": 4}.get(current.get("accent", "violet"), 0))
+        accent_row.append(accent); accent_row.add_css_class("panel"); box.append(accent_row)
+        reduced = Gtk.CheckButton(label="Reduce motion and transitions")
+        reduced.set_active(current.get("reduced_motion", False)); reduced.add_css_class("panel"); box.append(reduced)
+        wallpaper_status = Gtk.Label(label=current.get("wallpaper", "/usr/share/backgrounds/zenova.svg"))
+        wallpaper_status.set_xalign(0); wallpaper_status.set_wrap(True); wallpaper_status.add_css_class("muted")
+        choose = Gtk.Button(label="Choose wallpaper…"); choose.set_halign(Gtk.Align.START)
+        choose.connect("clicked", self.choose_wallpaper, wallpaper_status)
+        box.append(choose); box.append(wallpaper_status)
+        status = Gtk.Label(label="Changes are saved to your user profile. Some desktop components may need a restart.")
+        status.set_xalign(0); status.set_wrap(True); status.add_css_class("muted")
+        save = Gtk.Button(label="Save appearance"); save.add_css_class("action"); save.set_halign(Gtk.Align.START)
+        def save_appearance(_button):
+            values = {"appearance": {
+                "theme": ["dark", "light", "system"][theme.get_selected()],
+                "accent": ["violet", "blue", "teal", "rose", "amber"][accent.get_selected()],
+                "reduced_motion": reduced.get_active(),
+            }}
+            try:
+                save_settings(values)
+                apply_gtk_preferences(load_settings())
+                status.set_text("Appearance saved. Restart Zenova apps to apply all colours consistently.")
+            except (OSError, ValueError) as error:
+                status.set_text(f"Could not save appearance: {error}")
+        save.connect("clicked", save_appearance)
+        box.append(save); box.append(status)
+        return box
+
+    def choose_wallpaper(self, _button, status):
+        chooser = Gtk.FileChooserNative.new(
+            "Choose a Zenova wallpaper", self.window,
+            Gtk.FileChooserAction.OPEN, "Choose", "Cancel",
+        )
+        image_filter = Gtk.FileFilter()
+        image_filter.set_name("Images")
+        for pattern in ("*.png", "*.jpg", "*.jpeg", "*.webp", "*.svg"):
+            image_filter.add_pattern(pattern)
+        chooser.add_filter(image_filter)
+        def selected(dialog, response):
+            if response == Gtk.ResponseType.ACCEPT:
+                file = dialog.get_file()
+                path = file.get_path() if file else None
+                if path:
+                    try:
+                        save_settings({"appearance": {"wallpaper": path}})
+                        if shutil.which("swaybg"):
+                            subprocess.run(["pkill", "-x", "swaybg"], capture_output=True, check=False)
+                            subprocess.Popen(["swaybg", "-i", path, "-m", "fill"],
+                                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                             stderr=subprocess.DEVNULL, start_new_session=True)
+                        status.set_text(path)
+                    except (OSError, ValueError) as error:
+                        status.set_text(f"Could not apply wallpaper: {error}")
+            dialog.destroy()
+        chooser.connect("response", selected)
+        chooser.show()
 
     def hardware_page(self):
         return self.info_page("Hardware", "Detected runtime information. Driver and device diagnostics will be expanded in later releases.", [
