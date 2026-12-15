@@ -60,6 +60,14 @@ class CalamaresConfigurationTests(unittest.TestCase):
         self.assertIn('Exec=pkexec calamares', installer.read_text(encoding='utf-8'))
         self.assertIn('installer_gui.py', preview.read_text(encoding='utf-8'))
 
+    def test_zenova_branding_and_dark_stylesheet_are_configured(self):
+        branding = load_yaml('branding/zenova/branding.desc')
+        self.assertEqual(branding['componentName'], 'zenova')
+        self.assertEqual(branding['strings']['productName'], 'Zenova OS')
+        self.assertEqual(branding['strings']['bootloaderEntryName'], 'Zenova')
+        stylesheet = CALAMARES / 'branding/zenova/stylesheet.qss'
+        self.assertIn('#6c5ce7', stylesheet.read_text(encoding='utf-8'))
+
     def test_required_installer_tools_are_in_live_package_profile(self):
         packages = set(PACKAGES.read_text(encoding='utf-8').split())
         for package in ('calamares', 'rsync', 'squashfs-tools', 'parted', 'ntfs-3g', 'grub-efi-amd64-bin', 'grub-pc-bin', 'efibootmgr', 'os-prober'):
