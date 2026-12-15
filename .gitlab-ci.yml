@@ -37,18 +37,28 @@ build-iso:
     - validate
   script:
     - apt-get update
-    - apt-get install -y --no-install-recommends git ca-certificates live-build debootstrap squashfs-tools xorriso
-    - git clone --depth 1 https://github.com/Isaacog12/zenova-os.git "$CI_PROJECT_DIR/zenova-source"
-    - cd "$CI_PROJECT_DIR/zenova-source" && lb config noauto --distribution trixie --architectures amd64 --binary-images iso-hybrid --image-name zenova-live-amd64 --checksums sha256 --iso-application "Zenova OS" --iso-publisher "Zenova Project" --iso-volume "ZENOVA_01" --debian-installer none --archive-areas "main contrib non-free non-free-firmware" --firmware-chroot true --apt-secure true --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor"
-    - cd "$CI_PROJECT_DIR/zenova-source" && lb bootstrap
-    - cd "$CI_PROJECT_DIR/zenova-source" && bash scripts/diagnose-live-build-runner.sh chroot
-    - cd "$CI_PROJECT_DIR/zenova-source" && lb chroot
-    - cd "$CI_PROJECT_DIR/zenova-source" && lb binary
-    - cd "$CI_PROJECT_DIR/zenova-source" && shopt -s nullglob && images=( *.iso ) && test "${#images[@]}" -gt 0 && sha256sum "${images[@]}" > SHA256SUMS && sha256sum --check SHA256SUMS && file "${images[@]}"
+    - apt-get install -y --no-install-recommends git bash ca-certificates live-build debootstrap squashfs-tools xorriso
+    # GitLab workspaces can be nodev; the chroot must live on a filesystem that permits device nodes.
+    - mkdir -p /tmp/zenova-device-probe
+    - cp -a /dev/null /tmp/zenova-device-probe/null
+    - test -c /tmp/zenova-device-probe/null && ( : > /tmp/zenova-device-probe/null )
+    - echo "TEMP_FILESYSTEM_DEVICE_NODE=WORKS"
+    - rm -rf /tmp/zenova-device-probe
+    - export ZENOVA_BUILD_DIR="/tmp/zenova-build-${CI_JOB_ID}"
+    - mkdir -p "$ZENOVA_BUILD_DIR"
+    - git clone --depth 1 https://github.com/Isaacog12/zenova-os.git "$ZENOVA_BUILD_DIR/source"
+    - cd "$ZENOVA_BUILD_DIR/source" && lb config noauto --distribution trixie --architectures amd64 --binary-images iso-hybrid --image-name zenova-live-amd64 --checksums sha256 --iso-application "Zenova OS" --iso-publisher "Zenova Project" --iso-volume "ZENOVA_01" --debian-installer false --archive-areas "main contrib non-free non-free-firmware" --firmware-chroot true --apt-secure true --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor"
+    - cd "$ZENOVA_BUILD_DIR/source" && lb bootstrap
+    - cd "$ZENOVA_BUILD_DIR/source" && bash scripts/diagnose-live-build-runner.sh chroot
+    - cd "$ZENOVA_BUILD_DIR/source" && lb chroot
+    - cd "$ZENOVA_BUILD_DIR/source" && lb binary
+    - mkdir -p "$CI_PROJECT_DIR/zenova-iso"
+    - cp "$ZENOVA_BUILD_DIR/source"/*.iso "$CI_PROJECT_DIR/zenova-iso/"
+    - cd "$CI_PROJECT_DIR/zenova-iso" && sha256sum *.iso > SHA256SUMS && sha256sum --check SHA256SUMS && file *.iso
   artifacts:
     name: "zenova-live-amd64-${CI_COMMIT_SHORT_SHA}"
     paths:
-      - "zenova-source/*.iso"
-      - "zenova-source/SHA256SUMS"
+      - "zenova-iso/*.iso"
+      - "zenova-iso/SHA256SUMS"
     expire_in: 7 days
     when: on_success
