@@ -38,10 +38,12 @@ jobs:
           bash -n scripts/verify-checksum.sh
           bash -n scripts/validate-desktop.sh
           bash -n scripts/install-windows-compat.sh
+          bash -n scripts/validate-security.sh
           sh -n config/auto/config
           test -s config/package-lists/zenova-base.list.chroot
           test -s config/package-lists/zenova-desktop.list.chroot
           bash scripts/validate-desktop.sh
+          bash scripts/validate-security.sh
           python3 -m py_compile installer/zenova-installer.py installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py config/includes.chroot/usr/lib/zenova/installer_gui.py config/includes.chroot/usr/lib/zenova/control_center.py
           cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py
           python3 -m unittest discover -s tests -v
