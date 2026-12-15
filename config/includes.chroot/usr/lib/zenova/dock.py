@@ -184,22 +184,30 @@ class ZenovaDock(Gtk.Application):
     def refresh_running_indicators(self):
         """Best-effort process indicators; Waybar remains the task switcher."""
         import os
-        running = set()
+        running = []
         try:
             for entry in os.scandir("/proc"):
                 if not entry.name.isdigit():
                     continue
                 try:
-                    with open(f"/proc/{entry.name}/comm", encoding="utf-8") as handle:
-                        running.add(handle.read().strip())
+                    with open(f"/proc/{entry.name}/cmdline", "rb") as handle:
+                        command = handle.read(4096).replace(b"\\0", b" ").decode(errors="ignore").lower()
+                    if command:
+                        running.append(command)
                 except OSError:
                     continue
         except OSError:
             return GLib.SOURCE_CONTINUE
-        names = {"Launcher": {"python3"}, "Files": {"thunar"}, "Browser": {"firefox-esr", "firefox"},
-                 "Software": {"gnome-software"}, "Settings": {"python3"}, "Terminal": {"foot"}}
+        matches = {
+            "Launcher": lambda cmd: "zenova/launcher.py" in cmd,
+            "Files": lambda cmd: "thunar" in cmd,
+            "Browser": lambda cmd: "firefox" in cmd,
+            "Software": lambda cmd: "gnome-software" in cmd,
+            "Settings": lambda cmd: "zenova/control_center.py" in cmd,
+            "Terminal": lambda cmd: "foot" in cmd,
+        }
         for (label, _icon, _command), indicator in zip(APPS, self.indicators):
-            indicator.set_visible(bool(names.get(label, set()) & running))
+            indicator.set_visible(any(matches[label](cmd) for cmd in running))
         return GLib.SOURCE_CONTINUE
     def create_edge_revealer(self, position):
         edge = Gtk.ApplicationWindow(application=self, title="Zenova Dock Edge")
