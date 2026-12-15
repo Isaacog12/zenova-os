@@ -143,6 +143,18 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 - [ ] Add Proton/Steam opt-in and GPU support tests
 - [ ] Add Chrome only through an official supported distribution channel
 
+## M4.5 — Performance and efficiency
+- [x] Add boot-time, idle-memory, active-service and critical-chain diagnostics
+- [x] Add process-start latency benchmark tool (not full GUI-ready timing)
+- [x] Document controlled 4/8/16 GiB VM performance matrix
+- [x] Add initial zram policy for memory pressure (benchmark before release)
+- [ ] Measure clean boot times and five-minute idle memory on reference VM
+- [ ] Test 4 GiB, 8 GiB and 16 GiB profiles with identical workloads
+- [ ] Measure GUI-ready app launch latency and desktop rendering
+- [ ] Measure battery life on physical laptops
+- [ ] Review optional services based on dependency analysis
+- [ ] Tune compositor and app startup based on measured bottlenecks
+
 ## M5 — Release qualification
 - [ ] Hardware test matrix across Intel, AMD, NVIDIA and software rendering
 - [ ] 4 GB RAM performance and responsiveness measurements
