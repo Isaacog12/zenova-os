@@ -34,6 +34,11 @@ class SecurityConfigTests(unittest.TestCase):
         self.assertIn('("USB device control"', source)
         self.assertIn('flatpak", "info", "--show-permissions"', source)
         self.assertIn('"Security audit logging"', source)
+        self.assertIn('"Attack surface"', source)
+        self.assertIn('"Disk encryption and TPM"', source)
+        self.assertIn('"Runtime kernel protections"', source)
+        self.assertIn('command("ss", "-lntup")', source)
+        self.assertIn('command("lsblk", "-o", "NAME,TYPE,FSTYPE,MOUNTPOINTS")', source)
 
 
 if __name__ == "__main__":
