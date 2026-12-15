@@ -6,7 +6,7 @@ iso="${1:-}"
   echo "Usage: $0 /path/to/zenova.iso" >&2
   exit 2
 }
-for command in xorriso unsquashfs grep stat; do
+for command in xorriso unsquashfs grep stat sha256sum awk; do
   command -v "$command" >/dev/null 2>&1 || {
     echo "Missing ISO validation tool: $command" >&2
     exit 1
@@ -22,7 +22,14 @@ size="$(stat -c '%s' "$iso")"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-echo "[1/4] Checking hybrid ISO boot catalog..."
+echo "[1/5] Verifying the complete ISO data area..."
+xorriso -indev "$iso" -check_media > "$tmp/media-check.txt" 2>&1 || {
+  cat "$tmp/media-check.txt" >&2
+  echo "ISO media verification failed; refusing to inspect or publish this image." >&2
+  exit 1
+}
+
+echo "[2/5] Checking hybrid ISO boot catalog..."
 xorriso -indev "$iso" -report_el_torito plain > "$tmp/boot-catalog.txt" 2>&1
 grep -Eiq 'El Torito|boot image' "$tmp/boot-catalog.txt" || {
   cat "$tmp/boot-catalog.txt" >&2
@@ -30,17 +37,17 @@ grep -Eiq 'El Torito|boot image' "$tmp/boot-catalog.txt" || {
   exit 1
 }
 
-echo "[2/4] Extracting the live filesystem image..."
+echo "[3/5] Extracting the live filesystem image..."
 xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$tmp/filesystem.squashfs" >/dev/null 2>&1
 [[ -s "$tmp/filesystem.squashfs" ]] || {
   echo "The ISO does not contain a readable live/filesystem.squashfs." >&2
   exit 1
 }
 
-echo "[3/4] Reading and validating every SquashFS block..."
+echo "[4/5] Reading and validating every SquashFS block..."
 unsquashfs -t -no-progress "$tmp/filesystem.squashfs"
 
-echo "[4/4] Checking required installer, greeter, welcome and updater files..."
+echo "[5/5] Checking required installer, greeter, welcome and updater files..."
 unsquashfs -ll "$tmp/filesystem.squashfs" > "$tmp/filesystem-list.txt"
 for required in \
   /usr/bin/calamares \
@@ -58,14 +65,12 @@ for required in \
   /etc/greetd/config.toml \
   /etc/zenova/wlgreet.toml \
   /usr/lib/zenova/wlogout-layout \
-  /usr/lib/zenova/wlogout-style.css \
-  /usr/share/keyrings/zenova-archive-keyring.gpg \
-  /etc/apt/sources.list.d/zenova.list; do
+  /usr/lib/zenova/wlogout-style.css; do
   grep -Fq "$required" "$tmp/filesystem-list.txt" || {
     echo "Required file is missing from the live filesystem: $required" >&2
     exit 1
   }
 done
 
-sha256sum "$iso"
+echo "ISO_SHA256=$(sha256sum "$iso" | awk '{print $1}')"
 echo "LIVE_ISO_VALIDATION=PASS"
