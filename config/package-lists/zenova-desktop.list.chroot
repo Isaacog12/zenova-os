@@ -2,6 +2,7 @@
 # Keep this profile composable: the base image can remain headless/minimal.
 labwc
 waybar
+wtype
 wofi
 foot
 thunar
