@@ -6,6 +6,7 @@ This document records the security requirements adopted for Zenova. A configured
 
 - [x] Default firewall zone is public with no unsolicited inbound services.
 - [x] No default SSH, VNC, remote desktop or remote administration service is enabled by Zenova.
+- [x] Live sessions replace Debian Live's shared default password with a random per-boot YESCRYPT password, shown only on the local greeter; the credential is stored temporarily under /run.
 - [x] APT rejects unauthenticated and insecure repositories.
 - [x] Security Center now reports listening TCP/UDP sockets and enabled system services for review.
 - [x] Add a runtime audit script that checks core control states and common remote-access services, and prints listening sockets for release review.\n- [ ] Add a maintained release-time service/socket allow-list and fail builds if unexpected listeners or remote services are enabled.
@@ -17,6 +18,7 @@ This document records the security requirements adopted for Zenova. A configured
 
 - [x] Daily use is designed around a standard user and authenticated administrative elevation.
 - [x] No passwordless sudo rule is shipped by the Zenova sudo policy.
+- [ ] Verify the live-session credential service ordering and greeter behavior in a built ISO before release.
 - [x] AppArmor is configured at boot; enforcing-mode qualification remains pending.
 - [x] Flatpak declared permissions are displayed in Security Center.
 - [ ] Add reviewed AppArmor profiles for Zenova components and supported applications.
