@@ -21,8 +21,9 @@ This document records the security requirements adopted for Zenova. A configured
 - [x] Flatpak declared permissions are displayed in Security Center.
 - [ ] Add reviewed AppArmor profiles for Zenova components and supported applications.
 - [ ] Add permission editing with safe user-scoped Flatpak overrides and clear reset/recovery.
-- [ ] Run native Linux applications with per-app confinement; validate portals and device access.
-- [ ] Run Wine applications in a separate restricted user/session or VM with no access to host credentials.
+- [ ] Run native Linux applications with per-app confinement; validate portals and device access. Flatpak applications receive Flatpak sandboxing; ordinary Debian packages are not yet individually confined.
+- [x] Route the Windows EXE/MSI helper through a bubblewrap namespace, hide the user home and removable-media mountpoints, keep the Wine prefix as its only writable user data, and disable network access unless the user explicitly opts in.
+- [ ] Qualify the Wine sandbox on real Wayland/XWayland, audio, graphics, networking and file-import workflows; a namespace is not a VM and is not yet independently escape-tested.
 - [ ] Run Android applications in Waydroid isolation with restricted shared folders, clipboard, networking and device access.
 - [ ] Do not claim a sandbox boundary until escape tests and regression tests pass.
 
