@@ -1,0 +1,52 @@
+name: Build Zenova development image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "config/**"
+      - "scripts/**"
+      - ".github/workflows/build-live-image.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install live-build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y live-build debootstrap squashfs-tools xorriso
+
+      - name: Validate scripts and configuration
+        run: |
+          bash -n scripts/check-build-host.sh
+          bash -n scripts/verify-checksum.sh
+          test -s config/auto/config
+          test -s config/package-lists/zenova-base.list.chroot
+
+      - name: Build development live image
+        run: |
+          sudo lb config \
+            --distribution trixie \
+            --architectures amd64 \
+            --binary-images iso-hybrid \
+            --debian-installer none \
+            --archive-areas "main contrib non-free non-free-firmware" \
+            --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us"
+          sudo lb build
+
+      - name: Upload development artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zenova-live-amd64-development
+          path: "*.iso"
+          if-no-files-found: error
+          retention-days: 7
