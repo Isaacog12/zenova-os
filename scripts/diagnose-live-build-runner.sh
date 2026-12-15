@@ -50,6 +50,16 @@ else
   echo "CHROOT_DIRECTORY_NOT_PRESENT"
 fi
 
+section "Filesystem mount options for chroot /dev/null"
+if [ -e "$ROOT/dev/null" ]; then
+  findmnt -no TARGET,OPTIONS -T "$ROOT/dev/null" 2>&1 || true
+  if findmnt -no OPTIONS -T "$ROOT/dev/null" 2>/dev/null | tr ',' '\n' | grep -qx nodev; then
+    echo "CHROOT_FILESYSTEM_NODEV=YES"
+  else
+    echo "CHROOT_FILESYSTEM_NODEV=NO_OR_UNKNOWN"
+  fi
+fi
+
 section "Mount capability probe (non-destructive)"
 if command -v unshare >/dev/null 2>&1; then
   if unshare --mount true >/dev/null 2>&1; then
