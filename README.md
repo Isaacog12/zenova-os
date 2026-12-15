@@ -4,7 +4,7 @@
 
 Zenova is an experimental, security-first Linux operating system for x86-64 laptops with 4 GB RAM or more. Integrated graphics are sufficient; a dedicated GPU is optional.
 
-> **Development status:** pre-alpha. A Debian 13 development ISO has been built and the project owner has successfully booted it from USB in Live Mode. This confirms that the tested image boots; it does not mean every hardware feature, installer path, update path or application compatibility layer is validated. The repository contains an initial lightweight Wayland desktop baseline, a first Zenova Control Center and a non-destructive installer preview. It does not yet contain a production installer or a tested/released operating system.
+> **Development status:** pre-alpha. A Debian 13 development ISO has been built and the project owner has successfully booted it from USB in Live Mode. This confirms that the tested image boots; it does not mean every hardware feature, installer path, update path or application compatibility layer is validated. The repository contains a lightweight Wayland desktop, Zenova applications, a configured Calamares installer and an initial package-based updater. The installer, signed update repository and installed-system upgrade path are not yet runtime-qualified or production-ready.
 
 ## Product direction
 
@@ -15,7 +15,7 @@ The approved product requirements are recorded in [docs/PRODUCT-SPEC.md](docs/PR
 - Linux applications through native packages, Flatpak and AppImage support.
 - Optional Windows compatibility through Wine/Proton; not every application is compatible.
 - Optional Android runtime where hardware and kernel support permit.
-- User-notified updates, signed release metadata, disk encryption, sandboxing and firewall defaults.
+- User-approved package updates through a signed APT repository (release signing and installed-system verification still pending), plus firewall and sandboxing foundations; disk encryption is planned.
 
 ## Initial platform
 
@@ -32,7 +32,8 @@ The approved product requirements are recorded in [docs/PRODUCT-SPEC.md](docs/PR
 - `installer/`: read-only disk discovery and storage-plan implementation
 - `docs/`: product, desktop, architecture, security, hardware, compatibility and installer requirements
 - `scripts/`: validation and optional compatibility helpers
-- `tests/`: installer safety tests
+- `packaging/` and `scripts/`: Zenova Debian package construction, signed APT archive generation and CI validation
+- `tests/`: installer, desktop, security and update-delivery tests
 - `.github/workflows/`: GitHub CI definitions
 - `.gitlab-ci.yml`: GitLab CI build pipeline
 
@@ -58,7 +59,7 @@ This produces an **experimental live image**, not a final installable release. T
 
 ## Installer safety
 
-The current graphical installer is preview-only. It can enumerate disks and show a non-destructive plan; it cannot partition, format, encrypt, copy the OS or install a bootloader. Never test experimental partitioning against a physical disk. Future disk writes must revalidate stable disk identity and require explicit confirmation for every destructive operation.
+The source now configures Calamares for guided installation and includes a separate read-only storage preview. The Calamares flow has not yet been qualified against disposable virtual disks or physical hardware. Do not install onto a machine containing important data until the VM and physical-device qualification gates in the roadmap have passed.
 
 ## Compatibility
 
