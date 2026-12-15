@@ -52,9 +52,11 @@ Zenova system.
 - Release publishing is performed by the GitLab `pages` job from a protected
   version tag. GitHub Actions is not part of the production release path.
 
-The GitLab pipeline now has a stable-only tag-based Pages publishing job. It builds and tests
-the Zenova Debian package, creates Packages/Release metadata, signs InRelease
-and Release.gpg, and deploys the archive. It fails closed when the signing
+The GitLab pipeline now has a stable-only tag-based Pages publishing job in a
+stage before ISO construction. It builds and tests the Zenova Debian package,
+creates Packages/Release metadata, signs InRelease and Release.gpg, and deploys
+the archive. The later ISO job waits for the published InRelease file and
+verifies its signature before starting the expensive live-build process. It fails closed when the signing
 secrets are missing. The ISO build now fails early unless the public key, repository URL and
 approved fingerprint are configured. It then embeds the verified key and
 signed-by source and installs the versioned Zenova desktop package into the
@@ -92,7 +94,10 @@ emergency replacement must be documented before stable production use.
 
 ### What a normal package update can deliver
 
-The `zenova-desktop` package builder now discovers and packages Zenova-owned
+The ISO pipeline now installs a baseline `zenova-desktop` package (version
+`0.1.0~ci`) into the image, so the installed system has a registered dpkg
+package that APT can upgrade. The `zenova-desktop` package builder discovers
+and packages Zenova-owned
 user-space Python modules and helper scripts, Zenova command wrappers,
 application launchers, user systemd units, bundled wallpapers, brand icons,
 first-run entry point, system defaults, and Zenova security/system policy
