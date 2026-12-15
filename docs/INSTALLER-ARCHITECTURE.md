@@ -38,6 +38,10 @@ Zenova uses Debian 13 (Trixie)'s Calamares 3.3.14 package as the disk-installati
 
 ## Live USB
 
+The live session also includes a Zenova Recovery Center for a limited, safe rescue workflow: it excludes the running live medium, inventories data partitions, and offers read-only mounts for supported ext, XFS, Btrfs, NTFS, FAT and exFAT filesystems. It never formats, repairs or writes to a partition. Encrypted volumes, filesystem repair, Windows BitLocker recovery and bootloader repair are not implemented in this tool.
+
+
+
 The live-build ISO remains a hybrid image and includes `live-boot`/`live-config`. Calamares reads `/run/live/medium/live/filesystem.squashfs` as its installation source. The USB containing the running live environment must never be selected as the installation target.
 
 ## Qualification status
