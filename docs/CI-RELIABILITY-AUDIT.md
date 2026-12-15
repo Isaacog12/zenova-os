@@ -23,7 +23,7 @@ This audit separates source inspection from a successful CI execution. GitHub Ac
 - The base and desktop package lists target Debian 13 (Trixie) and include the `non-free-firmware` archive component.
 - The reviewed firmware, GTK4 layer-shell introspection and GNOME Software plugin package names are present in Debian Trixie package metadata.
 - The GitHub Actions workflow is configured to check shell syntax, desktop/security validation scripts, Python compilation, copied installer-source consistency, Debian package construction and unit tests. Its first successful run is still pending.
-- The current GitHub ISO job uses `ubuntu-24.04`; the build script fails early unless at least 32 GiB is free. A GitHub-hosted runner's capacity is not assumed.
+- The current GitHub ISO job uses a self-hosted Linux x86-64 runner labelled `zenova-iso`; this avoids relying on the 14 GB SSD standard private-repository runner, which is below the project's 32 GiB free-space requirement.
 - The build preflight requires 32 GiB free on the `/work` filesystem and checks mount/device-node capabilities before live-build.
 - After `lb chroot`, the pipeline runs `dpkg --audit` and `apt-get check`, then checks the Calamares, wlgreet, Zenova Live Welcome, updater migration and power-menu files.
 - After `lb binary`, `scripts/validate-live-iso.sh` checks the El Torito boot catalog, extracts the actual `live/filesystem.squashfs`, runs `unsquashfs -t` over all SquashFS blocks, and checks the required installer/greeter/updater files.
@@ -32,7 +32,7 @@ This audit separates source inspection from a successful CI execution. GitHub Ac
 ## Still unverified / external blockers
 
 - No successful GitHub Actions run has yet been verified for the current `main` branch. The workflow is active, but the repository's legacy deleted `BuildFailed` workflow continues to report `startup_failure` with zero jobs.
-- GitHub Actions now defines an on-demand/tag-triggered ISO job using `scripts/build-zenova-iso.sh`. Its real execution remains unverified.
+- GitHub Actions now defines an on-demand/tag-triggered ISO job using `scripts/build-zenova-iso.sh` on a self-hosted `zenova-iso` runner. The runner must be registered by the repository owner; its real execution remains unverified.
 - A signed APT repository publishing path remains separate; it is not required for ISO construction because the Zenova desktop package is built locally and installed from `config/packages.chroot`. The ISO artifact path is now defined in GitHub Actions.
 - No successful current-main ISO workflow run or resulting ISO is being claimed yet. The build script and integrity gate are committed, but execution remains unverified.
 - GitHub Actions has a newly added active workflow, but the observed push runs are still associated with the deleted legacy `BuildFailed` workflow and create zero jobs. The new workflow has not yet produced a verifiable run.
