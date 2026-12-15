@@ -1,10 +1,11 @@
 #!/usr/bin/python3
 """Zenova Software Installer for locally downloaded Debian packages."""
 import subprocess
+import threading
 from pathlib import Path
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk
+from gi.repository import Gtk, GLib
 
 class SoftwareInstaller(Gtk.Application):
     def __init__(self):
@@ -84,16 +85,20 @@ class SoftwareInstaller(Gtk.Application):
         if response != Gtk.ResponseType.ACCEPT:
             self.status.set_text("Installation cancelled.")
             return
-        self.status.set_text("Waiting for administrator authentication…")
+        self.status.set_text("Installation is running. Complete administrator authentication if prompted.")
+        threading.Thread(target=self.install_worker, args=(path,), daemon=True).start()
+
+    def install_worker(self, path):
         try:
             result = subprocess.run(["pkexec", "apt-get", "install", "-y", path],
                 capture_output=True, text=True, timeout=1800, check=False)
             if result.returncode == 0:
-                self.status.set_text("Package installation completed.")
+                message = "Package installation completed."
             else:
-                self.status.set_text("Installation failed or was cancelled. " + (result.stderr or result.stdout)[-1800:])
+                message = "Installation failed or was cancelled. " + (result.stderr or result.stdout)[-1800:]
         except (OSError, subprocess.TimeoutExpired) as error:
-            self.status.set_text(f"Could not complete installation: {error}")
+            message = f"Could not complete installation: {error}"
+        GLib.idle_add(self.status.set_text, message)
 
 if __name__ == "__main__":
     raise SystemExit(SoftwareInstaller().run())
