@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Winetricks
+GenericName=Wine Configuration Helper
+Comment=Install optional Windows runtime components into the Zenova Wine prefix
+Exec=bash /usr/bin/zenova-winetricks
+Icon=preferences-system
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true
