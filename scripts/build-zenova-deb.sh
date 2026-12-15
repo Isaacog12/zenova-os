@@ -34,7 +34,7 @@ copy_conffile() {
   [[ -s "$source" ]] || return 0
   mode="$(stat -c '%a' "$source")"
   install -D -m "$mode" "$source" "$pkg/$relative"
-  printf '/%s\\n' "$relative" >> "$pkg/DEBIAN/conffiles"
+  printf '/%s\n' "$relative" >> "$pkg/DEBIAN/conffiles"
 }
 
 # System policy/configuration files are package-managed conffiles: dpkg
