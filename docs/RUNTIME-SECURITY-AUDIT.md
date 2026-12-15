@@ -14,6 +14,6 @@ For a release candidate, run:
 sudo bash scripts/audit-attack-surface.sh --strict
 ```
 
-Strict mode fails if a baseline control is unavailable or a listed remote-access service is enabled. A passing result is not a penetration test and does not prove that every listening socket is safe. Review every socket, enabled service, firewall rule, and installed package against the release's documented allow-list.
+Strict mode fails if a baseline control is unavailable, a listed remote-access service is enabled, or a TCP listener is bound beyond loopback. UDP sockets are printed for review because client protocols such as DHCP can create legitimate UDP sockets. A passing result is not a penetration test and does not prove that every socket is safe. Review every socket, enabled service, firewall rule, and installed package against the release's documented allow-list.
 
 Do not enable USBGuard default-deny, global kernel module lockdown, or Secure Boot enforcement until recovery media, input devices, networking, graphics, and supported firmware have been tested on representative hardware.
