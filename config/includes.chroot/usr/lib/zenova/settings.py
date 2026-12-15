@@ -57,7 +57,7 @@ def theme_css(preferences: dict[str, Any] | None = None) -> bytes:
         else:
             background, foreground, surface = "#000000", "#ffffff", "#101010"
     return f"""
-    window {{ background: {background}; color: {foreground}; font-size: {text_scale}%; }}
+    window {{ background: {background}; color: {foreground}; font-size: {13 * text_scale / 100:.1f}pt; }}
     .zenova-surface, .panel, .navigation, .app-tile {{ background: {surface}; color: {foreground}; border-color: {accent}55; }}
     .nav-title, .brand, .star, #custom-zenova {{ color: {accent}; }}
     .nav-button {{ color: {foreground}; }}
