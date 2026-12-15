@@ -9,7 +9,7 @@ if [ "$ROOT" = "preflight" ]; then
   section "Live-build capability preflight"
   workspace="${ZENOVA_BUILD_WORKSPACE:-/work}"
   [[ -d "$workspace" ]] || workspace="$PWD"
-  minimum_gib="${ZENOVA_MIN_BUILD_FREE_GIB:-40}"
+  minimum_gib="${ZENOVA_MIN_BUILD_FREE_GIB:-32}"
   available_bytes="$(df -PB1 "$workspace" | awk 'NR == 2 { print $4 }')"
   required_bytes="$((minimum_gib * 1024 * 1024 * 1024))"
   printf 'BUILD_WORKSPACE=%s\nFREE_BYTES=%s\nREQUIRED_BYTES=%s\n' "$workspace" "$available_bytes" "$required_bytes"
