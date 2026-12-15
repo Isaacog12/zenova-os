@@ -2,7 +2,7 @@
 Type=Application
 Name=Zenova App Store
 Comment=Discover and install applications
-Exec=gnome-software
+Exec=python3 /usr/lib/zenova/app_store.py
 Icon=software-store
 Terminal=false
 Categories=System;PackageManager;
