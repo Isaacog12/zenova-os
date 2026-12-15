@@ -92,6 +92,39 @@ secure offline process before the first release. This repository does not
 contain a production signing key. Key expiry, rotation, revocation and
 emergency replacement must be documented before stable production use.
 
+### Provisioning the archive key
+
+On a trusted Linux or WSL machine with GnuPG installed, run the repository's
+key-generation helper from a clean working copy:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y gnupg
+bash scripts/generate-zenova-apt-signing-key.sh
+```
+
+GnuPG prompts for a strong private-key passphrase. The helper creates a
+private-key export, public-key export, base64 files and the full fingerprint
+inside the ignored `zenova-signing-material/` directory. Back up the private
+key and passphrase securely offline. Never commit or send the private key or
+passphrase in chat.
+
+Add GitLab CI/CD variables using the contents of those files:
+
+- `ZENOVA_APT_SIGNING_KEY_B64` = `private-key.b64` (protected and masked).
+- `ZENOVA_APT_SIGNING_KEY_PASSPHRASE` = the passphrase entered in GnuPG
+  (protected and masked).
+- `ZENOVA_APT_PUBLIC_KEY_B64` = `public-key.b64`.
+- `ZENOVA_APT_SIGNING_FINGERPRINT` = `fingerprint.txt`.
+- `ZENOVA_APT_REPOSITORY_URL` = the confirmed public Pages URL ending in
+  `/apt`.
+
+The Pages job publishes the stable archive first. The ISO job then waits for
+`dists/stable/InRelease`, verifies it with the embedded public key, and only
+then starts the expensive image build. If these settings are absent or the
+archive cannot be verified, the ISO job fails rather than producing another
+large image without a working update source.
+
 ### What a normal package update can deliver
 
 The ISO pipeline now installs a baseline `zenova-desktop` package (version
