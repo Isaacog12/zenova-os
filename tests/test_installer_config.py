@@ -34,6 +34,8 @@ class CalamaresConfigurationTests(unittest.TestCase):
         self.assertEqual(config['efi']['mountPoint'], '/boot/efi')
         self.assertEqual(config['efi']['minimumSize'], '32MiB')
         self.assertFalse(config['enableLuksAutomatedPartitioning'])
+        self.assertIn('live-*', config['essentialMounts'])
+        self.assertIn('ventoy', config['essentialMounts'])
         restrictions = config['directoryFilesystemRestrictions']
         root_rule = next(rule for rule in restrictions if rule['mountpoint'] == '/')
         efi_rule = next(rule for rule in restrictions if rule['mountpoint'] == 'efi')
