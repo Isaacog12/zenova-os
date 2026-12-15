@@ -1,6 +1,5 @@
 #!/bin/sh
-# Zenova session startup. Every optional helper is guarded so missing devices
-# or services do not prevent the desktop from starting.
+# Zenova session startup. Optional helpers must never block the compositor.
 command -v waybar >/dev/null 2>&1 && waybar >/dev/null 2>&1 &
 command -v mako >/dev/null 2>&1 && mako >/dev/null 2>&1 &
 command -v swaybg >/dev/null 2>&1 && swaybg -c '#0b1020' >/dev/null 2>&1 &

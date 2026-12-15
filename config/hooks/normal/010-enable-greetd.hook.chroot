@@ -1,6 +1,4 @@
 #!/bin/sh
-# Enable the lightweight login manager in the live image.
+# Enable greetd in the live image without relying on package maintainer defaults.
 set -eu
-if command -v systemctl >/dev/null 2>&1; then
-  systemctl enable greetd.service
-fi
+systemctl enable greetd.service
