@@ -14,6 +14,8 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
 from gi.repository import Gtk, Gdk, Gtk4LayerShell as LayerShell
 
+from settings import load_settings
+
 
 CSS = b"""
 window { background: transparent; }
@@ -73,6 +75,9 @@ class ZenovaDock(Gtk.Application):
         self.window = None
         self.images: list[Gtk.Image] = []
         self.buttons: list[Gtk.Button] = []
+        self.preferences = load_settings().get("dock", {})
+        self.icon_size = int(self.preferences.get("icon_size", 42))
+        self.magnification = bool(self.preferences.get("magnification", True))
 
     def do_activate(self):
         if self.window:
@@ -95,10 +100,18 @@ class ZenovaDock(Gtk.Application):
         LayerShell.init_for_window(window)
         LayerShell.set_namespace(window, "zenova-dock")
         LayerShell.set_layer(window, LayerShell.Layer.TOP)
-        LayerShell.set_anchor(window, LayerShell.Edge.BOTTOM, True)
-        LayerShell.set_anchor(window, LayerShell.Edge.LEFT, False)
-        LayerShell.set_anchor(window, LayerShell.Edge.RIGHT, False)
-        LayerShell.set_margin(window, LayerShell.Edge.BOTTOM, 12)
+        position = self.preferences.get("position", "bottom")
+        LayerShell.set_anchor(window, LayerShell.Edge.BOTTOM, position == "bottom")
+        LayerShell.set_anchor(window, LayerShell.Edge.LEFT, position == "left")
+        LayerShell.set_anchor(window, LayerShell.Edge.RIGHT, position == "right")
+        if position == "left":
+            LayerShell.set_anchor(window, LayerShell.Edge.TOP, True)
+            LayerShell.set_margin(window, LayerShell.Edge.LEFT, 12)
+        elif position == "right":
+            LayerShell.set_anchor(window, LayerShell.Edge.TOP, True)
+            LayerShell.set_margin(window, LayerShell.Edge.RIGHT, 12)
+        else:
+            LayerShell.set_margin(window, LayerShell.Edge.BOTTOM, 12)
         LayerShell.set_exclusive_zone(window, -1)
         LayerShell.set_keyboard_mode(window, LayerShell.KeyboardMode.NONE)
 
@@ -115,7 +128,7 @@ class ZenovaDock(Gtk.Application):
             button.set_tooltip_text(label)
             button.add_css_class("dock-button")
             image = Gtk.Image.new_from_icon_name(icon_name)
-            image.set_pixel_size(42)
+            image.set_pixel_size(self.icon_size)
             button.set_child(image)
             button.connect("clicked", lambda _button, cmd=command: launch(cmd))
 
@@ -133,14 +146,16 @@ class ZenovaDock(Gtk.Application):
         window.present()
 
     def on_enter(self, _controller, _x, _y, index):
+        if not self.magnification:
+            return
         # A lightweight, discrete approximation of the macOS dock magnification.
         for position, image in enumerate(self.images):
             distance = abs(position - index)
-            image.set_pixel_size(60 if distance == 0 else 51 if distance == 1 else 44)
+            image.set_pixel_size(self.icon_size + 18 if distance == 0 else self.icon_size + 9 if distance == 1 else self.icon_size)
 
     def on_leave(self, _controller):
         for image in self.images:
-            image.set_pixel_size(42)
+            image.set_pixel_size(self.icon_size)
 
 
 if __name__ == "__main__":
