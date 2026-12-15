@@ -13,7 +13,8 @@ for file in \
   "$root/config/includes.chroot/etc/skel/.config/waybar/style.css" \
   "$root/config/includes.chroot/etc/skel/.config/labwc/autostart" \
   "$root/config/includes.chroot/etc/greetd/config.toml" \
-  "$root/config/includes.chroot/usr/lib/zenova/dock.py"; do
+  "$root/config/includes.chroot/usr/lib/zenova/dock.py" \
+  "$root/config/includes.chroot/usr/lib/zenova/launcher.py"; do
   test -s "$file" || { echo "Missing desktop file: $file" >&2; exit 1; }
 done
 python3 - "$root" <<'PY'
@@ -31,4 +32,6 @@ assert right is not None and right.find("./action[@name='ShowMenu']") is not Non
 print("Zenova desktop configuration syntax and pointer bindings: OK")
 PY
 bash -n "$root/config/includes.chroot/etc/skel/.config/labwc/autostart"
-python3 -m py_compile "$root/config/includes.chroot/usr/lib/zenova/dock.py"
+python3 -m py_compile \
+  "$root/config/includes.chroot/usr/lib/zenova/dock.py" \
+  "$root/config/includes.chroot/usr/lib/zenova/launcher.py"
