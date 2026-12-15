@@ -67,3 +67,8 @@ See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for the optional Wine install
 ## Roadmap
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for implementation tasks and release gates. The planned signed update architecture and its current limitations are documented in [docs/UPDATE-SYSTEM.md](docs/UPDATE-SYSTEM.md).
+
+
+## First-install setup
+
+See [the first-install setup plan](docs/INSTALLER-SETUP.md) for account, password, time zone, network, hardware detection, final summary and runtime qualification milestones.
