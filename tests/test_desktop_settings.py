@@ -85,6 +85,22 @@ class DesktopSettingsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             settings.save_settings({"appearance": {"lock_wallpaper": 123}})
 
+    def test_all_seven_builtin_wallpaper_assets_exist(self):
+        asset_root = Path(__file__).resolve().parents[1] / "config" / "includes.chroot" / "usr" / "share" / "backgrounds" / "zenova"
+        assets = [
+            "01-aurora-flow.svg",
+            "02-alpine-dusk.svg",
+            "03-liquid-glass.svg",
+            "04-cosmic-horizon.svg",
+            "05-pacific-evening.svg",
+            "lock/01-starry-dunes.svg",
+            "lock/02-misty-lake.svg",
+        ]
+        for asset in assets:
+            with self.subTest(asset=asset):
+                self.assertTrue((asset_root / asset).is_file())
+                self.assertGreater((asset_root / asset).stat().st_size, 500)
+
 
 if __name__ == "__main__":
     unittest.main()
