@@ -46,12 +46,8 @@ for relative in \
   etc/apt/apt.conf.d/20auto-upgrades \
   etc/apt/apt.conf.d/52zenova-security-upgrades \
   etc/apt/apt.conf.d/99zenova-secure-defaults \
-  etc/audit/auditd.conf \
   etc/audit/rules.d/zenova.rules \
-  etc/default/zramswap \
   etc/environment.d/90-zenova-rendering.conf \
-  etc/firewalld/firewalld.conf \
-  etc/firewalld/zones/public.xml \
   etc/security/limits.d/90-zenova.conf \
   etc/sudoers.d/zenova-admin \
   etc/sysctl.d/90-zenova-hardening.conf \
