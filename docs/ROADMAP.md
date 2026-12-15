@@ -95,9 +95,13 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 ## M3 — Security, updates and recovery
 - [x] AppArmor enabled in the live boot command line
 - [x] Conservative sysctl hardening defaults
-- [x] Firewalld service enabled by the image hook
-- [x] Security design and installer safety invariants documented
+- [x] Firewalld service enabled by the image hook with public-zone default and no inbound services configured
+- [x] APT authentication hardening; reject unauthenticated and insecure repositories
+- [x] Security updates download automatically for review; unattended installation remains disabled for explicit user approval
+- [x] Add Zenova Security Center read-only status dashboard (source only; not runtime tested)
+- [x] Document defense-in-depth architecture, threat model and security qualification plan
 - [ ] Verify AppArmor enforcement and firewall behavior in a booted image
+- [ ] Verify APT rejects unsigned/tampered repositories and test update-consent flow
 - [x] Add an initial GTK update manager that refreshes APT metadata, previews upgrade candidates and requires an explicit Install click plus administrator authorization
 - [x] Add initial Debian packaging metadata and a script for the Zenova desktop components
 - [ ] Verify Zenova package build and contents in CI
@@ -114,9 +118,13 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 - [ ] Preserve user settings, themes and data through supported upgrades
 - [x] Versioned configuration schemas and migration tests (desktop preferences v1 to v3)
 - [ ] Failed-update recovery and rollback tests
-- [ ] AppArmor profiles for Zenova-owned services
+- [ ] AppArmor profiles for Zenova-owned services and enforce-mode regression tests
 - [ ] Secure Boot signing/key enrollment and recovery tests
-- [ ] SBOM, vulnerability scanning and dependency review
+- [ ] USBGuard policy qualification (must not lock out keyboards, mice or network adapters)
+- [ ] Application permission management and Flatpak permission UI
+- [ ] Complete polkit policy audit and standard-user privilege tests
+- [ ] SBOM, vulnerability scanning, secret scanning and dependency review
+- [ ] Independent security review and penetration testing
 
 ## M4 — Applications and compatibility
 - [x] Include GNOME Software with Debian and Flatpak plugins for Linux app install/update/removal
