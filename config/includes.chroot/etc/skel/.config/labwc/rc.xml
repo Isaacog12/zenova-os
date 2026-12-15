@@ -4,7 +4,12 @@
     <decoration>server</decoration>
     <gap>8</gap>
   </core>
+  <theme>
+    <cornerRadius>8</cornerRadius>
+    <dropShadows>yes</dropShadows>
+  </theme>
   <keyboard>
+    <default/>
     <keybind key="W-Return"><action name="Execute" command="foot"/></keybind>
     <keybind key="W-d"><action name="Execute" command="wofi --show drun"/></keybind>
     <keybind key="W-e"><action name="Execute" command="thunar"/></keybind>
@@ -14,6 +19,11 @@
     <keybind key="W-f"><action name="ToggleMaximize"/></keybind>
     <keybind key="W-Escape"><action name="Execute" command="wlogout"/></keybind>
     <keybind key="Print"><action name="Execute" command="grim -g &quot;$(slurp)&quot; - | wl-copy"/></keybind>
+    <keybind key="XF86AudioRaiseVolume"><action name="Execute" command="pactl set-sink-volume @DEFAULT_SINK@ +5%"/></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="Execute" command="pactl set-sink-volume @DEFAULT_SINK@ -5%"/></keybind>
+    <keybind key="XF86AudioMute"><action name="Execute" command="pactl set-sink-mute @DEFAULT_SINK@ toggle"/></keybind>
+    <keybind key="XF86MonBrightnessUp"><action name="Execute" command="brightnessctl set +10%"/></keybind>
+    <keybind key="XF86MonBrightnessDown"><action name="Execute" command="brightnessctl set 10%-"/></keybind>
     <keybind key="W-Left"><action name="GoToDesktop" to="left"/></keybind>
     <keybind key="W-Right"><action name="GoToDesktop" to="right"/></keybind>
   </keyboard>
