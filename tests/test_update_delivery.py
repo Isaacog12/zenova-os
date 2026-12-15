@@ -30,6 +30,9 @@ class UpdateDeliveryTests(unittest.TestCase):
         self.assertIn("ZENOVA_APT_SIGNING_KEY_PASSPHRASE", source)
         self.assertIn("ZENOVA_APT_SIGNING_FINGERPRINT", source)
         self.assertIn("scripts/build-signed-apt-repository.sh", source)
+        self.assertIn("config/packages.chroot", source)
+        self.assertIn("gpgv --keyring", source)
+        self.assertIn("dpkg-query --admindir=chroot/var/lib/dpkg", source)
 
 
 if __name__ == "__main__":
