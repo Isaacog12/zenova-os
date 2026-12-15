@@ -66,4 +66,4 @@ See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for the optional Wine install
 
 ## Roadmap
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for implementation tasks and release gates.
+See [docs/ROADMAP.md](docs/ROADMAP.md) for implementation tasks and release gates. The planned signed update architecture and its current limitations are documented in [docs/UPDATE-SYSTEM.md](docs/UPDATE-SYSTEM.md).
