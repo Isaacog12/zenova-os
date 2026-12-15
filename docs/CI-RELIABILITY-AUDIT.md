@@ -25,7 +25,7 @@ This audit separates source inspection from a successful CI execution. It does n
 - The GitLab validation job checks shell syntax, desktop/security validation scripts, Python compilation, copied installer-source consistency, Debian package construction and unit tests before ISO construction.
 - The ISO job now uses the 50 GB `saas-linux-medium-amd64` runner. The 30 GB small runner is retained for validation and Pages publishing.
 - The build preflight requires 32 GiB free on the `/work` filesystem and checks mount/device-node capabilities before live-build.
-- After `lb chroot`, the pipeline runs `dpkg --audit` and `apt-get check`, then checks the Calamares, gtkgreet, Zenova Live Welcome, updater migration and power-menu files.
+- After `lb chroot`, the pipeline runs `dpkg --audit` and `apt-get check`, then checks the Calamares, wlgreet, Zenova Live Welcome, updater migration and power-menu files.
 - After `lb binary`, `scripts/validate-live-iso.sh` checks the El Torito boot catalog, extracts the actual `live/filesystem.squashfs`, runs `unsquashfs -t` over all SquashFS blocks, and checks the required installer/greeter/updater files.
 - The ISO SHA256 manifest is uploaded alongside the ISO in the Generic Package Registry so the downloaded ISO can be verified.
 
