@@ -29,6 +29,18 @@ class SecurityConfigTests(unittest.TestCase):
         hook = self.read("config/hooks/normal/010-enable-greetd.hook.chroot")
         self.assertIn("systemctl enable auditd.service", hook)
 
+    def test_base_image_does_not_ship_remote_access_servers(self):
+        packages = self.read("config/package-lists/zenova-base.list.chroot").splitlines()
+        forbidden = {"openssh-server", "telnetd", "vsftpd", "proftpd-basic", "xrdp", "cockpit"}
+        self.assertTrue(forbidden.isdisjoint(set(packages)))
+
+    def test_runtime_attack_surface_audit_is_present(self):
+        script = self.read("scripts/audit-attack-surface.sh")
+        self.assertIn("firewalld", script)
+        self.assertIn("auditd", script)
+        self.assertIn("ss -lntup", script)
+        self.assertIn("--strict", script)
+
     def test_security_center_reports_usb_and_flatpak_permissions(self):
         source = self.read("config/includes.chroot/usr/lib/zenova/security_center.py")
         self.assertIn('("USB device control"', source)
