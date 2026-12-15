@@ -184,6 +184,9 @@ class ControlCenter(Gtk.Application):
         for text, command in [
             ("Software center", ["gnome-software"]),
             ("Open files", ["thunar"]),
+            ("Text editor", ["mousepad"]),
+            ("Video player", ["mpv"]),
+            ("PDF viewer", ["atril"]),
             ("Open terminal", ["foot"]),
             ("Open browser", ["firefox-esr"]),
             ("Display settings", ["wdisplays"]),
