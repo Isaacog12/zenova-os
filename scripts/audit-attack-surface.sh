@@ -27,6 +27,13 @@ for service in ssh.service sshd.service telnet.socket rsh.socket vsftpd.service 
 done
 echo "== Listening sockets =="
 ss -lntup 2>/dev/null || true
+tcp_listeners="$(ss -H -lnt 2>/dev/null || true)"
+unexpected_tcp="$(printf '%s\n' "$tcp_listeners" | awk '$4 !~ /^127\./ && $4 !~ /^\[::1\]:/ && $4 !~ /^::1:/ { print }')"
+if [[ -n "$unexpected_tcp" ]]; then
+  echo "WARNING: TCP listener is bound beyond loopback:"
+  printf '%s\n' "$unexpected_tcp"
+  failed=1
+fi
 echo
 echo "== Firewall =="
 firewall-cmd --state 2>/dev/null || true
