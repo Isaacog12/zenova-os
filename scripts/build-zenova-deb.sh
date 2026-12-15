@@ -28,7 +28,7 @@ install -d "$pkg/DEBIAN" "$pkg/usr/lib/zenova" "$pkg/usr/share/applications"
 
 sed "s/@VERSION@/$version/g" "$template" > "$pkg/DEBIAN/control"
 
-for name in dock.py launcher.py settings.py control_center.py first_run.py update_manager.py; do
+for name in dock.py launcher.py settings.py control_center.py first_run.py update_manager.py wallpaper.py; do
   source="$source_root/usr/lib/zenova/$name"
   [[ -s "$source" ]] || { echo "Missing Zenova component: $source" >&2; exit 1; }
   install -m 0644 "$source" "$pkg/usr/lib/zenova/$name"
