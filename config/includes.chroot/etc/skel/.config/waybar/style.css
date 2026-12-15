@@ -1,27 +1,56 @@
 * {
-  font-family: "DejaVu Sans", sans-serif;
+  font-family: "DejaVu Sans", "Noto Sans", sans-serif;
   font-size: 12px;
   min-height: 0;
 }
 window#waybar {
-  background: rgba(10, 15, 30, 0.94);
-  color: #e8edff;
-  border-bottom: 1px solid rgba(120, 145, 210, 0.25);
+  background: rgba(12, 16, 29, 0.94);
+  color: #eef0ff;
+  border-bottom: 1px solid rgba(142, 151, 205, 0.18);
 }
 #custom-zenova {
-  color: #a9a7ff;
+  color: #a99cff;
+  font-size: 13px;
   font-weight: 700;
   padding: 0 16px;
 }
-#workspaces button, #clock, #network, #pulseaudio, #bluetooth,
-#battery, #memory, #cpu, #tray {
-  color: #dce4ff;
+#workspaces {
+  padding: 0 5px;
+}
+#workspaces button {
+  color: #aeb7d6;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
   padding: 0 9px;
-  border-radius: 7px;
+  margin: 4px 2px;
 }
 #workspaces button.focused {
-  background: #343b68;
   color: #ffffff;
+  background: rgba(116, 103, 248, 0.30);
+}
+#workspaces button:hover {
+  background: rgba(255,255,255,0.09);
+}
+#clock {
+  color: #f0f1ff;
+  font-weight: 600;
+  padding: 0 12px;
+}
+#network, #pulseaudio, #bluetooth, #battery, #tray, #custom-control-center {
+  color: #dce4ff;
+  padding: 0 8px;
+}
+#custom-control-center {
+  color: #b9adff;
+  font-size: 16px;
+  padding: 0 14px 0 8px;
 }
 #battery.warning { color: #ffcc66; }
 #battery.critical { color: #ff7777; }
+tooltip {
+  background: #171e34;
+  color: #f1f2ff;
+  border: 1px solid rgba(154,164,214,0.35);
+  border-radius: 8px;
+}
