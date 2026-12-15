@@ -39,20 +39,23 @@ class UpdateDeliveryTests(unittest.TestCase):
         self.assertIn("apt-get -o Dpkg::Options::=--force-confold install --no-install-recommends zenova-desktop", source)
         self.assertNotIn("trusted=yes", source)
 
-    def test_gitlab_pages_release_job_requires_tag_and_signing_secrets(self):
-        source = (ROOT / ".gitlab-ci.yml").read_text()
-        self.assertIn("pages:", source)
-        self.assertIn("public/index.html", source)
-        self.assertIn("stage: publish", source)
-        self.assertIn("CI_COMMIT_TAG", source)
-        self.assertIn("ZENOVA_APT_SIGNING_KEY_B64", source)
-        self.assertIn("ZENOVA_APT_SIGNING_KEY_PASSPHRASE", source)
-        self.assertIn("ZENOVA_APT_SIGNING_FINGERPRINT", source)
-        self.assertIn("scripts/build-signed-apt-repository.sh", source)
-        self.assertIn("zenova-archive-keyring.asc", source)
-        self.assertIn("config/packages.chroot", source)
-        self.assertIn("gpgv --keyring", source)
-        self.assertIn("dpkg-query --admindir=chroot/var/lib/dpkg", source)
+    def test_signed_repository_builder_requires_external_signing_material(self):
+        source = (ROOT / "scripts/build-signed-apt-repository.sh").read_text()
+        self.assertIn('ZENOVA_APT_SIGNING_KEY_FILE', source)
+        self.assertIn('ZENOVA_APT_SIGNING_FINGERPRINT', source)
+        self.assertIn('ZENOVA_APT_SIGNING_KEY_PASSPHRASE', source)
+        self.assertIn('actual_fingerprint', source)
+        self.assertIn('InRelease', source)
+        self.assertIn('Release.gpg', source)
+        self.assertIn('apt-ftparchive', source)
+        self.assertNotIn('trusted=yes', source)
+
+    def test_github_workflow_does_not_depend_on_gitlab(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+        self.assertIn("pull_request:", workflow)
+        self.assertIn("python3 -m unittest discover -s tests -v", workflow)
+        self.assertIn("scripts/build-zenova-deb.sh", workflow)
+        self.assertNotIn("gitlab.com", workflow.lower())
 
 
 if __name__ == "__main__":
