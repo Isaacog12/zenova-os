@@ -8,7 +8,7 @@ from storage import StorageError, inspect_disks, make_plan
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Zenova installer (storage preview only)")
+    parser = argparse.ArgumentParser(description="Zenova storage plan preview (read-only; not the installer)")
     parser.add_argument("--list-disks", action="store_true", help="list detected disks as JSON")
     parser.add_argument("--plan", metavar="DISK", help="preview a plan for a whole-disk path, e.g. /dev/sda")
     parser.add_argument("--mode", choices=("alongside", "erase", "manual"), default="alongside")
