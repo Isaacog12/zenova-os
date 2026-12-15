@@ -73,10 +73,7 @@ class DesktopSettingsTests(unittest.TestCase):
         high_contrast = settings.migrate_settings({"schema_version": 3, "appearance": {"high_contrast": True}})
         self.assertIn("#000000", settings.theme_css(high_contrast).decode("utf-8"))
 
-
-if __name__ == "__main__":
-    unittest.main()
-
+    
     def test_v3_preferences_gain_lock_screen_wallpaper_default(self):
         legacy = {"schema_version": 3, "appearance": {"wallpaper": "/tmp/custom.svg"}}
         migrated = settings.migrate_settings(legacy)
@@ -87,3 +84,7 @@ if __name__ == "__main__":
     def test_invalid_lock_wallpaper_path_is_rejected(self):
         with self.assertRaises(ValueError):
             settings.save_settings({"appearance": {"lock_wallpaper": 123}})
+
+
+if __name__ == "__main__":
+    unittest.main()
