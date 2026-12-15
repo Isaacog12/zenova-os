@@ -28,7 +28,7 @@ install -d "$pkg/DEBIAN" "$pkg/usr/lib/zenova" "$pkg/usr/share/applications"
 
 sed "s/@VERSION@/$version/g" "$template" > "$pkg/DEBIAN/control"
 
-for name in dock.py launcher.py settings.py control_center.py first_run.py update_manager.py wallpaper.py; do
+for name in dock.py launcher.py settings.py control_center.py first_run.py update_manager.py wallpaper.py installer_setup.py setup_wizard.py; do
   source="$source_root/usr/lib/zenova/$name"
   [[ -s "$source" ]] || { echo "Missing Zenova component: $source" >&2; exit 1; }
   install -m 0644 "$source" "$pkg/usr/lib/zenova/$name"
@@ -37,6 +37,9 @@ done
 desktop_entry="$source_root/usr/share/applications/zenova-update-manager.desktop"
 [[ -s "$desktop_entry" ]] || { echo "Missing update-manager desktop entry." >&2; exit 1; }
 install -m 0644 "$desktop_entry" "$pkg/usr/share/applications/zenova-update-manager.desktop"
+setup_entry="$source_root/usr/share/applications/zenova-setup.desktop"
+[[ -s "$setup_entry" ]] || { echo "Missing setup desktop entry." >&2; exit 1; }
+install -m 0644 "$setup_entry" "$pkg/usr/share/applications/zenova-setup.desktop"
 
 mkdir -p "$output_dir"
 output="$output_dir/zenova-desktop_${version}_all.deb"
