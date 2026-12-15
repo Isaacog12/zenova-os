@@ -26,11 +26,16 @@ def main() -> int:
         swaylock,
         "--image", str(image),
         "--scaling", "fill",
-        "--clock",
-        "--indicator",
+        "--indicator-idle-visible",
+        "--show-failed-attempts",
         "--font", "Sans",
-        "--timestr", "%H:%M",
-        "--datestr", "%A, %d %B",
+        "--font-size", "18",
+        "--indicator-radius", "72",
+        "--indicator-thickness", "8",
+        "--ring-color", "8b7cff",
+        "--inside-color", "101629cc",
+        "--text-color", "ffffff",
+        "--line-color", "8b7cff",
     ])
     return 0
 
