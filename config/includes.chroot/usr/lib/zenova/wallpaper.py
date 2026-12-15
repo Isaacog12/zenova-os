@@ -12,9 +12,9 @@ from settings import load_settings
 def main() -> int:
     if not shutil.which("swaybg"):
         return 0
-    path = Path(load_settings().get("appearance", {}).get("wallpaper", "/usr/share/backgrounds/zenova.svg")).expanduser()
+    path = Path(load_settings().get("appearance", {}).get("wallpaper", "/usr/share/backgrounds/zenova/01-aurora-flow.svg")).expanduser()
     if not path.is_file():
-        path = Path("/usr/share/backgrounds/zenova.svg")
+        path = Path("/usr/share/backgrounds/zenova/01-aurora-flow.svg")
     if not path.is_file():
         return 0
     try:
