@@ -42,8 +42,35 @@ assert right is not None and right.find("./action[@name='ShowMenu']") is not Non
 print("Zenova desktop configuration syntax and pointer bindings: OK")
 PY
 bash -n "$autostart"
+bash -n "$root/scripts/validate-desktop.sh"
 python3 -m py_compile \
   "$root/config/includes.chroot/usr/lib/zenova/dock.py" \
   "$root/config/includes.chroot/usr/lib/zenova/launcher.py" \
   "$root/config/includes.chroot/usr/lib/zenova/settings.py" \
   "$root/config/includes.chroot/usr/lib/zenova/control_center.py"
+
+PYTHONPATH="$root/config/includes.chroot/usr/lib/zenova" python3 - <<'PY'
+import tempfile
+from pathlib import Path
+import settings
+
+with tempfile.TemporaryDirectory() as directory:
+    settings.USER_SETTINGS = Path(directory) / "zenova" / "settings.json"
+    settings.SYSTEM_DEFAULTS = Path(directory) / "system-defaults.json"
+    initial = settings.load_settings()
+    assert initial["dock"]["position"] == "bottom"
+    saved = settings.save_settings({"dock": {"position": "left", "icon_size": 48}})
+    assert saved["dock"]["position"] == "left"
+    assert saved["dock"]["icon_size"] == 48
+    reloaded = settings.load_settings()
+    assert reloaded["dock"]["position"] == "left"
+    assert reloaded["dock"]["icon_size"] == 48
+    try:
+        settings.save_settings({"dock": {"position": "invalid"}})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Invalid preference was accepted")
+    assert settings.load_settings()["dock"]["position"] == "left"
+print("Zenova user preference persistence and validation: OK")
+PY
