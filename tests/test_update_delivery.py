@@ -50,6 +50,30 @@ class UpdateDeliveryTests(unittest.TestCase):
         self.assertIn('apt-ftparchive', source)
         self.assertNotIn('trusted=yes', source)
 
+    def test_release_workflow_builds_and_publishes_signed_apt_repository(self):
+        workflow = (ROOT / ".github/workflows/release.yml").read_text()
+        for required in (
+            "tags:", "ZENOVA_APT_SIGNING_KEY_B64",
+            "ZENOVA_APT_SIGNING_KEY_PASSPHRASE",
+            "ZENOVA_APT_SIGNING_FINGERPRINT",
+            "ZENOVA_APT_PUBLIC_KEY_B64",
+            "actions/upload-pages-artifact@v3",
+            "actions/deploy-pages@v4",
+            "build-signed-apt-repository.sh",
+            "gh release create",
+            "apt/dists/stable/InRelease",
+        ):
+            self.assertIn(required, workflow)
+        self.assertNotIn("trusted=yes", workflow)
+
+    def test_updater_installs_only_reviewed_packages_without_removals(self):
+        source = (ROOT / "config/includes.chroot/usr/lib/zenova/update_manager.py").read_text()
+        self.assertIn("self.reviewed_packages", source)
+        self.assertIn('"--no-remove"', source)
+        self.assertIn('"--only-upgrade"', source)
+        self.assertIn('"--no-install-recommends"', source)
+        self.assertNotIn('"upgrade", "-y"', source)
+
     def test_github_workflow_does_not_depend_on_gitlab(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
         self.assertIn("pull_request:", workflow)
