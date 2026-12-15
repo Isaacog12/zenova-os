@@ -44,5 +44,5 @@ chmod 0644 /etc/apt/sources.list.d/zenova.list
 echo "Refreshing APT metadata. APT will reject unsigned or invalid Zenova repository metadata."
 apt-get update
 echo "Installing the updateable Zenova desktop package. Review and confirm the APT transaction."
-apt-get install --no-install-recommends zenova-desktop
+apt-get -o Dpkg::Options::=--force-confold install --no-install-recommends zenova-desktop
 echo "Zenova update bootstrap completed. Open Zenova Software Updates to check for future releases."
