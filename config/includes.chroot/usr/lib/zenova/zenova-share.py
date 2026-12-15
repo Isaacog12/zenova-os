@@ -35,9 +35,9 @@ class ShareApp(Gtk.Application):
         launch.add_css_class("suggested-action"); launch.set_halign(Gtk.Align.START)
         launch.connect("clicked", self.open_localsend)
         box.append(launch)
-        install = Gtk.Button(label="Open App Store to install LocalSend")
+        install = Gtk.Button(label="Install LocalSend from Flathub…")
         install.set_halign(Gtk.Align.START)
-        install.connect("clicked", lambda *_: self.open_store())
+        install.connect("clicked", self.install_localsend)
         box.append(install)
         self.status = Gtk.Label(label="LocalSend is an optional app. Install it on your phones from their official app stores.")
         self.status.set_wrap(True); self.status.set_xalign(0)
@@ -47,16 +47,20 @@ class ShareApp(Gtk.Application):
 
     def open_localsend(self, *_):
         if shutil.which("flatpak"):
-            result = subprocess.run(["flatpak", "run", APP_ID], capture_output=True, text=True, check=False)
-            if result.returncode == 0:
+            installed = subprocess.run(["flatpak", "info", "--user", APP_ID],
+                                       capture_output=True, text=True, check=False)
+            if installed.returncode == 0:
+                subprocess.Popen(["flatpak", "run", APP_ID], start_new_session=True)
                 return
-        self.status.set_text("LocalSend is not installed for this user. Install it from the Zenova App Store or the official LocalSend website, then open it here.")
+        self.status.set_text("LocalSend is not installed yet. Install it using the button below.")
 
-    def open_store(self):
-        if shutil.which("gnome-software"):
-            subprocess.Popen(["gnome-software"], start_new_session=True)
-        else:
-            self.status.set_text("The App Store is not available in this image yet. Visit https://localsend.org to install LocalSend.")
+    def install_localsend(self, *_):
+        if not shutil.which("flatpak") or not shutil.which("foot"):
+            self.status.set_text("Flatpak and the Zenova Terminal are required for the optional LocalSend install.")
+            return
+        command = "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && flatpak install --user flathub org.localsend.localsend_app"
+        subprocess.Popen(["foot", "-e", "sh", "-lc", command], start_new_session=True)
+        self.status.set_text("Review the Flathub prompt in the terminal and approve the installation if you trust the source.")
 
 if __name__ == "__main__":
     raise SystemExit(ShareApp().run())
