@@ -12,7 +12,7 @@
   "custom/zenova": {
     "format": "◆ Zenova",
     "tooltip": false,
-    "on-click": "wofi --show drun",
+    "on-click": "python3 /usr/lib/zenova/launcher.py",
     "on-click-right": "python3 /usr/lib/zenova/control_center.py"
   },
   "wlr/workspaces": {
