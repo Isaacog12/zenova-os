@@ -8,7 +8,7 @@
   "margin-right": 0,
   "modules-left": ["custom/zenova", "custom/workspace-hint"],
   "modules-center": ["wlr/taskbar", "clock"],
-  "modules-right": ["network", "bluetooth", "pulseaudio", "battery", "tray", "custom/control-center"],
+  "modules-right": ["network", "bluetooth", "pulseaudio", "battery", "tray", "custom/control-center", "custom/power"],
   "custom/zenova": {
     "format": "◆ Zenova",
     "tooltip": false,
@@ -64,5 +64,10 @@
     "format": "☷",
     "tooltip": "Zenova Control Center",
     "on-click": "python3 /usr/lib/zenova/control_center.py"
+  },
+  "custom/power": {
+    "format": "⏻",
+    "tooltip": "Power options · shutdown · restart · sleep · lock",
+    "on-click": "wlogout"
   }
 }
