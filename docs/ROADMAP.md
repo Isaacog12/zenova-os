@@ -56,7 +56,7 @@ Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL
 - [ ] Add a full workspace overview with live window previews and active-space state
 - [ ] Add Finder-style file manager presentation with alternate Explorer-style layout
 - [x] Add an image-based Wayland lock-screen launcher with two selectable bundled lock-screen backgrounds (source only; runtime test pending)
-- [x] Add a GTK greetd login greeter and automatic graphical Live Welcome screen (source only; runtime boot test pending)
+- [x] Add a Wayland wlgreet login greeter and automatic graphical Live Welcome screen (source only; runtime boot test pending)
 - [x] Add a themed graphical power menu for lock, logout, suspend, hibernate, restart and shutdown (source only; hardware/runtime test pending)
 - [x] Add saved theme, accent, wallpaper and reduced-motion preferences
 - [x] Add five bundled desktop backgrounds and two separate lock-screen backgrounds
