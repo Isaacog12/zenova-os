@@ -1,5 +1,6 @@
 ---
 componentName: Zenova
+stylesheet: stylesheet.qss
 welcomeStyle: sidebar
 welcomeExpanding: true
 windowExpanding: true
