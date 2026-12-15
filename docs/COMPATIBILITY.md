@@ -5,7 +5,7 @@ Zenova uses native Linux packages and Flatpak as its primary application paths.
 ## Linux
 - Debian packages through APT.
 - Flatpak through GNOME Software's Flatpak plugin.
-- AppImage files can be run with the appropriate FUSE support or extracted where required.
+- AppImage files can be run with FUSE 3 and the Debian 13 `libfuse2t64` compatibility library for older AppImage runtimes; extraction is a fallback.
 
 ## Windows
 Wine is an optional, user-installed compatibility layer. Run
