@@ -1,0 +1,113 @@
+name: Zenova signed package release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zenova-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish-signed-apt:
+    name: Build, sign and publish stable APT release
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    timeout-minutes: 45
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Validate release version and required signing configuration
+        env:
+          SIGNING_KEY_B64: ${{ secrets.ZENOVA_APT_SIGNING_KEY_B64 }}
+          SIGNING_PASSPHRASE: ${{ secrets.ZENOVA_APT_SIGNING_KEY_PASSPHRASE }}
+          SIGNING_FINGERPRINT: ${{ secrets.ZENOVA_APT_SIGNING_FINGERPRINT }}
+          PUBLIC_KEY_B64: ${{ secrets.ZENOVA_APT_PUBLIC_KEY_B64 }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          dpkg --validate-version "$version"
+          for name in SIGNING_KEY_B64 SIGNING_PASSPHRASE SIGNING_FINGERPRINT PUBLIC_KEY_B64; do
+            if [[ -z "${!name}" ]]; then
+              echo "Missing required GitHub Actions secret: ZENOVA_APT_$name" >&2
+              exit 1
+            fi
+          done
+          mkdir -p "$RUNNER_TEMP/zenova-signing"
+          printf '%s' "$SIGNING_KEY_B64" | base64 --decode > "$RUNNER_TEMP/zenova-signing/private-key.asc"
+          printf '%s' "$PUBLIC_KEY_B64" | base64 --decode > "$RUNNER_TEMP/zenova-signing/public-key.asc"
+          test -s "$RUNNER_TEMP/zenova-signing/private-key.asc"
+          test -s "$RUNNER_TEMP/zenova-signing/public-key.asc"
+          chmod 0600 "$RUNNER_TEMP/zenova-signing/private-key.asc"
+          chmod 0644 "$RUNNER_TEMP/zenova-signing/public-key.asc"
+          actual="$(gpg --batch --show-keys --with-colons --fingerprint "$RUNNER_TEMP/zenova-signing/public-key.asc" | awk -F: '$1=="fpr" {print toupper($10); exit}')"
+          expected="$(printf '%s' "$SIGNING_FINGERPRINT" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
+          test -n "$actual" && test "$actual" = "$expected"
+
+      - name: Install repository build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends apt-utils dpkg-dev gnupg ca-certificates
+
+      - name: Configure verified public trust anchor
+        env:
+          ZENOVA_APT_PUBLIC_KEY_B64: ${{ secrets.ZENOVA_APT_PUBLIC_KEY_B64 }}
+          ZENOVA_APT_REPOSITORY_URL: https://isaacog12.github.io/zenova-os/apt
+          ZENOVA_APT_SIGNING_FINGERPRINT: ${{ secrets.ZENOVA_APT_SIGNING_FINGERPRINT }}
+        run: bash scripts/configure-zenova-apt-source.sh
+
+      - name: Build and sign Debian repository
+        env:
+          ZENOVA_APT_SIGNING_KEY_FILE: ${{ runner.temp }}/zenova-signing/private-key.asc
+          ZENOVA_APT_SIGNING_FINGERPRINT: ${{ secrets.ZENOVA_APT_SIGNING_FINGERPRINT }}
+          ZENOVA_APT_SIGNING_KEY_PASSPHRASE: ${{ secrets.ZENOVA_APT_SIGNING_KEY_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          bash scripts/build-zenova-deb.sh "$version" dist/packages
+          mkdir -p public/apt
+          cp "$RUNNER_TEMP/zenova-signing/public-key.asc" public/apt/zenova-archive-keyring.asc
+          bash scripts/build-signed-apt-repository.sh dist/packages public/apt
+          gpg --batch --no-default-keyring --keyring "$RUNNER_TEMP/zenova-signing/public-key.asc" --verify public/apt/dists/stable/InRelease
+          (
+            cd public/apt
+            find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+            sha256sum --check SHA256SUMS
+          )
+          cp "dist/packages/zenova-desktop_${version}_all.deb" public/
+          cp public/apt/SHA256SUMS public/zenova-apt-SHA256SUMS
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Deploy signed APT archive to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Publish GitHub Release with package and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/packages/zenova-desktop_${version}_all.deb" \
+            "public/zenova-apt-SHA256SUMS" \
+            "public/apt/zenova-archive-keyring.asc" \
+            --title "Zenova OS $version" \
+            --generate-notes
