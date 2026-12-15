@@ -217,6 +217,7 @@ class ControlCenter(Gtk.Application):
             ("Sound settings", ["pavucontrol"]),
             ("Network settings", ["nm-connection-editor"]),
             ("Bluetooth", ["blueman-manager"]),
+            ("Lock screen", ["python3", "/usr/lib/zenova/lock_screen.py"]),
         ]:
             actions.append(self.action_button(text, command))
         box.append(actions)
