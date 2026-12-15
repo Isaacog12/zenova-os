@@ -41,7 +41,7 @@ The baseline addresses malicious downloads, compromised websites, untrusted loca
 
 ### Removable devices
 - Disable desktop autorun and never execute programs from removable media automatically.
-- Do not auto-trust newly connected USB network or input devices. A USBGuard policy is pending; enabling a deny-by-default policy before a tested recovery path could lock out keyboards and mice.
+- USBGuard tools are included, but the daemon is deliberately disabled by default. Do not auto-trust newly connected USB network or input devices. A deny-by-default policy is pending device allow-list and recovery testing because it could lock out keyboards, mice or network adapters.
 - Mount removable storage through udisks with least privilege. Users should scan untrusted files with an installed, updated scanner before opening them.
 
 ### Recovery and incident response
@@ -50,12 +50,14 @@ The baseline addresses malicious downloads, compromised websites, untrusted loca
 - Incident guidance: disconnect networking, preserve logs, avoid entering credentials, use trusted recovery media, rotate credentials from a clean device and reinstall from a verified signed image if system integrity cannot be established.
 
 ## Implemented source baseline
-- AppArmor, apparmor-utils, firewalld and unattended-upgrades are included in the base package profile.
+- AppArmor, apparmor-utils, firewalld, auditd, USBGuard tools and unattended-upgrades are included in the base package profile.
+- auditd is enabled with rules monitoring identity files, sudo/polkit policy, APT trust/configuration, package database and systemd service changes.
+- USBGuard is installed but not enabled until device allow-list enrollment and recovery have been qualified.
 - Kernel and network sysctl hardening is configured.
 - APT signature verification is enabled in live-build and hardened with explicit APT settings.
 - Firewalld is enabled at boot; the default public zone opens no inbound service.
 - Security updates are downloaded for review; unattended installation is disabled to preserve user approval.
-- Zenova Security Center provides a read-only status overview.
+- Zenova Security Center provides a read-only status overview, reports audit and USBGuard state, and displays declared Flatpak permissions. Interactive permission editing remains pending.
 
 ## Qualification gates
 Do not mark a control production-ready until the built ISO has been tested. Required tests include:
