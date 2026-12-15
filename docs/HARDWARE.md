@@ -32,3 +32,7 @@ substantial additional memory; optional runtimes will not be enabled by default.
 ## Release gate
 No device is declared supported until a repeatable boot, desktop, networking,
 suspend/resume and recovery test has been recorded for that hardware class.
+
+## Diagnostic report
+
+After booting a development image, run `bash scripts/zenova-hardware-report.sh` to create a local hardware report. Review it before sharing. The report avoids MAC addresses, IP addresses, Wi-Fi names, disk UUIDs and disk serial numbers, but hardware model names may still be identifying.
