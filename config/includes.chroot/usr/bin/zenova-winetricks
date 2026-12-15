@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
-command -v winetricks >/dev/null 2>&1 || {
+if ! command -v wine >/dev/null 2>&1; then
+  zenity --question --title="Enable Windows app support" --text="Wine is required by Winetricks. Install Wine and Winetricks from the configured Debian repositories?" || exit 0
+  pkexec apt-get install --no-install-recommends wine wine64 winetricks
+elif ! command -v winetricks >/dev/null 2>&1; then
   zenity --question --title="Install Winetricks" --text="Winetricks is optional. Install it from the configured Debian repositories?" || exit 0
   pkexec apt-get install --no-install-recommends winetricks
-}
+fi
+command -v wine >/dev/null 2>&1 || { zenity --error --text="Wine is not available."; exit 1; }
 command -v winetricks >/dev/null 2>&1 || { zenity --error --text="Winetricks is not available."; exit 1; }
 export WINEPREFIX="${WINEPREFIX:-$HOME/.local/share/zenova/wine-prefix}"
 mkdir -p "$(dirname "$WINEPREFIX")"
