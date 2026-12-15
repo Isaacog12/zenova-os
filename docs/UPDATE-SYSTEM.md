@@ -87,6 +87,8 @@ fingerprint. Configure GitLab Pages to publish the `public/` artifact and
 allow anonymous read access to the APT files; APT clients cannot use an
 interactive GitLab login.
 
+The source project remains private. GitLab Pages can expose the static APT archive publicly while the source project remains private; the Pages artifact contains the signed binary packages, repository metadata and public key, not the source tree. Keep Pages access set to Everyone only for the Pages site, not for repository visibility.
+
 The public key must be generated and backed up by the project owner using a
 secure offline process before the first release. This repository does not
 contain a production signing key. Key expiry, rotation, revocation and
