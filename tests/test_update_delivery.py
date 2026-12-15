@@ -40,6 +40,7 @@ class UpdateDeliveryTests(unittest.TestCase):
     def test_gitlab_pages_release_job_requires_tag_and_signing_secrets(self):
         source = (ROOT / ".gitlab-ci.yml").read_text()
         self.assertIn("pages:", source)
+        self.assertIn("public/index.html", source)
         self.assertIn("stage: publish", source)
         self.assertIn("CI_COMMIT_TAG", source)
         self.assertIn("ZENOVA_APT_SIGNING_KEY_B64", source)
