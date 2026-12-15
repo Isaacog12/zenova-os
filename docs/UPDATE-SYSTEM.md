@@ -55,9 +55,11 @@ Zenova system.
 The GitLab pipeline now has a stable-only tag-based Pages publishing job. It builds and tests
 the Zenova Debian package, creates Packages/Release metadata, signs InRelease
 and Release.gpg, and deploys the archive. It fails closed when the signing
-secrets are missing. The ISO build can embed the public key and source when the
-public-key variables are configured; without them, the job prints a warning and
-the resulting ISO has no Zenova project APT source.
+secrets are missing. The ISO build now fails early unless the public key, repository URL and
+approved fingerprint are configured. It then embeds the verified key and
+signed-by source and installs the versioned Zenova desktop package into the
+image. This prevents another large ISO from being produced without its updater
+bootstrap.
 
 ### Required GitLab CI/CD variables
 
