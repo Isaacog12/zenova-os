@@ -45,33 +45,27 @@ Zenova system.
 
 ## Repository arrangement and release path
 
-- `Isaacog12/zenova-os`: private source of truth and release engineering.
-- `tife-gt/zenova-os`: GitLab CI build and release pipeline.
-- GitLab Pages: public, static APT archive served from the Pages artifact at
-  `/apt`. The project Pages URL must be enabled and publicly readable.
-- Release publishing is performed by the GitLab `pages` job from a protected
-  version tag. GitHub Actions is not part of the production release path.
+- `Isaacog12/zenova-os`: private source of truth on GitHub `main`.
+- GitHub Actions: intended source validation and Debian package build route.
+- A public static APT archive host and GitHub-based signed release publisher
+  still need to be selected and implemented. GitLab Pages is not a dependency
+  of the new release architecture.
+- Release publishing must use protected release credentials, immutable
+  versioned artifacts, signed APT metadata and verified checksums.
 
-The GitLab pipeline uses the 50 GB `saas-linux-medium-amd64` hosted runner
-for ISO construction; the 30 GB small runner is reserved for validation and
-repository publishing. The build preflight requires at least 32 GiB free in
-the build workspace and the pipeline checks `dpkg --audit` plus
-`apt-get check` after package installation, before SquashFS/ISO creation.
+The current GitHub Actions workflow does not build an ISO. A dedicated runner
+with at least 32 GiB free workspace, working mount/device-node support and
+sufficient memory must be qualified before live-build is enabled in CI.
 
-The GitLab pipeline now has a stable-only tag-based Pages publishing job in a
-stage before ISO construction. It builds and tests the Zenova Debian package,
-creates Packages/Release metadata, signs InRelease and Release.gpg, and deploys
-the archive. The later ISO job waits for the published InRelease file and
-verifies its signature before starting the expensive live-build process. It fails closed when the signing
-secrets are missing. The ISO build now fails early unless the public key, repository URL and
-approved fingerprint are configured. It then embeds the verified key and
-signed-by source and installs the versioned Zenova desktop package into the
-image. This prevents another large ISO from being produced without its updater
-bootstrap.
+The signed APT repository builder exists in source, but there is no configured
+GitHub release publisher, trusted public archive endpoint, protected signing
+secret setup or verified installed-system upgrade. The ISO build must not be
+advertised as updater-ready until these pieces are implemented and qualified.
 
-### Required GitLab CI/CD variables
+### Required release secrets and public configuration
 
-Configure these in the GitLab project's Settings -> CI/CD -> Variables:
+Configure these in the selected release host's protected secret store. Do not
+commit private signing keys or passphrases to the repository:
 
 - `ZENOVA_APT_SIGNING_KEY_B64`: base64-encoded ASCII-armored private archive
   key export. Protect it and mask it where GitLab's variable rules permit.
