@@ -1,6 +1,6 @@
 # Zenova Desktop Shell Architecture
 
-**Status:** Architecture proposal for the approved custom desktop. Implementation is not yet complete.
+**Status:** Active implementation. The initial shell, Waybar panel, GTK4 dock/launcher/Control Center, versioned settings, wallpaper helper, notification controls and taskbar module exist in source. Runtime qualification is still pending.
 
 ## 1. Foundation
 
