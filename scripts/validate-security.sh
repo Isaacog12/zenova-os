@@ -10,7 +10,7 @@ sysctl="$root/config/includes.chroot/etc/sysctl.d/90-zenova-hardening.conf"
 hook="$root/config/hooks/normal/010-enable-greetd.hook.chroot"
 firewall="$root/config/includes.chroot/etc/firewalld/firewalld.conf"
 zone="$root/config/includes.chroot/etc/firewalld/zones/public.xml"
-for package in apparmor apparmor-utils firewalld unattended-upgrades; do
+for package in apparmor apparmor-utils firewalld unattended-upgrades mokutil; do
   grep -qx "$package" "$base" || { echo "Missing security package: $package" >&2; exit 1; }
 done
 grep -q 'security=apparmor' "$boot"
