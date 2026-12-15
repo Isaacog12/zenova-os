@@ -86,11 +86,17 @@ def make_plan(disk: Disk, mode: str, *, confirm_erase: bool = False) -> dict[str
         raise StorageError("The selected disk is read-only.")
     if disk.size_bytes < 20 * 1024**3:
         raise StorageError("The selected disk is smaller than the 20 GiB development minimum.")
-    mounted = [
-        str(part.get("path") or part.get("name"))
-        for part in disk.partitions
-        if part.get("mountpoints") or part.get("mountpoint")
-    ]
+    mounted = []
+    for part in disk.partitions:
+        mountpoints = part.get("mountpoints")
+        if isinstance(mountpoints, list):
+            active_mounts = [mount for mount in mountpoints if mount]
+        else:
+            active_mounts = []
+        if part.get("mountpoint"):
+            active_mounts.append(part["mountpoint"])
+        if active_mounts:
+            mounted.append(str(part.get("path") or part.get("name")))
     if mounted:
         raise StorageError("The selected disk has mounted partitions; refusing to plan against an in-use disk: " + ", ".join(mounted))
     if mode == "erase" and not confirm_erase:
