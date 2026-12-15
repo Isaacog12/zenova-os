@@ -102,7 +102,8 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 - [x] Add initial Debian packaging metadata and a script for the Zenova desktop components
 - [ ] Verify Zenova package build and contents in CI
 - [x] Add a cached-APT background update check and desktop notification timer (not runtime tested)
-- [x] Add a fail-closed signed APT repository metadata builder that requires an external private key and approved fingerprint
+- [x] Add a fail-closed signed APT repository metadata builder that requires an encrypted external private key and approved fingerprint
+- [x] Add a manual, release-tag-based publishing workflow source for stable/beta channels (staged on feature branch; not active or configured)
 - [ ] Choose and provision official Zenova APT repository hosting and deployment
 - [ ] Protect production signing keys; document expiry, rotation, revocation and recovery
 - [ ] Publish signed APT metadata and Zenova packages through an approval-gated workflow
