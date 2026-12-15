@@ -77,6 +77,8 @@ class ZenovaDock(Gtk.Application):
         self.window = None
         self.images: list[Gtk.Image] = []
         self.indicators: list[Gtk.Label] = []
+        self.target_sizes: list[float] = []
+        self.animation_source = 0
         self.buttons: list[Gtk.Button] = []
         all_preferences = load_settings()
         self.preferences = all_preferences.get("dock", {})
@@ -165,6 +167,7 @@ class ZenovaDock(Gtk.Application):
             self.buttons.append(button)
             self.images.append(image)
             self.indicators.append(indicator)
+            self.target_sizes.append(float(self.icon_size))
             dock.append(button)
 
         window.set_child(dock)
@@ -257,17 +260,37 @@ class ZenovaDock(Gtk.Application):
             self.window.set_visible(False)
         return GLib.SOURCE_REMOVE
 
+    def animate_to(self, targets):
+        self.target_sizes = [float(value) for value in targets]
+        if self.animation_source == 0:
+            self.animation_source = GLib.timeout_add(16, self.animate_magnification)
+
+    def animate_magnification(self):
+        settled = True
+        for image, target in zip(self.images, self.target_sizes):
+            current = float(image.get_pixel_size())
+            difference = target - current
+            if abs(difference) > 0.8:
+                image.set_pixel_size(max(1, round(current + difference * 0.32)))
+                settled = False
+            else:
+                image.set_pixel_size(round(target))
+        if settled:
+            self.animation_source = 0
+            return GLib.SOURCE_REMOVE
+        return GLib.SOURCE_CONTINUE
+
     def on_enter(self, _controller, _x, _y, index):
         if not self.magnification:
             return
-        # A lightweight, discrete approximation of the macOS dock magnification.
-        for position, image in enumerate(self.images):
+        targets = []
+        for position in range(len(self.images)):
             distance = abs(position - index)
-            image.set_pixel_size(self.icon_size + 18 if distance == 0 else self.icon_size + 9 if distance == 1 else self.icon_size)
+            targets.append(self.icon_size + 18 if distance == 0 else self.icon_size + 9 if distance == 1 else self.icon_size)
+        self.animate_to(targets)
 
     def on_leave(self, _controller):
-        for image in self.images:
-            image.set_pixel_size(self.icon_size)
+        self.animate_to([self.icon_size] * len(self.images))
 
 
 if __name__ == "__main__":
