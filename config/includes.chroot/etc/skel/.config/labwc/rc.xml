@@ -30,7 +30,12 @@
   <mouse>
     <default/>
     <context name="Root">
-      <mousebind button="Right" action="Press"><action name="ShowMenu" menu="root-menu"/></mousebind>
+      <!-- Do not open a menu on ordinary left-click. -->
+      <mousebind button="Left" action="Press"/>
+      <!-- Desktop context menu is reserved for right-click. -->
+      <mousebind button="Right" action="Press">
+        <action name="ShowMenu" menu="root-menu"/>
+      </mousebind>
     </context>
   </mouse>
 </labwc_config>
