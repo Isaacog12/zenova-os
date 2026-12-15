@@ -109,6 +109,7 @@ class ControlCenter(Gtk.Application):
             ("overview", "Overview", self.overview_page()),
             ("appearance", "Appearance", self.appearance_page()),
             ("personalization", "Dock & Preferences", self.preferences_page()),
+            ("notifications", "Notifications", self.notifications_page()),
             ("hardware", "Hardware", self.hardware_page()),
             ("security", "Security", self.security_page()),
             ("about", "About Zenova", self.about_page()),
@@ -348,6 +349,29 @@ class ControlCenter(Gtk.Application):
             dialog.destroy()
         chooser.connect("response", selected)
         chooser.show()
+
+    def notifications_page(self):
+        box = self.page("Notifications", "Manage Zenova desktop alerts. Do Not Disturb suppresses pop-up notifications while applications continue running.")
+        box.append(self.card("Notification service", service_state("mako.service")))
+        status = Gtk.Label(label="Choose how Zenova should handle incoming notifications.")
+        status.set_xalign(0); status.set_wrap(True); status.add_css_class("muted")
+        def run_mako(args, message):
+            if not shutil.which("makoctl"):
+                status.set_text("makoctl is not installed in this session.")
+                return
+            try:
+                result = subprocess.run(["makoctl", *args], capture_output=True, text=True, timeout=5, check=False)
+                status.set_text(message if result.returncode == 0 else (result.stderr.strip() or "Notification command failed."))
+            except (OSError, subprocess.TimeoutExpired) as error:
+                status.set_text(f"Could not update notifications: {error}")
+        enable = Gtk.Button(label="Turn on Do Not Disturb"); enable.add_css_class("action"); enable.set_halign(Gtk.Align.START)
+        enable.connect("clicked", lambda *_: run_mako(["mode", "-a", "do-not-disturb"], "Do Not Disturb enabled."))
+        disable = Gtk.Button(label="Turn off Do Not Disturb"); disable.set_halign(Gtk.Align.START)
+        disable.connect("clicked", lambda *_: run_mako(["mode", "-r", "do-not-disturb"], "Do Not Disturb disabled."))
+        clear = Gtk.Button(label="Dismiss visible notifications"); clear.set_halign(Gtk.Align.START)
+        clear.connect("clicked", lambda *_: run_mako(["dismiss", "-a"], "Visible notifications dismissed."))
+        box.append(enable); box.append(disable); box.append(clear); box.append(status)
+        return box
 
     def hardware_page(self):
         return self.info_page("Hardware", "Detected runtime information. Driver and device diagnostics will be expanded in later releases.", [
