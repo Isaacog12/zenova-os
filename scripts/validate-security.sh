@@ -34,7 +34,9 @@ for setting in \
   'kernel.randomize_va_space = 2' \
   'fs.protected_fifos = 2' \
   'net.ipv4.tcp_syncookies = 1' \
-  'net.ipv4.conf.all.accept_redirects = 0'; do
+  'net.ipv4.conf.all.accept_redirects = 0' \
+  'net.ipv4.conf.all.accept_source_route = 0' \
+  'net.ipv6.conf.all.accept_source_route = 0'; do
   grep -Fq "$setting" "$sysctl" || { echo "Missing kernel hardening: $setting" >&2; exit 1; }
 done
 
