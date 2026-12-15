@@ -1,5 +1,7 @@
 # Zenova Development Roadmap
 
+Repository workflow and merge gates: see [REPOSITORY-AND-DEVELOPMENT.md](REPOSITORY-AND-DEVELOPMENT.md).
+
 Status reflects committed source code and verified user testing. A checked source-code item does not imply that the feature has passed runtime or release qualification. CI, Live Mode, installed-system and hardware validation remain release gates.
 
 ## M0 — Repository and build foundation
