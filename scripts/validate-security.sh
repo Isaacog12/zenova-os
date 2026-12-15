@@ -13,6 +13,7 @@ firewall="$root/config/includes.chroot/etc/firewalld/firewalld.conf"
 zone="$root/config/includes.chroot/etc/firewalld/zones/public.xml"
 sudoers="$root/config/includes.chroot/etc/sudoers.d/zenova-admin"
 audit_rules="$root/config/includes.chroot/etc/audit/rules.d/zenova.rules"
+auditd_conf="$root/config/includes.chroot/etc/audit/auditd.conf"
 security_center="$root/config/includes.chroot/usr/lib/zenova/security_center.py"
 updater="$root/config/includes.chroot/usr/lib/zenova/update_manager.py"
 
@@ -46,6 +47,129 @@ grep -q 'systemctl enable firewalld.service' "$hook"
 grep -q 'systemctl enable auditd.service' "$hook"
 grep -q 'systemctl disable usbguard.service' "$hook"
 grep -q '/etc/sudoers.d/' "$audit_rules"
+grep -q '^write_logs = yesgrep -q '/etc/apt/apt.conf.d/' "$audit_rules"
+grep -q 'package_changes' "$audit_rules"
+grep -q 'visudo -cf /etc/sudoers' "$hook"
+grep -q 'Defaults use_pty' "$sudoers"
+grep -q 'Defaults timestamp_timeout=5' "$sudoers"
+if grep -Eq 'NOPASSWD|!authenticate' "$sudoers"; then
+  echo "Unsafe passwordless sudo rule found" >&2
+  exit 1
+fi
+
+grep -q '^DefaultZone=public$' "$firewall"
+grep -q '<zone>' "$zone"
+grep -q 'No unsolicited inbound services' "$zone"
+if grep -Eq '^(openssh-server|telnetd|vsftpd|proftpd-basic|xrdp|cockpit)$' "$base"; then
+  echo "Unexpected remote service package in base image" >&2
+  exit 1
+fi
+
+for file in "$security_center" "$updater" \
+  "$root/config/includes.chroot/usr/share/applications/zenova-security-center.desktop" \
+  "$root/docs/SECURITY-ARCHITECTURE.md" \
+  "$root/docs/SECURITY-TEST-PLAN.md" \
+  "$root/docs/USB-DEVICE-SECURITY.md" \
+  "$root/docs/SECURITY-HARDENING-REQUIREMENTS.md" \
+  "$root/docs/RUNTIME-SECURITY-AUDIT.md" \
+  "$root/scripts/audit-attack-surface.sh" \
+  "$root/config/includes.chroot/usr/bin/zenova-update-notify" \
+  "$root/config/includes.chroot/usr/bin/zenova-windows-app"; do
+  test -s "$file" || { echo "Missing security file: $file" >&2; exit 1; }
+done
+
+bash -n "$root/scripts/audit-attack-surface.sh"
+bash -n "$root/scripts/validate-security.sh"
+bash -n "$root/config/includes.chroot/usr/bin/zenova-update-notify"
+bash -n "$root/config/includes.chroot/usr/bin/zenova-windows-app"
+bash -n "$root/config/includes.chroot/usr/bin/zenova-winetricks"
+python3 -m py_compile "$security_center" "$updater"
+python3 -m unittest discover -s "$root/tests" -p 'test_security_config.py' -v
+
+echo "Zenova security configuration checks: OK"
+ "$auditd_conf"
+grep -q '^log_group = rootgrep -q '/etc/apt/apt.conf.d/' "$audit_rules"
+grep -q 'package_changes' "$audit_rules"
+grep -q 'visudo -cf /etc/sudoers' "$hook"
+grep -q 'Defaults use_pty' "$sudoers"
+grep -q 'Defaults timestamp_timeout=5' "$sudoers"
+if grep -Eq 'NOPASSWD|!authenticate' "$sudoers"; then
+  echo "Unsafe passwordless sudo rule found" >&2
+  exit 1
+fi
+
+grep -q '^DefaultZone=public$' "$firewall"
+grep -q '<zone>' "$zone"
+grep -q 'No unsolicited inbound services' "$zone"
+if grep -Eq '^(openssh-server|telnetd|vsftpd|proftpd-basic|xrdp|cockpit)$' "$base"; then
+  echo "Unexpected remote service package in base image" >&2
+  exit 1
+fi
+
+for file in "$security_center" "$updater" \
+  "$root/config/includes.chroot/usr/share/applications/zenova-security-center.desktop" \
+  "$root/docs/SECURITY-ARCHITECTURE.md" \
+  "$root/docs/SECURITY-TEST-PLAN.md" \
+  "$root/docs/USB-DEVICE-SECURITY.md" \
+  "$root/docs/SECURITY-HARDENING-REQUIREMENTS.md" \
+  "$root/docs/RUNTIME-SECURITY-AUDIT.md" \
+  "$root/scripts/audit-attack-surface.sh" \
+  "$root/config/includes.chroot/usr/bin/zenova-update-notify" \
+  "$root/config/includes.chroot/usr/bin/zenova-windows-app"; do
+  test -s "$file" || { echo "Missing security file: $file" >&2; exit 1; }
+done
+
+bash -n "$root/scripts/audit-attack-surface.sh"
+bash -n "$root/scripts/validate-security.sh"
+bash -n "$root/config/includes.chroot/usr/bin/zenova-update-notify"
+bash -n "$root/config/includes.chroot/usr/bin/zenova-windows-app"
+bash -n "$root/config/includes.chroot/usr/bin/zenova-winetricks"
+python3 -m py_compile "$security_center" "$updater"
+python3 -m unittest discover -s "$root/tests" -p 'test_security_config.py' -v
+
+echo "Zenova security configuration checks: OK"
+ "$auditd_conf"
+grep -q '^max_log_file_action = ROTATEgrep -q '/etc/apt/apt.conf.d/' "$audit_rules"
+grep -q 'package_changes' "$audit_rules"
+grep -q 'visudo -cf /etc/sudoers' "$hook"
+grep -q 'Defaults use_pty' "$sudoers"
+grep -q 'Defaults timestamp_timeout=5' "$sudoers"
+if grep -Eq 'NOPASSWD|!authenticate' "$sudoers"; then
+  echo "Unsafe passwordless sudo rule found" >&2
+  exit 1
+fi
+
+grep -q '^DefaultZone=public$' "$firewall"
+grep -q '<zone>' "$zone"
+grep -q 'No unsolicited inbound services' "$zone"
+if grep -Eq '^(openssh-server|telnetd|vsftpd|proftpd-basic|xrdp|cockpit)$' "$base"; then
+  echo "Unexpected remote service package in base image" >&2
+  exit 1
+fi
+
+for file in "$security_center" "$updater" \
+  "$root/config/includes.chroot/usr/share/applications/zenova-security-center.desktop" \
+  "$root/docs/SECURITY-ARCHITECTURE.md" \
+  "$root/docs/SECURITY-TEST-PLAN.md" \
+  "$root/docs/USB-DEVICE-SECURITY.md" \
+  "$root/docs/SECURITY-HARDENING-REQUIREMENTS.md" \
+  "$root/docs/RUNTIME-SECURITY-AUDIT.md" \
+  "$root/scripts/audit-attack-surface.sh" \
+  "$root/config/includes.chroot/usr/bin/zenova-update-notify" \
+  "$root/config/includes.chroot/usr/bin/zenova-windows-app"; do
+  test -s "$file" || { echo "Missing security file: $file" >&2; exit 1; }
+done
+
+bash -n "$root/scripts/audit-attack-surface.sh"
+bash -n "$root/scripts/validate-security.sh"
+bash -n "$root/config/includes.chroot/usr/bin/zenova-update-notify"
+bash -n "$root/config/includes.chroot/usr/bin/zenova-windows-app"
+bash -n "$root/config/includes.chroot/usr/bin/zenova-winetricks"
+python3 -m py_compile "$security_center" "$updater"
+python3 -m unittest discover -s "$root/tests" -p 'test_security_config.py' -v
+
+echo "Zenova security configuration checks: OK"
+ "$auditd_conf"
 grep -q '/etc/apt/apt.conf.d/' "$audit_rules"
 grep -q 'package_changes' "$audit_rules"
 grep -q 'visudo -cf /etc/sudoers' "$hook"
