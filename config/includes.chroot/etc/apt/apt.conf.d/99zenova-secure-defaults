@@ -1,0 +1,6 @@
+APT::Get::AllowUnauthenticated "false";
+Acquire::AllowInsecureRepositories "false";
+Acquire::AllowDowngradeToInsecureRepositories "false";
+Acquire::https::Verify-Peer "true";
+Acquire::https::Verify-Host "true";
+APT::Authentication::TrustCDROM "false";

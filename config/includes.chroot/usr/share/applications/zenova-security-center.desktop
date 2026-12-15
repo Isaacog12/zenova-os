@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Zenova Security Center
+Comment=Review firewall, AppArmor and update security status
+Exec=python3 /usr/lib/zenova/security_center.py
+Icon=security-high
+Terminal=false
+Categories=System;Security;

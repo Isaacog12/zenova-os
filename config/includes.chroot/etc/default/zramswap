@@ -1,0 +1,4 @@
+# Zenova zram policy; benchmark on supported CPUs before release.
+ALGO=zstd
+PERCENT=25
+PRIORITY=100

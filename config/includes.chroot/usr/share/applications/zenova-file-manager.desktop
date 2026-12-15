@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Zenova File Manager
+Comment=Browse files and connected drives
+Exec=thunar
+Icon=system-file-manager
+Terminal=false
+Categories=Utility;Core;
+StartupNotify=true

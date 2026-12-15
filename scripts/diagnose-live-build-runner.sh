@@ -72,4 +72,17 @@ else
 fi
 
 echo
-echo "Diagnostic completed; no device nodes or mounts were changed."
+if [ -d "$ROOT" ]; then
+  section "Required writable null device"
+  if [ ! -c "$ROOT/dev/null" ]; then
+    echo "BUILD_BLOCKED: $ROOT/dev/null is missing or is not a character device." >&2
+    exit 1
+  fi
+  if ! ( : > "$ROOT/dev/null" ) 2>/dev/null; then
+    echo "BUILD_BLOCKED: $ROOT/dev/null is not writable; package post-install scripts may fail." >&2
+    exit 1
+  fi
+  echo "CHROOT_DEV_NULL=OK"
+fi
+
+echo "Diagnostic completed."

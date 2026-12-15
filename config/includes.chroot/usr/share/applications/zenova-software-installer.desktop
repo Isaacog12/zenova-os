@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Zenova Software Installer
+Comment=Install trusted local Debian packages
+Exec=python3 /usr/lib/zenova/software_installer.py
+Icon=system-software-install
+Terminal=false
+Categories=System;PackageManager;
+StartupNotify=true

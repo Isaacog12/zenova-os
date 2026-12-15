@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Zenova Backup and Recovery
+Comment=Back up personal files and open system recovery tools
+Exec=python3 /usr/lib/zenova/backup_recovery.py
+Icon=drive-harddisk
+Terminal=false
+Categories=System;Utility;
+StartupNotify=true

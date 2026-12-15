@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Zenova Setup
+Comment=Guided first-install setup preview
+Exec=python3 /usr/lib/zenova/setup_wizard.py
+Icon=preferences-system
+Terminal=false
+Categories=System;Settings;

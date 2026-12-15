@@ -1,0 +1,9 @@
+# Zenova administrator authentication hardening.
+# Debian's standard sudo group remains password-authenticated; do not add NOPASSWD rules.
+Defaults use_pty
+Defaults timestamp_timeout=5
+Defaults passwd_tries=3
+Defaults !visiblepw
+Defaults env_reset
+Defaults secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Defaults logfile="/var/log/sudo.log"

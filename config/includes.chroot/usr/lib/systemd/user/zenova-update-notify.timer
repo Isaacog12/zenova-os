@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodic Zenova update notifications
+
+[Timer]
+OnBootSec=15min
+OnCalendar=*-*-* 00/6:00:00
+Persistent=true
+Unit=zenova-update-notify.service
+
+[Install]
+WantedBy=timers.target

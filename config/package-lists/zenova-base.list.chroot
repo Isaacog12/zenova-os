@@ -13,6 +13,20 @@ network-manager
 wpasupplicant
 firmware-linux
 firmware-linux-nonfree
+amd64-microcode
+intel-microcode
+firmware-amd-graphics
+firmware-intel-graphics
+firmware-nvidia-graphics
+firmware-iwlwifi
+firmware-atheros
+firmware-brcm80211
+firmware-mediatek
+firmware-realtek
+firmware-ti-connectivity
+firmware-intel-sound
+firmware-sof-signed
+firmware-cirrus
 firmware-misc-nonfree
 mesa-utils
 mesa-vulkan-drivers
@@ -29,6 +43,9 @@ zram-tools
 firewalld
 apparmor
 apparmor-utils
+usbguard
+auditd
+mokutil
 flatpak
 curl
 ca-certificates
@@ -38,3 +55,6 @@ usbutils
 vim-tiny
 less
 python3
+iproute2
+util-linux
+libnotify-bin

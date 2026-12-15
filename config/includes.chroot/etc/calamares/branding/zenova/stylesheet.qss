@@ -1,0 +1,12 @@
+/* Zenova installer visual identity */
+QWidget { font-family: 'Noto Sans'; }
+QMainWindow, QDialog { background: #101629; color: #eef0ff; }
+QLabel { color: #eef0ff; }
+QPushButton { background: #202b48; color: #f4f5ff; border: 1px solid #354365; border-radius: 8px; padding: 8px 16px; }
+QPushButton:hover { background: #303e63; border-color: #8b7cff; }
+QPushButton:default { background: #6c5ce7; border-color: #8b7cff; color: white; }
+QLineEdit, QComboBox, QSpinBox, QTreeView, QTableView { background: #17213a; color: #eef0ff; border: 1px solid #354365; border-radius: 6px; padding: 6px; selection-background-color: #6c5ce7; }
+QProgressBar { background: #17213a; color: #eef0ff; border: 1px solid #354365; border-radius: 6px; text-align: center; }
+QProgressBar::chunk { background: #6c5ce7; border-radius: 5px; }
+QScrollBar:vertical { background: #101629; width: 10px; }
+QScrollBar::handle:vertical { background: #465477; border-radius: 5px; min-height: 24px; }

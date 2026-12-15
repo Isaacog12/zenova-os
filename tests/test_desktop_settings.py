@@ -1,0 +1,76 @@
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ZENOVA_LIB = Path(__file__).resolve().parents[1] / "config" / "includes.chroot" / "usr" / "lib" / "zenova"
+sys.path.insert(0, str(ZENOVA_LIB))
+
+import settings
+
+
+class DesktopSettingsTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        root = Path(self.temp.name)
+        self.old_user = settings.USER_SETTINGS
+        self.old_system = settings.SYSTEM_DEFAULTS
+        settings.USER_SETTINGS = root / "home" / ".config" / "zenova" / "settings.json"
+        settings.SYSTEM_DEFAULTS = root / "etc" / "zenova-defaults.json"
+        self.addCleanup(setattr, settings, "USER_SETTINGS", self.old_user)
+        self.addCleanup(setattr, settings, "SYSTEM_DEFAULTS", self.old_system)
+
+    def test_v1_preferences_migrate_without_losing_existing_choices(self):
+        legacy = {
+            "schema_version": 1,
+            "dock": {"position": "left", "icon_size": 48, "magnification": False, "auto_hide": True},
+            "appearance": {"theme": "light", "accent": "teal", "reduced_motion": True},
+        }
+        settings.USER_SETTINGS.parent.mkdir(parents=True)
+        settings.USER_SETTINGS.write_text(json.dumps(legacy), encoding="utf-8")
+        current = settings.load_settings()
+        self.assertEqual(current["schema_version"], 3)
+        self.assertEqual(current["dock"]["position"], "left")
+        self.assertEqual(current["appearance"]["theme"], "light")
+        self.assertEqual(current["launcher"]["favorites"], [])
+
+    def test_v2_preferences_gain_accessibility_defaults(self):
+        settings.USER_SETTINGS.parent.mkdir(parents=True)
+        settings.USER_SETTINGS.write_text(json.dumps({"schema_version": 2, "appearance": {"theme": "system"}}), encoding="utf-8")
+        current = settings.load_settings()
+        self.assertEqual(current["schema_version"], 3)
+        self.assertFalse(current["appearance"]["high_contrast"])
+        self.assertEqual(current["appearance"]["text_scale"], 100)
+
+    def test_invalid_accessibility_scale_is_rejected(self):
+        with self.assertRaises(ValueError):
+            settings.save_settings({"appearance": {"text_scale": 500}})
+
+    def test_launcher_favorites_and_recent_are_persisted(self):
+        saved = settings.save_settings({"launcher": {"favorites": ["org.example.Editor"], "recent": ["org.example.Terminal"]}})
+        self.assertEqual(saved["launcher"]["favorites"], ["org.example.Editor"])
+        self.assertEqual(settings.load_settings()["launcher"]["recent"], ["org.example.Terminal"])
+
+    def test_invalid_accent_and_unbounded_recent_list_are_rejected(self):
+        with self.assertRaises(ValueError):
+            settings.save_settings({"appearance": {"accent": "not-a-colour"}})
+        with self.assertRaises(ValueError):
+            settings.save_settings({"launcher": {"recent": [f"app-{i}" for i in range(101)]}})
+
+    def test_theme_css_contains_selected_accent(self):
+        prefs = settings.migrate_settings({
+            "schema_version": 3,
+            "appearance": {"theme": "light", "accent": "teal"},
+        })
+        css = settings.theme_css(prefs).decode("utf-8")
+        self.assertIn("#35c7b0", css)
+        self.assertIn("#f4f6fc", css)
+        self.assertIn("font-size: 13.0pt", css)
+        high_contrast = settings.migrate_settings({"schema_version": 3, "appearance": {"high_contrast": True}})
+        self.assertIn("#000000", settings.theme_css(high_contrast).decode("utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

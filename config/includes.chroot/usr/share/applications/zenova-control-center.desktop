@@ -2,7 +2,7 @@
 Version=1.0
 Type=Application
 Name=Zenova Control Center
-Comment=Manage your Zenova desktop and view system information
+Comment=Personalize and manage your Zenova desktop
 Exec=python3 /usr/lib/zenova/control_center.py
 Icon=zenova
 Terminal=false

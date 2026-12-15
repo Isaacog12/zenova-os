@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if command -v zenity >/dev/null 2>&1; then
+  zenity --warning --title="Winetricks temporarily restricted" --text="Zenova has disabled the standalone Winetricks launcher because its downloaded helper scripts are not yet integrated with the Windows application sandbox. Use the isolated Windows application installer for trusted EXE/MSI files instead."
+fi
+echo "Winetricks is disabled until a sandboxed workflow is implemented." >&2
+exit 1

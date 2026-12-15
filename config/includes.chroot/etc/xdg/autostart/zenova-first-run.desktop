@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Zenova First Run
+Comment=Complete the initial Zenova desktop setup
+Exec=python3 /usr/lib/zenova/first_run.py
+OnlyShowIn=labwc;LXQt;XFCE;GNOME;
+X-GNOME-Autostart-enabled=true
+NoDisplay=true

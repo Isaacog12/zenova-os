@@ -1,0 +1,9 @@
+#!/bin/sh
+# The greeter alone can read the one-boot password and display it locally.
+set -eu
+secret=/run/zenova-greetd/password
+if [ -r "$secret" ]; then
+  password="$(cat "$secret")"
+  exec tuigreet --time --remember --asterisks --greeting "Temporary live password: $password" --cmd labwc
+fi
+exec tuigreet --time --remember --asterisks --greeting "Zenova Live session" --cmd labwc

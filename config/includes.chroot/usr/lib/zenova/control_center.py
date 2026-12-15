@@ -11,6 +11,8 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gdk, Gtk
 
+from settings import apply_gtk_preferences, load_settings, save_settings, theme_css
+
 
 CSS = b"""
 window { background: #0b1020; color: #e8edff; }
@@ -19,7 +21,7 @@ headerbar { background: #101629; color: #edf1ff; border-bottom: 1px solid #28345
 .nav-title { color: #a9a7ff; font-size: 19px; font-weight: 700; padding: 12px 8px 20px; }
 .nav-button { color: #dce4ff; background: transparent; border-radius: 8px; padding: 10px; }
 .nav-button:hover, .nav-button:checked { background: #29345a; }
-.content { padding: 26px; }
+.content { padding: 16px; }
 .page-title { font-size: 25px; font-weight: 700; color: #ffffff; }
 .muted { color: #aab6d5; }
 .panel { background: #141e35; border: 1px solid #293653; border-radius: 13px; padding: 17px; }
@@ -81,26 +83,34 @@ class ControlCenter(Gtk.Application):
             return
         display = Gdk.Display.get_default()
         provider = Gtk.CssProvider()
+        preferences = load_settings()
+        apply_gtk_preferences(preferences)
         provider.load_from_data(CSS)
         if display:
             Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            theme_provider = Gtk.CssProvider()
+            theme_provider.load_from_data(theme_css(preferences))
+            Gtk.StyleContext.add_provider_for_display(display, theme_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
 
         self.window = Gtk.ApplicationWindow(application=self, title="Zenova Control Center")
-        self.window.set_default_size(1000, 680)
+        self.window.set_default_size(900, 640)
+        self.window.set_size_request(560, 460)
         shell = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
         nav = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
         nav.add_css_class("navigation")
-        nav.set_size_request(210, -1)
+        nav.set_size_request(168, -1)
         brand = Gtk.Label(label="◆  ZENOVA")
         brand.add_css_class("nav-title")
         brand.set_xalign(0)
         nav.append(brand)
-        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.NONE if load_settings().get("appearance", {}).get("reduced_motion", False) else Gtk.StackTransitionType.CROSSFADE)
         self.stack.set_hexpand(True)
         self.stack.set_vexpand(True)
         pages = [
             ("overview", "Overview", self.overview_page()),
-            ("appearance", "Appearance", self.info_page("Appearance", "Zenova uses a dark Adwaita base theme. More theme controls will arrive in a later release.", [("Theme", "Adwaita Dark"), ("Icon set", "Adwaita"), ("Compositor", "labwc / Wayland")])),
+            ("appearance", "Appearance", self.appearance_page()),
+            ("personalization", "Dock & Preferences", self.preferences_page()),
+            ("notifications", "Notifications", self.notifications_page()),
             ("hardware", "Hardware", self.hardware_page()),
             ("security", "Security", self.security_page()),
             ("about", "About Zenova", self.about_page()),
@@ -117,7 +127,12 @@ class ControlCenter(Gtk.Application):
         version.add_css_class("muted")
         nav.append(version)
         shell.append(nav)
-        shell.append(self.stack)
+        content_scroll = Gtk.ScrolledWindow()
+        content_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        content_scroll.set_hexpand(True)
+        content_scroll.set_vexpand(True)
+        content_scroll.set_child(self.stack)
+        shell.append(content_scroll)
         self.window.set_child(shell)
         self.window.present()
 
@@ -167,11 +182,20 @@ class ControlCenter(Gtk.Application):
 
     def overview_page(self):
         box = self.page("Welcome to Zenova", "Your computer, your workspace. This development build is designed around a lightweight Wayland desktop.")
-        grid = Gtk.Grid(column_spacing=12, row_spacing=12)
-        grid.attach(self.card("Operating system", os_name()), 0, 0, 1, 1)
-        grid.attach(self.card("Desktop session", os.environ.get("XDG_CURRENT_DESKTOP", "labwc / Wayland")), 1, 0, 1, 1)
-        grid.attach(self.card("Memory", read_mem_gib()), 0, 1, 1, 1)
-        grid.attach(self.card("Architecture", platform.machine()), 1, 1, 1, 1)
+        grid = Gtk.FlowBox()
+        grid.set_selection_mode(Gtk.SelectionMode.NONE)
+        grid.set_min_children_per_line(1)
+        grid.set_max_children_per_line(2)
+        grid.set_row_spacing(12)
+        grid.set_column_spacing(12)
+        grid.set_homogeneous(True)
+        for item in [
+            self.card("Operating system", os_name()),
+            self.card("Desktop session", os.environ.get("XDG_CURRENT_DESKTOP", "labwc / Wayland")),
+            self.card("Memory", read_mem_gib()),
+            self.card("Architecture", platform.machine()),
+        ]:
+            grid.append(item)
         box.append(grid)
         label = Gtk.Label(label="Quick actions")
         label.set_xalign(0)
@@ -204,6 +228,213 @@ class ControlCenter(Gtk.Application):
             box.append(self.card(key, value))
         return box
 
+    def preferences_page(self):
+        settings = load_settings()
+        dock = settings.get("dock", {})
+        box = self.page(
+            "Dock & Preferences",
+            "Choose how the Zenova dock behaves. Changes are saved to your user profile and take effect the next time the dock starts."
+        )
+
+        position_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        position_label = Gtk.Label(label="Dock position")
+        position_label.set_xalign(0)
+        position_label.set_hexpand(True)
+        position_row.append(position_label)
+        position_select = Gtk.DropDown.new_from_strings(["Bottom", "Left", "Right"])
+        position_select.set_selected({"bottom": 0, "left": 1, "right": 2}.get(dock.get("position", "bottom"), 0))
+        position_row.append(position_select)
+        position_row.add_css_class("panel")
+        box.append(position_row)
+
+        size_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        size_label = Gtk.Label(label="Dock icon size")
+        size_label.set_xalign(0)
+        size_label.set_hexpand(True)
+        size_row.append(size_label)
+        size_select = Gtk.DropDown.new_from_strings(["Small", "Default", "Large"])
+        size_select.set_selected({36: 0, 42: 1, 48: 2}.get(dock.get("icon_size", 42), 1))
+        size_row.append(size_select)
+        size_row.add_css_class("panel")
+        box.append(size_row)
+
+        magnification = Gtk.CheckButton(label="Enable pointer magnification")
+        magnification.set_active(dock.get("magnification", True))
+        magnification.add_css_class("panel")
+        box.append(magnification)
+        auto_hide = Gtk.CheckButton(label="Automatically hide the dock")
+        auto_hide.set_active(dock.get("auto_hide", False))
+        auto_hide.add_css_class("panel")
+        box.append(auto_hide)
+
+        status = Gtk.Label(label="")
+        status.add_css_class("muted")
+        status.set_xalign(0)
+        save = Gtk.Button(label="Save preferences")
+        save.add_css_class("action")
+        save.set_halign(Gtk.Align.START)
+
+        def save_preferences(_button):
+            position = ["bottom", "left", "right"][position_select.get_selected()]
+            icon_size = [36, 42, 48][size_select.get_selected()]
+            try:
+                save_settings({
+                    "dock": {
+                        "position": position,
+                        "icon_size": icon_size,
+                        "magnification": magnification.get_active(),
+                        "auto_hide": auto_hide.get_active()
+                    }
+                })
+                status.set_text("Saved. Restart the dock or sign out and back in to apply.")
+            except (OSError, ValueError) as error:
+                status.set_text(f"Could not save preferences: {error}")
+
+        save.connect("clicked", save_preferences)
+        box.append(save)
+        box.append(status)
+        return box
+
+    def appearance_page(self):
+        current = load_settings().get("appearance", {})
+        box = self.page("Appearance", "Personalize the Zenova desktop. Theme and accent preferences are saved to your account.")
+        theme_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        theme_label = Gtk.Label(label="Color mode"); theme_label.set_xalign(0); theme_label.set_hexpand(True)
+        theme_row.append(theme_label)
+        theme = Gtk.DropDown.new_from_strings(["Dark", "Light", "System"])
+        theme.set_selected({"dark": 0, "light": 1, "system": 2}.get(current.get("theme", "dark"), 0))
+        theme_row.append(theme); theme_row.add_css_class("panel"); box.append(theme_row)
+        accent_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        accent_label = Gtk.Label(label="Accent colour"); accent_label.set_xalign(0); accent_label.set_hexpand(True)
+        accent_row.append(accent_label)
+        accent = Gtk.DropDown.new_from_strings(["Violet", "Blue", "Teal", "Rose", "Amber"])
+        accent.set_selected({"violet": 0, "blue": 1, "teal": 2, "rose": 3, "amber": 4}.get(current.get("accent", "violet"), 0))
+        accent_row.append(accent); accent_row.add_css_class("panel"); box.append(accent_row)
+        reduced = Gtk.CheckButton(label="Reduce motion and transitions")
+        reduced.set_active(current.get("reduced_motion", False)); reduced.add_css_class("panel"); box.append(reduced)
+        high_contrast = Gtk.CheckButton(label="High contrast accessibility")
+        high_contrast.set_active(current.get("high_contrast", False)); high_contrast.add_css_class("panel"); box.append(high_contrast)
+        scale_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        scale_label = Gtk.Label(label="Text size"); scale_label.set_xalign(0); scale_label.set_hexpand(True)
+        scale_row.append(scale_label)
+        scale_values = [80, 90, 100, 110, 125, 150]
+        scale = Gtk.DropDown.new_from_strings([f"{value}%" for value in scale_values])
+        scale.set_selected(scale_values.index(current.get("text_scale", 100)) if current.get("text_scale", 100) in scale_values else 2)
+        scale_row.append(scale); scale_row.add_css_class("panel"); box.append(scale_row)
+        wallpaper_status = Gtk.Label(label=current.get("wallpaper", "/usr/share/backgrounds/zenova.svg"))
+        wallpaper_status.set_xalign(0); wallpaper_status.set_wrap(True); wallpaper_status.add_css_class("muted")
+        choose = Gtk.Button(label="Choose wallpaper…"); choose.set_halign(Gtk.Align.START)
+        choose.connect("clicked", self.choose_wallpaper, wallpaper_status)
+        box.append(choose); box.append(wallpaper_status)
+        status = Gtk.Label(label="Changes are saved to your user profile. Some desktop components may need a restart.")
+        status.set_xalign(0); status.set_wrap(True); status.add_css_class("muted")
+        save = Gtk.Button(label="Save appearance"); save.add_css_class("action"); save.set_halign(Gtk.Align.START)
+        def save_appearance(_button):
+            values = {"appearance": {
+                "theme": ["dark", "light", "system"][theme.get_selected()],
+                "accent": ["violet", "blue", "teal", "rose", "amber"][accent.get_selected()],
+                "reduced_motion": reduced.get_active(),
+                "high_contrast": high_contrast.get_active(),
+                "text_scale": scale_values[scale.get_selected()],
+            }}
+            try:
+                save_settings(values)
+                apply_gtk_preferences(load_settings())
+                selected_theme = values["appearance"]["theme"]
+                if selected_theme in {"dark", "light"} and shutil.which("gsettings"):
+                    scheme = "prefer-dark" if selected_theme == "dark" else "prefer-light"
+                    subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", scheme],
+                                   capture_output=True, check=False)
+                if shutil.which("gsettings"):
+                    factor = str(values["appearance"]["text_scale"] / 100)
+                    subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "text-scaling-factor", factor],
+                                   capture_output=True, check=False)
+                status.set_text("Appearance saved. GTK apps will use the selected colour scheme; restart apps if a change is not immediate.")
+            except (OSError, ValueError) as error:
+                status.set_text(f"Could not save appearance: {error}")
+        save.connect("clicked", save_appearance)
+        box.append(save); box.append(status)
+        return box
+
+    def choose_wallpaper(self, _button, status):
+        chooser = Gtk.FileChooserNative.new(
+            "Choose a Zenova wallpaper", self.window,
+            Gtk.FileChooserAction.OPEN, "Choose", "Cancel",
+        )
+        image_filter = Gtk.FileFilter()
+        image_filter.set_name("Images")
+        for pattern in ("*.png", "*.jpg", "*.jpeg", "*.webp", "*.svg"):
+            image_filter.add_pattern(pattern)
+        chooser.add_filter(image_filter)
+        def selected(dialog, response):
+            if response == Gtk.ResponseType.ACCEPT:
+                file = dialog.get_file()
+                path = file.get_path() if file else None
+                if path:
+                    try:
+                        save_settings({"appearance": {"wallpaper": path}})
+                        if shutil.which("swaybg"):
+                            subprocess.run(["pkill", "-x", "swaybg"], capture_output=True, check=False)
+                            subprocess.Popen(["swaybg", "-i", path, "-m", "fill"],
+                                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                             stderr=subprocess.DEVNULL, start_new_session=True)
+                        status.set_text(path)
+                    except (OSError, ValueError) as error:
+                        status.set_text(f"Could not apply wallpaper: {error}")
+            dialog.destroy()
+        chooser.connect("response", selected)
+        chooser.show()
+
+    def notifications_page(self):
+        box = self.page("Notification Centre", "Review recent alerts, restore dismissed notifications and control Do Not Disturb. Mako keeps a rolling notification history.")
+        box.append(self.card("Notification daemon", "mako available" if shutil.which("mako") else "not installed"))
+        status = Gtk.Label(label="Notification history has not been loaded yet.")
+        status.set_xalign(0); status.set_wrap(True); status.add_css_class("muted")
+        history_view = Gtk.TextView()
+        history_view.set_editable(False)
+        history_view.set_cursor_visible(False)
+        history_view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+        history_view.add_css_class("panel")
+        history_scroll = Gtk.ScrolledWindow()
+        history_scroll.set_min_content_height(220)
+        history_scroll.set_child(history_view)
+        def load_history(*_args):
+            if not shutil.which("makoctl"):
+                status.set_text("makoctl is not installed in this session.")
+                return
+            try:
+                result = subprocess.run(["makoctl", "history"], capture_output=True, text=True, timeout=5, check=False)
+                text = result.stdout.strip() if result.returncode == 0 else (result.stderr.strip() or "Could not read notification history.")
+                history_view.get_buffer().set_text(text or "No dismissed notifications in history.")
+                status.set_text("Notification history refreshed.")
+            except (OSError, subprocess.TimeoutExpired) as error:
+                status.set_text(f"Could not read notification history: {error}")
+        def run_mako(args, message):
+            if not shutil.which("makoctl"):
+                status.set_text("makoctl is not installed in this session.")
+                return
+            try:
+                result = subprocess.run(["makoctl", *args], capture_output=True, text=True, timeout=5, check=False)
+                status.set_text(message if result.returncode == 0 else (result.stderr.strip() or "Notification command failed."))
+                load_history()
+            except (OSError, subprocess.TimeoutExpired) as error:
+                status.set_text(f"Could not update notifications: {error}")
+        refresh = Gtk.Button(label="Refresh history"); refresh.set_halign(Gtk.Align.START)
+        refresh.connect("clicked", load_history)
+        restore = Gtk.Button(label="Restore most recent"); restore.add_css_class("action"); restore.set_halign(Gtk.Align.START)
+        restore.connect("clicked", lambda *_: run_mako(["restore"], "Most recent notification restored."))
+        enable = Gtk.Button(label="Turn on Do Not Disturb"); enable.set_halign(Gtk.Align.START)
+        enable.connect("clicked", lambda *_: run_mako(["mode", "-a", "do-not-disturb"], "Do Not Disturb enabled."))
+        disable = Gtk.Button(label="Turn off Do Not Disturb"); disable.set_halign(Gtk.Align.START)
+        disable.connect("clicked", lambda *_: run_mako(["mode", "-r", "do-not-disturb"], "Do Not Disturb disabled."))
+        clear = Gtk.Button(label="Dismiss visible notifications"); clear.set_halign(Gtk.Align.START)
+        clear.connect("clicked", lambda *_: run_mako(["dismiss", "-a"], "Visible notifications dismissed."))
+        box.append(history_scroll)
+        box.append(refresh); box.append(restore); box.append(enable); box.append(disable); box.append(clear)
+        box.append(status)
+        load_history()
+        return box
+
     def hardware_page(self):
         return self.info_page("Hardware", "Detected runtime information. Driver and device diagnostics will be expanded in later releases.", [
             ("Processor", platform.processor() or "Not reported"),
@@ -217,9 +448,15 @@ class ControlCenter(Gtk.Application):
         apparmor = service_state("apparmor.service")
         firewall = service_state("firewalld.service")
         box = self.page("Security", "Zenova's development image includes AppArmor and firewalld. Verify these states on the installed system.")
-        grid = Gtk.Grid(column_spacing=12, row_spacing=12)
-        grid.attach(self.card("AppArmor service", apparmor), 0, 0, 1, 1)
-        grid.attach(self.card("Firewall service", firewall), 1, 0, 1, 1)
+        grid = Gtk.FlowBox()
+        grid.set_selection_mode(Gtk.SelectionMode.NONE)
+        grid.set_min_children_per_line(1)
+        grid.set_max_children_per_line(2)
+        grid.set_row_spacing(12)
+        grid.set_column_spacing(12)
+        grid.set_homogeneous(True)
+        grid.append(self.card("AppArmor service", apparmor))
+        grid.append(self.card("Firewall service", firewall))
         box.append(grid)
         note = Gtk.Label(label="This panel reports service state; it does not change firewall rules or security policy.")
         note.add_css_class("muted")

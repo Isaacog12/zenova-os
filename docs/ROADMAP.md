@@ -1,66 +1,192 @@
 # Zenova Development Roadmap
 
-Status reflects source code committed to `main`; it does not imply a successful
-build or runtime test. CI and QEMU validation remain release gates.
+Repository workflow and merge gates: see [REPOSITORY-AND-DEVELOPMENT.md](REPOSITORY-AND-DEVELOPMENT.md).
+
+Status labels: **[MISSING]** means the feature, implementation, configuration or required automation is not complete. **[AWAITING RESULT]** means the implementation exists and needs a test result; if the test requires a physical laptop/USB, the project owner must perform it. **[SOURCE ONLY]** means code exists but has not been runtime-qualified. A checked source-code item does not imply successful operation. CI, VM, Live Mode, installed-system and hardware validation remain separate gates.
 
 ## M0 — Repository and build foundation
 - [x] Initial architecture, security, hardware and installer specifications
 - [x] Debian 13 live-build configuration and package profiles
-- [ ] First CI image build succeeds (runner/build currently failing; diagnose)
+- [x] Development ISO built and booted by the project owner in USB Live Mode
+- [ ] Repeatable CI build and checksum verification for the current feature branch
 - [ ] Boot test in QEMU documented
 
-## M1 — Usable live desktop
-- [x] Select lightweight Wayland compositor and panel (labwc + Waybar)
-- [x] Launcher, terminal, file manager, notification daemon and session defaults
+## M1 — Existing lightweight desktop baseline
+- [x] Lightweight Wayland compositor and initial panel (labwc + Waybar)
+- [x] Initial launcher, terminal, file manager, notification daemon and session defaults
 - [x] Zenova dark theme baseline and SVG application icon
 - [x] Zenova Control Center first GTK4 implementation
+- [x] Initial first-run desktop wizard for language, keyboard, theme, accent and reduced-motion preferences; account creation, hardware tuning and full locale application remain pending
 - [ ] Login/session lifecycle validated in QEMU
-- [ ] Keyboard, touchpad, display, audio, network and Bluetooth tested
+- [ ] [AWAITING RESULT — manual laptop test] Keyboard, touchpad, display, audio, network and Bluetooth tested
 - [ ] 4 GB memory profile measured and tuned
-- [ ] Software-rendering fallback validated on real hardware
+- [ ] [AWAITING RESULT — manual laptop test] Software-rendering fallback validated on real hardware
+
+## M1.5 — Custom Zenova Desktop Experience
+Approved requirements: see [PRODUCT-SPEC.md](PRODUCT-SPEC.md) and [DESKTOP-SHELL-ARCHITECTURE.md](DESKTOP-SHELL-ARCHITECTURE.md). Testing gates: [DESKTOP-TEST-PLAN.md](DESKTOP-TEST-PLAN.md).
+
+### First implementation pass
+- [x] Add GTK4 Layer Shell runtime and introspection package to the desktop package profile
+- [x] Configure the initial Zenova top menu bar with launcher, workspaces, clock and system indicators
+- [x] Add a native GTK4 Wayland dock prototype with pinned application launchers and pointer-hover magnification
+- [x] Start the dock from the user session without elevated privileges
+- [x] Override labwc's default desktop left-click menu binding; keep the desktop context menu on right-click
+- [x] Add a searchable GTK4 application-grid launcher prototype and connect it to the menu bar, dock and keyboard shortcut
+- [x] Add automated static checks for desktop dependencies, configuration syntax and pointer bindings
+- [ ] Run the desktop validation script successfully in CI (GitHub Actions workflow added; latest run has not produced jobs or a successful result)
+- [ ] [AWAITING RESULT — manual Live USB/laptop test] Boot and interactively test the dock, launcher, taskbar, workspace switcher, notification history and top panel in Live Mode
+- [ ] [AWAITING RESULT — manual screen-size test] Test Control Center at compact, standard and high-DPI screen sizes
+
+### Remaining desktop work
+- [x] Add versioned per-user preference storage with validated values and atomic writes
+- [x] Add system defaults separate from user preferences so package updates do not overwrite user settings
+- [x] Add Control Center options for dock position, icon size and pointer magnification
+- [x] Make the dock read saved position, size and magnification preferences at startup
+- [x] Add dock auto-hide with an edge-reveal strip
+- [x] Add per-icon running-app dots using best-effort process detection; Waybar taskbar remains authoritative
+- [x] Add schema v1-to-v3 preference migration; migration test coverage added
+- [x] Add running-app taskbar indicators and activate/close actions to the top panel; [ ] add per-icon dock indicators
+- [x] Add launcher categories, favorites and recent applications
+- [x] Add versioned user preferences and atomic persistence foundation
+- [x] Add explicit schema migration routines and migration tests
+- [x] Add initial notification and Do Not Disturb controls; [ ] add audio, network, Bluetooth and brightness quick toggles
+- [x] Add a notification history centre using Mako's history buffer, refresh and restore actions
+- [x] Add four named workspaces, switching and window-send shortcuts through labwc
+- [x] Add a compact graphical workspace quick-switcher using the configured Super+1–4 shortcuts
+- [ ] Add a full workspace overview with live window previews and active-space state
+- [ ] Add Finder-style file manager presentation with alternate Explorer-style layout
+- [ ] Add custom login, lock and boot experiences
+- [x] Add saved theme, accent, wallpaper and reduced-motion preferences
+- [x] Add system/dark/light colour-scheme selection and apply GTK colour-scheme preferences
+- [x] Add high-contrast and text-scale preferences with GTK styling and desktop text-scaling settings
+- [ ] Qualify high-contrast styling across every third-party application and toolkit
+- [ ] Keep the existing session selectable until the custom shell is validated
 
 ## M2 — Safe installer
+Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-ARCHITECTURE.md](INSTALLER-ARCHITECTURE.md).
 - [x] Read-only hardware and whole-disk inventory implementation
-- [x] Non-destructive storage-plan preview implementation
+- [x] Non-destructive storage-plan preview implementation (kept as a separate utility)
 - [x] Unit tests written for mounted/read-only/small-disk refusal and erase acknowledgement
-- [ ] CI test run succeeds
-- [ ] Graphical preview validated in QEMU
-- [ ] Transaction executor for partitioning and formatting
-- [ ] Dual boot alongside Windows
-- [ ] Manual partitioning and unallocated-space installation
-- [ ] LUKS2 encryption
-- [ ] Explicit per-operation destructive confirmations
-- [ ] UEFI bootloader installation and recovery
+- [x] First-install setup foundation: account/password validation, IANA time-zone validation, read-only network and hardware inventory, password-free setup summary
+- [x] GTK4 guided setup preview with account, time-zone, network, hardware and final-summary pages
+- [x] Integrate Debian Trixie's Calamares 3.3 installer package and Zenova branding
+- [x] Configure guided locale, keyboard, storage, account, summary, progress and completion pages
+- [x] Configure disk selection, partition selection, alongside/replace/erase/manual modes through Calamares
+- [x] Require an explicit partitioning choice, show the planned operations and require a final pre-install confirmation
+- [x] Configure live SquashFS deployment to the selected target root
+- [x] Configure GRUB installation for UEFI and legacy BIOS, plus OS-prober for other operating systems
+- [x] Configure completion screen with a user-selected reboot action
+- [x] Keep the existing read-only storage preview available separately from the real installer
+- [x] Add a Zenova live Recovery Center that excludes the live USB and mounts supported data partitions read-only
+- [ ] Add encrypted-volume recovery, filesystem repair, bootloader repair and guided data-backup workflows
+- [ ] Verify the Calamares configuration against the installed Debian 13 package in CI
+- [ ] Build the ISO with Calamares and boot the live environment in QEMU
+- [ ] Run automated disposable-disk installs for UEFI and BIOS
+- [ ] Test alongside Windows, existing EFI System Partition reuse and NTFS shrink behavior
+- [ ] Test manual partitioning, formatting confirmation and untouched data partitions
+- [ ] Verify account creation, password application, time zone, locale and installed network behavior
+- [ ] Verify GRUB menu, Windows detection, reboot into installed Zenova and recovery boot
+- [ ] Add Wi-Fi selection and secure in-memory credential handoff if live network setup is not sufficient
+- [ ] Add documented recovery and repair environment
+- [ ] LUKS2 encryption and recovery-key flow (not enabled in this installer profile)
+- [ ] Secure Boot signing and enrollment
+- [ ] [AWAITING RESULT — manual laptop/USB test] Physical laptop/USB Live Mode, install and dual-boot qualification
 
-**Important:** the current installer is preview-only. It cannot partition, format,
-encrypt, copy the operating system or install a bootloader.
+**Important:** the Calamares installer is now configured in source, but it has not been run against a real disk or boot-tested in the current ISO. The separate Zenova storage-plan preview remains read-only. Do not use this development ISO to install onto a machine containing important data until QEMU and physical-device qualification is complete.
 
-## M3 — Security and updates
+## M3 — Security, updates and recovery
 - [x] AppArmor enabled in the live boot command line
 - [x] Conservative sysctl hardening defaults
-- [x] Firewalld service enabled by the image hook
-- [x] Security design and installer safety invariants documented
+- [x] Firewalld service enabled by the image hook with public-zone default and no inbound services configured
+- [x] APT authentication hardening; reject unauthenticated and insecure repositories
+- [x] Security updates download automatically for review; unattended installation remains disabled for explicit user approval
+- [x] Add Zenova Security Center read-only status dashboard with AppArmor, firewall, auditd, USBGuard, Secure Boot and Flatpak permission visibility (source only; not runtime tested)
+- [x] Add auditd rules for identity, privilege, package and software-trust changes; enable auditd at boot (source only; not runtime tested)
+- [x] Include USBGuard tooling but leave its daemon disabled until safe allow-list and recovery workflows are qualified
+- [x] Document defense-in-depth architecture, threat model, USB qualification and security test plan
 - [ ] Verify AppArmor enforcement and firewall behavior in a booted image
-- [ ] Zenova signed update repository and metadata
-- [ ] Signed release manifests and key rotation/recovery plan
-- [ ] AppArmor profiles for Zenova-owned services
+- [ ] Verify APT rejects unsigned/tampered repositories and test update-consent flow
+- [x] Add an initial GTK update manager that refreshes APT metadata, previews upgrade candidates and requires an explicit Install click plus administrator authorization
+- [x] Add initial Debian packaging metadata and a script for the Zenova desktop components
+- [ ] Verify Zenova package build and contents in CI
+- [x] Add a cached-APT background update check and desktop notification timer (not runtime tested)
+- [x] Add a fail-closed signed APT repository metadata builder that requires an encrypted external private key and approved fingerprint
+- [x] Add a manual, release-tag-based publishing workflow source for stable/beta channels (staged on feature branch; not active or configured)
+- [ ] Choose and provision official Zenova APT repository hosting and deployment
+- [ ] Protect production signing keys; document expiry, rotation, revocation and recovery
+- [ ] Publish signed APT metadata and Zenova packages through an approval-gated workflow
+- [ ] Connect the updater to the signed Zenova package channel
+- [ ] Add stable/beta channels and signed Zenova release manifests
+- [ ] Add release notes, graphical scheduling and per-package selection
+- [ ] Test failed-update recovery, rollback and major-version migration
+- [ ] Preserve user settings, themes and data through supported upgrades
+- [x] Versioned configuration schemas and migration tests (desktop preferences v1 to v3)
+- [ ] Failed-update recovery and rollback tests
+- [ ] AppArmor profiles for Zenova-owned services and enforce-mode regression tests
 - [ ] Secure Boot signing/key enrollment and recovery tests
-- [ ] SBOM, vulnerability scanning and dependency review
+- [ ] USBGuard policy manager, allow-list enrollment and device compatibility qualification (must not lock out keyboards, mice or network adapters)
+- [ ] Interactive Flatpak permission management UI; current Security Center only displays declared permissions
+- [ ] Complete polkit policy audit and standard-user privilege tests
+- [ ] SBOM, vulnerability scanning, secret scanning and dependency review
+- [ ] Independent security review and penetration testing
 
 ## M4 — Applications and compatibility
-- [x] GNOME Software package center with Debian and Flatpak plugins included
-- [x] Optional Wine/Winetricks installation script
-- [ ] Configure and verify a default Flatpak remote
-- [ ] AppImage integration and FUSE compatibility tests
-- [ ] Wine installer and representative Windows app tests
-- [ ] Proton/Steam opt-in and GPU support tests
-- [x] Optional Waydroid installation script using Debian Trixie backports, binder check and low-memory warning
-- [ ] Android runtime boot and APK compatibility tests
+- [x] Include GNOME Software with Debian and Flatpak plugins for Linux app install/update/removal
+- [x] Add a user-confirmed Wine install and EXE/MSI installer/launch helper (source only; not runtime tested)
+- [x] Add a per-user Wine prefix path and Winetricks package installation option
+- [ ] Verify Flatpak remote setup and Flathub application lifecycle
+- [ ] Add AppImage integration and FUSE compatibility tests
+- [ ] Add a tested Windows application compatibility database and labels
+- [ ] [AWAITING RESULT — application compatibility test on target hardware] Test common Windows apps across graphics, audio, networking, updates and uninstall
+- [ ] Add optional Waydroid installation from a verified supported source
+- [ ] Add APK install interface and Android launcher integration
+- [ ] Add binder/GPU/memory hardware compatibility checks for Waydroid
+- [ ] [AWAITING RESULT — Android runtime/device test] Test Android runtime boot and representative APKs
+- [ ] Add Proton/Steam opt-in and GPU support tests
+- [ ] Add Chrome only through an official supported distribution channel
+
+## M4.5 — Performance and efficiency
+- [x] Add boot-time, idle-memory, active-service and critical-chain diagnostics
+- [x] Add process-start latency benchmark tool (not full GUI-ready timing)
+- [x] Document controlled 4/8/16 GiB VM performance matrix
+- [x] Add initial zram policy for memory pressure (benchmark before release)
+- [ ] [AWAITING RESULT — VM benchmark] Measure clean boot times and five-minute idle memory on reference VM
+- [ ] [AWAITING RESULT — controlled VM performance test] Test 4 GiB, 8 GiB and 16 GiB profiles with identical workloads
+- [ ] [AWAITING RESULT — VM/desktop benchmark] Measure GUI-ready app launch latency and desktop rendering
+- [ ] [AWAITING RESULT — manual laptop test] Measure battery life on physical laptops
+- [ ] Review optional services based on dependency analysis
+- [ ] Tune compositor and app startup based on measured bottlenecks
 
 ## M5 — Release qualification
-- [ ] Hardware test matrix across Intel, AMD, NVIDIA and software rendering
+- [ ] [AWAITING RESULT — manual hardware qualification] Hardware test matrix across Intel, AMD, NVIDIA and software rendering
+- [ ] 4 GB RAM performance and responsiveness measurements
 - [ ] Upgrade, rollback and recovery tests
 - [ ] Installer data-preservation tests using disposable virtual disks
 - [ ] Independent security review
 - [ ] Reproducible release build, checksums and signed artifacts
 - [ ] Alpha, Beta and Stable release criteria met
+
+
+## Status classification — 2026-12-15
+
+### MISSING (implementation or release infrastructure still required)
+- [MISSING] Complete desktop shell features still listed above, including full workspace overview, Finder/Explorer layouts, custom login/lock/boot experiences and quick toggles.
+- [MISSING] Complete installer recovery/repair workflows, encrypted-volume recovery and Wi-Fi credential handoff where required.
+- [MISSING] Signed repository activation: official public key, hosted signed metadata, updater source activation and protected release signing.
+- [MISSING] Atomic update/rollback implementation and major-version migration workflow.
+- [MISSING] Secure Boot signing/enrollment, TPM integration and LUKS2 installer/recovery integration.
+- [MISSING] Complete application isolation, custom AppArmor profiles, USBGuard enrollment/recovery and Android/Waydroid integration.
+- [MISSING] AppImage integration, compatibility database, Proton/Steam integration and remaining application-store features.
+- [MISSING] Public release website/documentation portal, release channels, release checklist and user feedback/bug-reporting process.
+- [MISSING] A reliable CI runner/build route that can perform live-build's required device and mount operations. Current GitLab runner capability is not established.
+
+### AWAITING RESULT (implementation exists; evidence still required)
+- [AWAITING RESULT] Current feature-branch validation workflow and Debian package build tests.
+- [AWAITING RESULT] Successful current-branch ISO build, checksum verification and package-registry upload.
+- [AWAITING RESULT] QEMU boot, desktop session, installer and disposable-disk installation tests.
+- [AWAITING RESULT] Physical laptop/USB boot, input devices, display, sound, Wi-Fi, Bluetooth, suspend/resume, battery and dual-boot tests.
+- [AWAITING RESULT] Windows/Android/Linux application runtime and compatibility tests where the corresponding integration is implemented.
+- [AWAITING RESULT] Security enforcement, update consent, signed repository rejection, recovery and rollback tests.
+- [AWAITING RESULT] 4/8/16 GiB performance benchmarks and real-laptop battery measurements.
+
+A physical-laptop item must remain **AWAITING RESULT** until the owner has access to a test laptop and supplies the result. It must not be called missing merely because no laptop test has happened. Conversely, a feature with no implementation remains **MISSING** and must not be sent to the owner for manual testing.

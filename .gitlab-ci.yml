@@ -17,16 +17,19 @@ validate:
   timeout: 20m
   script:
     - apt-get update
-    - apt-get install -y --no-install-recommends git bash python3 ca-certificates
-    - git clone --depth 1 https://github.com/Isaacog12/zenova-os.git "$CI_PROJECT_DIR/zenova-source"
-    - cd "$CI_PROJECT_DIR/zenova-source" && bash -n scripts/check-build-host.sh && bash -n scripts/verify-checksum.sh && bash -n scripts/validate-desktop.sh && bash -n scripts/install-windows-compat.sh && bash -n scripts/install-android-compat.sh && bash -n scripts/validate-security.sh && bash -n scripts/zenova-hardware-report.sh && bash -n scripts/diagnose-live-build-runner.sh
-    - cd "$CI_PROJECT_DIR/zenova-source" && sh -n config/auto/config
-    - cd "$CI_PROJECT_DIR/zenova-source" && test -s config/package-lists/zenova-base.list.chroot && test -s config/package-lists/zenova-desktop.list.chroot
-    - cd "$CI_PROJECT_DIR/zenova-source" && bash scripts/validate-desktop.sh
-    - cd "$CI_PROJECT_DIR/zenova-source" && bash scripts/validate-security.sh
-    - cd "$CI_PROJECT_DIR/zenova-source" && python3 -m py_compile installer/zenova-installer.py installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py config/includes.chroot/usr/lib/zenova/installer_gui.py config/includes.chroot/usr/lib/zenova/control_center.py
-    - cd "$CI_PROJECT_DIR/zenova-source" && cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py
-    - cd "$CI_PROJECT_DIR/zenova-source" && python3 -m unittest discover -s tests -v
+    - apt-get install -y --no-install-recommends git bash python3 python3-yaml ca-certificates dpkg-dev
+    - cd "$CI_PROJECT_DIR" && bash -n scripts/check-build-host.sh && bash -n scripts/verify-checksum.sh && bash -n scripts/validate-desktop.sh && bash -n scripts/install-windows-compat.sh && bash -n scripts/install-android-compat.sh && bash -n scripts/validate-security.sh && bash -n scripts/zenova-hardware-report.sh && bash -n scripts/diagnose-live-build-runner.sh
+    - cd "$CI_PROJECT_DIR" && sh -n config/auto/config
+    - cd "$CI_PROJECT_DIR" && test -s config/package-lists/zenova-base.list.chroot && test -s config/package-lists/zenova-desktop.list.chroot
+    - cd "$CI_PROJECT_DIR" && bash scripts/validate-desktop.sh
+    - cd "$CI_PROJECT_DIR" && bash scripts/validate-security.sh
+    - cd "$CI_PROJECT_DIR" && python3 -m py_compile installer/zenova-installer.py installer/storage.py installer/setup.py config/includes.chroot/usr/lib/zenova/storage.py config/includes.chroot/usr/lib/zenova/installer_gui.py config/includes.chroot/usr/lib/zenova/installer_setup.py config/includes.chroot/usr/lib/zenova/setup_wizard.py config/includes.chroot/usr/lib/zenova/dock.py config/includes.chroot/usr/lib/zenova/launcher.py config/includes.chroot/usr/lib/zenova/wallpaper.py config/includes.chroot/usr/lib/zenova/control_center.py config/includes.chroot/usr/lib/zenova/first_run.py config/includes.chroot/usr/lib/zenova/update_manager.py
+    - cd "$CI_PROJECT_DIR" && cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py && cmp installer/setup.py config/includes.chroot/usr/lib/zenova/installer_setup.py
+    - cd "$CI_PROJECT_DIR" && bash -n scripts/build-zenova-deb.sh
+    - cd "$CI_PROJECT_DIR" && bash scripts/build-zenova-deb.sh 0.1.0~ci "$CI_PROJECT_DIR/dist/packages"
+    - cd "$CI_PROJECT_DIR" && dpkg-deb --field dist/packages/zenova-desktop_0.1.0~ci_all.deb Package Version Architecture
+    - cd "$CI_PROJECT_DIR" && dpkg-deb --contents dist/packages/zenova-desktop_0.1.0~ci_all.deb | grep -q '/usr/lib/zenova/update_manager.py'
+    - cd "$CI_PROJECT_DIR" && python3 -m unittest discover -s tests -v
 
 build-iso:
   stage: build
@@ -45,11 +48,13 @@ build-iso:
     - echo "TEMP_FILESYSTEM_DEVICE_NODE=WORKS"
     - rm -rf /work/zenova-device-probe
     - mkdir -p "/work/zenova-build-${CI_JOB_ID}"
-    - git clone --depth 1 https://github.com/Isaacog12/zenova-os.git "/work/zenova-build-${CI_JOB_ID}/source"
+    - mkdir -p "/work/zenova-build-${CI_JOB_ID}/source"
+    - git -C "$CI_PROJECT_DIR" archive "$CI_COMMIT_SHA" | tar -x -C "/work/zenova-build-${CI_JOB_ID}/source"
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb config noauto --distribution trixie --architectures amd64 --binary-images iso-hybrid --image-name zenova-live-amd64 --checksums sha256 --iso-application "Zenova OS" --iso-publisher "Zenova Project" --iso-volume "ZENOVA_01" --debian-installer false --archive-areas "main contrib non-free non-free-firmware" --firmware-chroot true --apt-secure true --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor"
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb bootstrap
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && bash scripts/diagnose-live-build-runner.sh chroot
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb chroot
+    - cd "/work/zenova-build-${CI_JOB_ID}/source" && test -x chroot/usr/bin/calamares && test -s chroot/etc/calamares/settings.conf && test -s chroot/etc/calamares/modules/partition.conf && test -s chroot/etc/calamares/modules/unpackfs.conf && test -s chroot/etc/calamares/modules/bootloader.conf && test -s chroot/etc/calamares/modules/finished.conf && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/partition/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/bootloader/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/welcome/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/locale/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/keyboard/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/partition/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/users/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/summary/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/mount/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/unpackfs/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/machineid/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/fstab/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/localecfg/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/initramfs/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/networkcfg/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/hwclock/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/bootloader/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/umount/module.desc && test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/finished/module.desc && test -s chroot/etc/default/grub.d/zenova-os-prober.cfg && test -s chroot/usr/share/applications/zenova-installer.desktop
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb binary
     - mkdir -p "$CI_PROJECT_DIR/zenova-iso"
     - cp "/work/zenova-build-${CI_JOB_ID}/source"/*.iso "$CI_PROJECT_DIR/zenova-iso/"

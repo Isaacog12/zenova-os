@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Install Windows Application
+GenericName=Windows Application Installer
+Comment=Install a trusted Windows EXE or MSI using optional Wine compatibility
+Exec=zenova-windows-app install %f
+Icon=application-x-ms-dos-executable
+Terminal=false
+Categories=System;Utility;
+MimeType=application/x-ms-dos-executable;application/vnd.microsoft.portable-executable;application/x-msi;
+StartupNotify=true

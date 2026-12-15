@@ -1,12 +1,24 @@
 #!/bin/sh
 # Zenova session startup. Optional helpers must never block the compositor.
-command -v xdg-user-dirs-update >/dev/null 2>&1 && xdg-user-dirs-update >/dev/null 2>&1
-if [ -x /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 ]; then
-  /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 >/dev/null 2>&1 &
+# First-run setup is per-user and never changes system settings without consent.
+if [ ! -f "$HOME/.config/zenova/first-run.json" ] && [ -r /usr/lib/zenova/first_run.py ]; then
+  (python3 /usr/lib/zenova/first_run.py >/dev/null 2>&1 || true) &
 fi
+command -v xdg-user-dirs-update >/dev/null 2>&1 && xdg-user-dirs-update >/dev/null 2>&1
+command -v lxpolkit >/dev/null 2>&1 && lxpolkit >/dev/null 2>&1 &
 command -v waybar >/dev/null 2>&1 && waybar >/dev/null 2>&1 &
 command -v mako >/dev/null 2>&1 && mako >/dev/null 2>&1 &
-command -v swaybg >/dev/null 2>&1 && swaybg -i /usr/share/backgrounds/zenova.svg -m fill >/dev/null 2>&1 &
+if [ -r /usr/lib/zenova/wallpaper.py ]; then
+  (python3 /usr/lib/zenova/wallpaper.py >/dev/null 2>&1 || true) &
+fi
 command -v nm-applet >/dev/null 2>&1 && nm-applet --indicator >/dev/null 2>&1 &
 command -v blueman-applet >/dev/null 2>&1 && blueman-applet >/dev/null 2>&1 &
 command -v swayidle >/dev/null 2>&1 && swayidle -w timeout 600 'swaylock -f -c 101629' before-sleep 'swaylock -f -c 101629' >/dev/null 2>&1 &
+# Background checks inspect cached APT metadata only; installation always stays manual.
+if command -v systemctl >/dev/null 2>&1; then
+  (systemctl --user daemon-reload >/dev/null 2>&1; systemctl --user enable --now zenova-update-notify.timer >/dev/null 2>&1 || true) &
+fi
+# Start the native dock only when the GTK4 Layer Shell typelib is available.
+if [ -r /usr/lib/zenova/dock.py ] && command -v python3 >/dev/null 2>&1; then
+  (python3 /usr/lib/zenova/dock.py >/dev/null 2>&1 || true) &
+fi

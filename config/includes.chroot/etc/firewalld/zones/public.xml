@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<zone>
+  <short>Public</short>
+  <description>Zenova default zone for untrusted networks. No unsolicited inbound services are opened.</description>
+</zone>
