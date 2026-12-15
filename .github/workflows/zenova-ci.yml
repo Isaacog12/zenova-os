@@ -49,6 +49,17 @@ jobs:
           sudo lb bootstrap
           sudo bash scripts/diagnose-live-build-runner.sh chroot
           sudo lb chroot
+          sudo test -x chroot/usr/bin/calamares
+    - sudo test -s chroot/etc/calamares/settings.conf
+    - sudo test -s chroot/etc/calamares/modules/partition.conf
+    - sudo test -s chroot/etc/calamares/modules/unpackfs.conf
+    - sudo test -s chroot/etc/calamares/modules/bootloader.conf
+    - sudo test -s chroot/etc/calamares/modules/finished.conf
+    - sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/partition/module.desc
+    - sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/bootloader/module.desc
+    - sudo test -s chroot/usr/lib/x86_64-linux-gnu/calamares/modules/unpackfs/module.desc
+    - sudo test -s chroot/etc/default/grub.d/zenova-os-prober.cfg
+    - sudo test -s chroot/usr/share/applications/zenova-installer.desktop
           sudo lb binary
       - name: Verify ISO and checksum
         run: |
