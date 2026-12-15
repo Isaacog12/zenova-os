@@ -18,6 +18,7 @@
   "custom/workspace-hint": {
     "format": "▦ Spaces",
     "tooltip": true,
+    "on-click": "python3 /usr/lib/zenova/workspace_switcher.py",
     "tooltip-format": "Switch: Super + 1–4  ·  Move window: Super + Shift + 1–4"
   },
   "wlr/taskbar": {
