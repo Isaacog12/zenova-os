@@ -45,6 +45,8 @@ jobs:
           bash -n scripts/diagnose-live-build-runner.sh
           bash -n scripts/validate-live-iso.sh
           bash -n scripts/build-zenova-iso.sh
+          bash -n config/includes.chroot/usr/bin/zenova-hardware-compat
+          bash -n config/includes.chroot/usr/bin/zenova-performance-report
           sh -n config/auto/config
           sh -n config/hooks/normal/010-enable-greetd.hook.chroot
           find scripts config -type f \( -name '*.sh' -o -name '*.bash' \) -print0 |
