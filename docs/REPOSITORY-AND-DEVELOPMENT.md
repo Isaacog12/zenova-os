@@ -20,12 +20,12 @@ This is the release-control checklist for repository workflow. Status distinguis
 ## Development and release gates
 
 - [x] Keep ongoing development on `feature/zenova-desktop-experience`; do not commit feature work to `main`
-- [ ] Obtain a successful validation workflow run (latest observed Actions runs were `startup_failure` with zero jobs; they reference a deleted legacy workflow ID, not a failed test job)
-- [ ] Obtain a successful ISO build artifact and verify its SHA-256 checksum
-- [ ] Boot the generated ISO in a disposable virtual machine
-- [ ] Test Live USB on physical hardware across supported hardware profiles
-- [ ] Test the installer against disposable virtual disks, including UEFI, BIOS where practical, and dual-boot scenarios
-- [ ] Review the complete PR diff, CI results, build artifact and qualification evidence before merging
+- [ ] [AWAITING RESULT] Obtain a successful validation workflow run. Latest observed Actions runs were `startup_failure` with zero jobs and reference a deleted legacy workflow ID; the active workflow has not been proven to execute.
+- [ ] [AWAITING RESULT] Obtain a successful ISO build artifact and verify its SHA-256 checksum
+- [ ] [AWAITING RESULT] Boot the generated ISO in a disposable virtual machine
+- [ ] [AWAITING RESULT — requires manual laptop/USB access] Test Live USB on physical hardware across supported hardware profiles
+- [ ] [AWAITING RESULT] Test the installer against disposable virtual disks, including UEFI, BIOS where practical, and dual-boot scenarios
+- [ ] [AWAITING RESULT] Review the complete PR diff, CI results, build artifact and qualification evidence before merging
 - [ ] Merge only after explicit project-owner approval and completion of the required qualification gates
 
 ## Current verified repository snapshot
@@ -44,3 +44,20 @@ This is the release-control checklist for repository workflow. Status distinguis
 ## Merge policy
 
 Do not merge PR #1 automatically. The branch is intentionally kept separate from `main`. The project owner must review and approve the final diff after CI, ISO, VM, installer and physical-device qualification evidence is available.
+
+
+## GitLab pipeline decision — 2026-12-15
+
+**Status: BLOCKED / NOT VERIFIED. Do not assume GitLab will pass.**
+
+- The previously reported GitLab billing/account lock may prevent any pipeline from starting; current account status has not been independently confirmed.
+- If the account is usable, the current ISO job still depends on device-node access and mount capabilities. The `/work` workaround and `/dev/null` preflight detect some restrictions but cannot grant missing runner privileges.
+- The ISO upload has been moved out of the size-limited job-artifact archive to the Generic Package Registry to mitigate the prior HTTP 413. Registry availability and job-token permission still require a real pipeline test.
+- Therefore, the current pipeline should be treated as likely to remain blocked or fail until the account/runner and registry prerequisites are confirmed. No successful GitLab run has been recorded.
+
+## Owner testing policy
+
+- Mark physical laptop, Live USB, Wi-Fi/Bluetooth, battery, suspend/resume, graphics and dual-boot tests **AWAITING RESULT** until the owner can run them.
+- Mark absent features, incomplete integrations, missing signing infrastructure and missing automation **MISSING**.
+- Do not ask the owner to test a feature that is marked MISSING.
+- Do not mark any item complete without a test result or verifiable build evidence.
