@@ -8,7 +8,7 @@ This is the release-control checklist for repository workflow. Status distinguis
 - [x] Zenova development merged into `main` with owner approval so the connected GitLab pipeline can run.
 - [x] GitLab CI/CD is the primary validation and ISO build route.
 - [x] GitHub Actions are not required for the project build or release.
-- [ ] Verify GitLab `main` has mirrored the latest GitHub `main` commit before running CI; the optional GitHub Actions sync workflow is not relied upon because Actions are billing-locked.
+- [ ] Verify GitLab `main` has mirrored the latest GitHub `main` commit before running CI; the GitHub Actions sync workflow has been removed because Actions are billing-locked; GitLab pull mirroring or a direct GitLab push must carry the commits.
 - [x] Debian package foundation and desktop/security validation scripts are committed.
 - [x] Update system documentation and release-control checklists are committed.
 - [x] Add GitLab Pages signed APT publishing and ISO trust-anchor bootstrap in source.
