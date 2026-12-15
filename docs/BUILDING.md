@@ -31,23 +31,39 @@ python3 -m unittest discover -s tests -v
 ```
 
 ## CI
-The GitHub Actions workflow validates the desktop and security configuration,
-runs installer unit tests, and builds an amd64 ISO. A completed workflow with
-a downloadable artifact is required before claiming a successful build.
-If a run fails before any job steps are listed, inspect the red job summary in
-the Actions UI: that indicates a runner/startup problem rather than a failure
-inside the live-build commands. Preserve the exact runner error when reporting
-it; do not infer the cause from an empty log.
+GitLab `.gitlab-ci.yml` is the active build and release pipeline; GitHub
+Actions are not used. Validation and Pages publishing use the small hosted
+runner. ISO construction uses the 50 GB `saas-linux-medium-amd64` runner,
+requires at least 32 GiB free in `/work`, and checks device/mount capability
+before live-build.
+
+After `lb chroot`, CI checks `dpkg --audit` and `apt-get check` before
+creating the ISO. After `lb binary`, `scripts/validate-live-iso.sh` checks
+the boot catalog, extracts `live/filesystem.squashfs`, runs
+`unsquashfs -t` across the complete filesystem, and checks required installer,
+greeter, welcome and updater files. The ISO and its SHA256 manifest are
+uploaded to the GitLab Generic Package Registry. Verify the downloaded image
+with the published `SHA256SUMS` before writing it to USB.
+
+A source-level change or a successful package build is not proof that the
+pipeline passed. No successful current-main pipeline, QEMU boot or installer
+run is being claimed until the actual GitLab job and runtime tests succeed.
 
 ## Development live-session login
-The development boot parameters set the live username to `zenova`. Debian live-config's standard live password is `live`; this is a temporary, publicly known live-session credential, not an installed-system password. Do not use the live session as a persistent personal installation or store private data in it.
+The live username is `zenova`. Before greetd starts, a systemd unit generates
+a new random YESCRYPT password for each Live boot. The GTK `gtkgreet` screen
+shows that temporary credential in the branded background; it is not the
+installed user's password. After login, Zenova Live Welcome opens with
+graphical actions for Install Zenova (Calamares), Explore, Recovery and desktop
+personalization.
 
 ## Safe testing
 Boot the ISO in QEMU using disposable virtual disks. Never test experimental
 partitioning against a physical laptop disk. Record boot logs, memory use,
 device detection, networking, suspend/resume and shutdown behavior.
 
-The current Zenova Installer Preview only discovers disks and displays a
-non-destructive plan. It cannot partition, format, encrypt or install a
-bootloader. A successful ISO build and QEMU boot are prerequisites for adding
-and validating real installation writes.
+Calamares is the configured disk installer and is launched from the Live
+Welcome window. The separate GTK storage-plan preview remains read-only. The
+Calamares flow has not yet passed QEMU disposable-disk or physical laptop
+installation tests; do not install over important data until those release
+gates pass.
