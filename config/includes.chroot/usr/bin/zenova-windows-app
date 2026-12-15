@@ -36,6 +36,10 @@ inbox="$WINEPREFIX/drive_c/zenova-inbox"
 safe_name="$(basename -- "$file")"
 cp -- "$file" "$inbox/$safe_name"
 chmod 0600 "$inbox/$safe_name"
+if [[ -n "${XAUTHORITY:-}" && -f "$XAUTHORITY" ]]; then
+  cp -- "$XAUTHORITY" "$WINEPREFIX/.Xauthority"
+  chmod 0600 "$WINEPREFIX/.Xauthority"
+fi
 
 if [[ "$action" == install ]]; then
   zenity --question --title="Install Windows application" --text="Run this Windows installer inside an isolated Wine prefix?\n\n$safe_name\n\nOnly install software you trust." || exit 0
@@ -74,20 +78,18 @@ sandbox() {
     --tmpfs /run
     --dir /run/user
     --dir "/run/user/$UID"
+    --setenv XDG_RUNTIME_DIR "/run/user/$UID"
     --setenv HOME "$HOME"
     --setenv WINEPREFIX "$WINEPREFIX"
     --setenv DISPLAY "$DISPLAY"
     --setenv PATH "/usr/local/bin:/usr/bin:/bin"
     --setenv LANG "${LANG:-C.UTF-8}"
   )
-  if [[ -n "${XAUTHORITY:-}" && -f "$XAUTHORITY" && "$XAUTHORITY" == "$HOME/"* ]]; then
-    args+=(--ro-bind "$XAUTHORITY" "$XAUTHORITY" --setenv XAUTHORITY "$XAUTHORITY")
+  if [[ -f "$WINEPREFIX/.Xauthority" ]]; then
+    args+=(--setenv XAUTHORITY "$WINEPREFIX/.Xauthority")
   fi
   if [[ -n "${XDG_RUNTIME_DIR:-}" && -d "$XDG_RUNTIME_DIR/pulse" ]]; then
-    args+=(--ro-bind "$XDG_RUNTIME_DIR/pulse" "/run/user/$UID/pulse")
-  fi
-  if [[ -n "${XDG_RUNTIME_DIR:-}" && -S "$XDG_RUNTIME_DIR/pipewire-0" ]]; then
-    args+=(--ro-bind "$XDG_RUNTIME_DIR/pipewire-0" "/run/user/$UID/pipewire-0")
+    args+=(--dir "/run/user/$UID/pulse" --ro-bind "$XDG_RUNTIME_DIR/pulse" "/run/user/$UID/pulse")
   fi
   if [[ -d /dev/dri ]]; then
     args+=(--dir /dev/dri --dev-bind /dev/dri /dev/dri)
