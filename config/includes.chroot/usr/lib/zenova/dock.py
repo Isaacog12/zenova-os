@@ -95,32 +95,35 @@ class ZenovaDock(Gtk.Application):
         window = Gtk.ApplicationWindow(application=self, title="Zenova Dock")
         window.set_decorated(False)
         window.set_resizable(False)
-        window.set_default_size(390, 72)
+        position = self.preferences.get("position", "bottom")
+        window.set_default_size(72, 390) if position in {"left", "right"} else window.set_default_size(390, 72)
 
         LayerShell.init_for_window(window)
         LayerShell.set_namespace(window, "zenova-dock")
         LayerShell.set_layer(window, LayerShell.Layer.TOP)
-        position = self.preferences.get("position", "bottom")
         LayerShell.set_anchor(window, LayerShell.Edge.BOTTOM, position == "bottom")
         LayerShell.set_anchor(window, LayerShell.Edge.LEFT, position == "left")
         LayerShell.set_anchor(window, LayerShell.Edge.RIGHT, position == "right")
         if position == "left":
             LayerShell.set_anchor(window, LayerShell.Edge.TOP, True)
+            LayerShell.set_anchor(window, LayerShell.Edge.BOTTOM, True)
             LayerShell.set_margin(window, LayerShell.Edge.LEFT, 12)
         elif position == "right":
             LayerShell.set_anchor(window, LayerShell.Edge.TOP, True)
+            LayerShell.set_anchor(window, LayerShell.Edge.BOTTOM, True)
             LayerShell.set_margin(window, LayerShell.Edge.RIGHT, 12)
         else:
             LayerShell.set_margin(window, LayerShell.Edge.BOTTOM, 12)
         LayerShell.set_exclusive_zone(window, -1)
         LayerShell.set_keyboard_mode(window, LayerShell.KeyboardMode.NONE)
 
-        dock = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
+        vertical = position in {"left", "right"}
+        dock = Gtk.Box(orientation=Gtk.Orientation.VERTICAL if vertical else Gtk.Orientation.HORIZONTAL, spacing=5)
         dock.add_css_class("dock")
 
         for index, (label, icon_name, command) in enumerate(APPS):
             if index == 4:
-                separator = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
+                separator = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL if vertical else Gtk.Orientation.VERTICAL)
                 separator.add_css_class("dock-separator")
                 dock.append(separator)
 
