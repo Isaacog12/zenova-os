@@ -50,7 +50,7 @@ fi
 apt-get update
 apt-get install -y -t trixie-backports waydroid
 
-if [[ ! -d /dev/binderfs ]] && ! grep -q 'nodev[[:space:]]\+binder' /proc/filesystems; then
+if ! grep -q 'nodev[[:space:]]\+binder' /proc/filesystems; then
   modprobe binder_linux || {
     echo "The running kernel does not expose binder/binderfs support. Waydroid cannot start." >&2
     exit 1
