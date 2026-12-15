@@ -1,5 +1,5 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "dock": {
     "position": "bottom",
     "icon_size": 42,
@@ -13,7 +13,8 @@
     "reduced_motion": false,
     "high_contrast": false,
     "text_scale": 100,
-    "wallpaper": "/usr/share/backgrounds/zenova.svg"
+    "wallpaper": "/usr/share/backgrounds/zenova/01-aurora-flow.svg",
+    "lock_wallpaper": "/usr/share/backgrounds/zenova/lock/01-starry-dunes.svg"
   },
   "launcher": {
     "favorites": [],
