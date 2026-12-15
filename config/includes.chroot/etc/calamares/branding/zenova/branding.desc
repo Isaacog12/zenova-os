@@ -1,12 +1,22 @@
 ---
-componentName: Zenova
-stylesheet: stylesheet.qss
-welcomeStyle: sidebar
-welcomeExpanding: true
-windowExpanding: true
-windowSize: 980px, 640px
-productName: Zenova OS
-shortProductName: Zenova
-version: 0.1.0
-shortVersion: 0.1
-bootloaderEntryName: Zenova
+componentName: zenova
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 980px,640px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+strings:
+  productName: Zenova OS
+  shortProductName: Zenova
+  version: 0.1.0
+  shortVersion: 0.1
+  versionedName: Zenova OS 0.1.0
+  shortVersionedName: Zenova 0.1
+  bootloaderEntryName: Zenova
+style:
+  sidebarBackground: "#101629"
+  sidebarText: "#eef0ff"
+  sidebarTextSelect: "#101629"
+  sidebarTextHighlight: "#6c5ce7"
