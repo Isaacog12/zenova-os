@@ -51,6 +51,7 @@ class CalamaresConfigurationTests(unittest.TestCase):
         self.assertEqual(config['grubInstall'], 'grub-install')
         self.assertEqual(config['grubCfg'], '/boot/grub/grub.cfg')
         self.assertEqual(config['efiBootloaderId'], 'debian')
+        self.assertFalse(config['installEFIFallback'])
         grub_defaults = ROOT / 'config/includes.chroot/etc/default/grub.d/zenova-os-prober.cfg'
         self.assertIn('GRUB_DISABLE_OS_PROBER=false', grub_defaults.read_text(encoding='utf-8'))
 
