@@ -16,18 +16,23 @@ class WindowsAppHelperTests(unittest.TestCase):
         self.assertIn('pkexec apt-get install', source)
         self.assertIn('wine msiexec /i', source)
         self.assertIn('WINEPREFIX', source)
+        self.assertIn('bwrap', source)
+        self.assertIn('--unshare-user', source)
+        self.assertIn('--unshare-pid', source)
+        self.assertIn('--unshare-net', source)
 
-    def test_desktop_entry_runs_script_through_bash(self):
+    def test_desktop_entry_launches_installed_helper_directly(self):
         source = DESKTOP.read_text()
-        self.assertIn('Exec=bash /usr/bin/zenova-windows-app install %f', source)
+        self.assertIn('Exec=zenova-windows-app install %f', source)
         self.assertIn('application/x-ms-dos-executable', source)
         self.assertIn('application/x-msi', source)
 
-    def test_winetricks_uses_the_dedicated_zenova_prefix(self):
+    def test_winetricks_remains_disabled_until_sandboxed_workflow_exists(self):
         source = WINETRICKS.read_text()
-        self.assertIn('WINEPREFIX=', source)
-        self.assertIn('exec winetricks', source)
-        self.assertIn('pkexec apt-get install', source)
+        self.assertIn('Winetricks is disabled until a sandboxed workflow is implemented.', source)
+        self.assertIn('exit 1', source)
+        self.assertNotIn('exec winetricks', source)
+        self.assertNotIn('pkexec apt-get install', source)
         self.assertIn('Exec=bash /usr/bin/zenova-winetricks', WINETRICKS_DESKTOP.read_text())
 
 
