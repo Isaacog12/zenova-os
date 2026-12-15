@@ -3,7 +3,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 packages="$root/config/package-lists/zenova-desktop.list.chroot"
 [[ -s "$packages" ]]
-for package in labwc waybar wofi foot thunar greetd tuigreet lxpolkit pkexec procps pipewire wireplumber python3-gi gir1.2-gtk4layershell-1.0; do
+for package in labwc waybar wtype wofi foot thunar greetd tuigreet lxpolkit pkexec procps pipewire wireplumber python3-gi gir1.2-gtk4layershell-1.0; do
   grep -qx "$package" "$packages" || { echo "Missing desktop package: $package" >&2; exit 1; }
 done
 for file in \
@@ -15,6 +15,7 @@ for file in \
   "$root/config/includes.chroot/etc/greetd/config.toml" \
   "$root/config/includes.chroot/usr/lib/zenova/dock.py" \
   "$root/config/includes.chroot/usr/lib/zenova/launcher.py" \
+  "$root/config/includes.chroot/usr/lib/zenova/workspace_switcher.py" \
   "$root/config/includes.chroot/usr/lib/zenova/settings.py" \
   "$root/config/includes.chroot/usr/lib/zenova/control_center.py" \
   "$root/config/includes.chroot/usr/lib/zenova/first_run.py" \
@@ -26,6 +27,7 @@ for file in \
   "$root/config/includes.chroot/usr/share/applications/zenova-setup.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-control-center.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-launcher.desktop" \
+  "$root/config/includes.chroot/usr/share/applications/zenova-workspaces.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-update-manager.desktop" \
   "$root/config/includes.chroot/etc/zenova/defaults.json"; do
   test -s "$file" || { echo "Missing desktop file: $file" >&2; exit 1; }
@@ -58,6 +60,7 @@ bash -n "$root/scripts/validate-desktop.sh"
 python3 -m py_compile \
   "$root/config/includes.chroot/usr/lib/zenova/dock.py" \
   "$root/config/includes.chroot/usr/lib/zenova/launcher.py" \
+  "$root/config/includes.chroot/usr/lib/zenova/workspace_switcher.py" \
   "$root/config/includes.chroot/usr/lib/zenova/settings.py" \
   "$root/config/includes.chroot/usr/lib/zenova/control_center.py" \
   "$root/config/includes.chroot/usr/lib/zenova/first_run.py" \
