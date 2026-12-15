@@ -8,6 +8,12 @@ chmod 0440 /etc/sudoers.d/zenova-admin
 chmod 0755 /usr/lib/zenova/set-live-password.sh /usr/bin/zenova-live-greeter /usr/bin/zenova-windows-app /usr/bin/zenova-winetricks /usr/bin/zenova-update-notify
 visudo -cf /etc/sudoers
 systemctl enable zenova-live-password.service
+# Wayland greeters need access to the DRM device on systems without a
+# per-session logind device ACL.
+if id _greetd >/dev/null 2>&1 && getent group video >/dev/null 2>&1; then
+  usermod -aG video _greetd
+fi
+
 systemctl enable greetd.service
 systemctl enable firewalld.service
 systemctl enable auditd.service
