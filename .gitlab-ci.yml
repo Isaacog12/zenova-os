@@ -23,7 +23,7 @@ validate:
     - cd "$CI_PROJECT_DIR" && test -s config/package-lists/zenova-base.list.chroot && test -s config/package-lists/zenova-desktop.list.chroot
     - cd "$CI_PROJECT_DIR" && bash scripts/validate-desktop.sh
     - cd "$CI_PROJECT_DIR" && bash scripts/validate-security.sh
-    - cd "$CI_PROJECT_DIR" && python3 -m py_compile installer/zenova-installer.py installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py config/includes.chroot/usr/lib/zenova/installer_gui.py config/includes.chroot/usr/lib/zenova/control_center.py
+    - cd "$CI_PROJECT_DIR" && python3 -m py_compile installer/zenova-installer.py installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py config/includes.chroot/usr/lib/zenova/installer_gui.py config/includes.chroot/usr/lib/zenova/control_center.py config/includes.chroot/usr/lib/zenova/first_run.py
     - cd "$CI_PROJECT_DIR" && cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py
     - cd "$CI_PROJECT_DIR" && python3 -m unittest discover -s tests -v
 
