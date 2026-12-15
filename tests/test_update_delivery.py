@@ -21,6 +21,15 @@ class UpdateDeliveryTests(unittest.TestCase):
         self.assertIn("signed-by=/usr/share/keyrings/zenova-archive-keyring.gpg", source)
         self.assertNotIn("trusted=yes", source)
 
+    def test_existing_install_bootstrap_pins_key_before_adding_apt_source(self):
+        source = (ROOT / "scripts/bootstrap-zenova-updates.sh").read_text()
+        self.assertIn("curl --fail", source)
+        self.assertIn('actual" == "$expected"', source)
+        self.assertIn("signed-by=/usr/share/keyrings/zenova-archive-keyring.gpg", source)
+        self.assertIn("apt-get update", source)
+        self.assertIn("apt-get install --no-install-recommends zenova-desktop", source)
+        self.assertNotIn("trusted=yes", source)
+
     def test_gitlab_pages_release_job_requires_tag_and_signing_secrets(self):
         source = (ROOT / ".gitlab-ci.yml").read_text()
         self.assertIn("pages:", source)
@@ -30,6 +39,8 @@ class UpdateDeliveryTests(unittest.TestCase):
         self.assertIn("ZENOVA_APT_SIGNING_KEY_PASSPHRASE", source)
         self.assertIn("ZENOVA_APT_SIGNING_FINGERPRINT", source)
         self.assertIn("scripts/build-signed-apt-repository.sh", source)
+        self.assertIn("bootstrap-zenova-updates.sh", source)
+        self.assertIn("zenova-archive-keyring.asc", source)
         self.assertIn("config/packages.chroot", source)
         self.assertIn("gpgv --keyring", source)
         self.assertIn("dpkg-query --admindir=chroot/var/lib/dpkg", source)
