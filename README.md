@@ -19,11 +19,11 @@ Zenova is an experimental, security-first Linux operating system for x86-64 lapt
 - systemd, Wayland/XWayland
 - open-source kernel and Mesa drivers where available
 - Btrfs or ext4; optional LUKS2 encryption
-- lightweight desktop components to be selected and integrated in the next milestone
+- lightweight labwc/Wayland desktop integration is in progress; see `docs/DESKTOP.md`
 
 ## Repository map
-- `config/`: live-build configuration and package selection
-- `docs/`: architecture, security, hardware and installer requirements
+- `config/`: live-build configuration, base packages, desktop profile and user defaults
+- `docs/`: architecture, desktop, security, hardware and installer requirements
 - `scripts/`: validation and release-integrity helpers
 - `.github/workflows/`: CI build workflow
 
