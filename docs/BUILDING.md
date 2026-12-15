@@ -39,6 +39,9 @@ the Actions UI: that indicates a runner/startup problem rather than a failure
 inside the live-build commands. Preserve the exact runner error when reporting
 it; do not infer the cause from an empty log.
 
+## Development live-session login
+The development boot parameters set the live username to `zenova`. Debian live-config's standard live password is `live`; this is a temporary, publicly known live-session credential, not an installed-system password. Do not use the live session as a persistent personal installation or store private data in it.
+
 ## Safe testing
 Boot the ISO in QEMU using disposable virtual disks. Never test experimental
 partitioning against a physical laptop disk. Record boot logs, memory use,
