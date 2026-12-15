@@ -1,34 +1,59 @@
 {
   "layer": "top",
   "position": "top",
-  "height": 36,
-  "spacing": 10,
-  "modules-left": ["custom/zenova", "wlr/workspaces", "wlr/taskbar"],
+  "height": 34,
+  "spacing": 8,
+  "margin-top": 0,
+  "margin-left": 0,
+  "margin-right": 0,
+  "modules-left": ["custom/zenova", "wlr/workspaces"],
   "modules-center": ["clock"],
-  "modules-right": ["network", "pulseaudio", "bluetooth", "battery", "memory", "cpu", "tray"],
+  "modules-right": ["network", "bluetooth", "pulseaudio", "battery", "tray", "custom/control-center"],
   "custom/zenova": {
-    "format": "ZENOVA",
+    "format": "◆ Zenova",
     "tooltip": false,
-    "on-click": "wofi --show drun"
+    "on-click": "wofi --show drun",
+    "on-click-right": "python3 /usr/lib/zenova/control_center.py"
   },
-  "wlr/workspaces": {"format": "{name}", "on-click": "activate"},
-  "wlr/taskbar": {"format": "{title}", "icon-size": 16, "tooltip-format": "{title}"},
-  "clock": {"format": "{:%a, %d %b  %H:%M}", "tooltip": true},
+  "wlr/workspaces": {
+    "format": "{name}",
+    "on-click": "activate",
+    "sort-by-number": true
+  },
+  "clock": {
+    "format": "{:%a %d %b  %H:%M}",
+    "tooltip": true,
+    "tooltip-format": "{:%A, %d %B %Y}"
+  },
   "network": {
-    "format-wifi": "Wi-Fi {essid}",
-    "format-ethernet": "Wired",
+    "format-wifi": "◉ {essid}",
+    "format-ethernet": "⇄ Wired",
     "format-disconnected": "Offline",
     "tooltip-format": "{ifname}: {ipaddr}",
     "on-click": "nm-connection-editor"
   },
-  "pulseaudio": {
-    "format": "Audio {volume}%",
-    "format-muted": "Audio muted",
-    "on-click": "pavucontrol"
+  "bluetooth": {
+    "format": "ᛒ",
+    "format-disabled": "ᛒ",
+    "tooltip-format": "Bluetooth",
+    "on-click": "blueman-manager"
   },
-  "bluetooth": {"format": "Bluetooth", "format-disabled": "Bluetooth off", "on-click": "blueman-manager"},
-  "battery": {"states": {"warning": 25, "critical": 10}, "format": "Battery {capacity}%", "format-charging": "Charging {capacity}%"},
-  "memory": {"format": "RAM {percentage}%"},
-  "cpu": {"format": "CPU {usage}%"},
-  "tray": {"spacing": 8}
+  "pulseaudio": {
+    "format": "♪ {volume}%",
+    "format-muted": "♪ Muted",
+    "on-click": "pavucontrol",
+    "on-click-right": "pactl set-sink-mute @DEFAULT_SINK@ toggle"
+  },
+  "battery": {
+    "states": {"warning": 25, "critical": 10},
+    "format": "▰ {capacity}%",
+    "format-charging": "⚡ {capacity}%",
+    "tooltip": true
+  },
+  "tray": {"spacing": 8},
+  "custom/control-center": {
+    "format": "☷",
+    "tooltip": "Zenova Control Center",
+    "on-click": "python3 /usr/lib/zenova/control_center.py"
+  }
 }
