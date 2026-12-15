@@ -42,6 +42,8 @@ class SecurityConfigTests(unittest.TestCase):
         self.assertIn("od -An -N24 -tx1 /dev/urandom", script)
         self.assertIn("chpasswd --crypt-method YESCRYPT", script)
         self.assertIn("ConditionKernelCommandLine=boot=live", service)
+        self.assertIn("After=live-config.service", service)
+        self.assertIn("Before=greetd.service", service)
         self.assertIn("Temporary live password:", greeter)
         self.assertNotIn("password=live", script)
 
