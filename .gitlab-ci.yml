@@ -40,7 +40,7 @@ build-iso:
     - validate
   script:
     - apt-get update
-    - apt-get install -y --no-install-recommends git bash ca-certificates curl live-build debootstrap squashfs-tools xorriso
+    - apt-get install -y --no-install-recommends git bash ca-certificates curl util-linux live-build debootstrap squashfs-tools xorriso
     # GitLab's /builds workspace is commonly nodev; use /work for debootstrap and the live-build chroot.
     - mkdir -p /work/zenova-device-probe
     - cp -a /dev/null /work/zenova-device-probe/null
