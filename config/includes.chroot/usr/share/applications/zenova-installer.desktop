@@ -1,10 +1,12 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Zenova Installer (Preview)
-Comment=Preview a safe Zenova installation plan
-Exec=python3 /usr/lib/zenova/installer_gui.py
-Icon=zenova
+Name=Install Zenova
+GenericName=Zenova System Installer
+Comment=Install Zenova onto a selected drive or free partition
+TryExec=calamares
+Exec=pkexec calamares
+Icon=system-software-install
 Terminal=false
-Categories=System;
 StartupNotify=true
+Categories=System;
