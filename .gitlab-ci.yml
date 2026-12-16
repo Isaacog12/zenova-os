@@ -143,6 +143,7 @@ build-iso:
 # Configure the protected GitLab CI/CD variables documented in docs/UPDATE-SYSTEM.md.
 publish-apt:
   stage: publish
+  interruptible: false
   tags:
     - saas-linux-small-amd64
   timeout: 45m
