@@ -18,6 +18,8 @@ class TestTest2InstallAndUpdateFeatures(unittest.TestCase):
         self.assertIn("      - unpackfs", settings)
         self.assertIn("      - bootloader", settings)
         self.assertIn("allowManualPartitioning: true", partition)
+        grub = (ROOT / "config/includes.chroot/etc/default/grub.d/zenova-os-prober.cfg").read_text()
+        self.assertIn("GRUB_DISABLE_OS_PROBER=false", grub)
 
     def test_installer_launcher_uses_calamares(self):
         launcher = (ROOT / "config/includes.chroot/usr/share/applications/zenova-installer.desktop").read_text()
@@ -31,6 +33,8 @@ class TestTest2InstallAndUpdateFeatures(unittest.TestCase):
         self.assertIn('"pkexec", "apt-get", "update"', source)
         self.assertIn('"--no-remove"', source)
         self.assertIn('"--only-upgrade"', source)
+        self.assertIn("def pinned_package_specs", source)
+        self.assertIn("current_plan != approved_plan", source)
         self.assertNotIn("trusted=yes", source)
 
     def test_updater_launcher_points_to_installed_script(self):
