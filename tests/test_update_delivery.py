@@ -80,6 +80,20 @@ class UpdateDeliveryTests(unittest.TestCase):
         self.assertIn('"--no-install-recommends"', source)
         self.assertNotIn('"upgrade", "-y"', source)
 
+    def test_gitlab_builds_iso_before_publishing_signed_apt_archive(self):
+        pipeline = (ROOT / ".gitlab-ci.yml").read_text()
+        self.assertRegex(pipeline, r"stages:\\s+- validate\\s+- build\\s+- publish")
+        self.assertIn("publish-apt:", pipeline)
+        self.assertIn("stage: build", pipeline)
+        self.assertIn("stage: publish", pipeline)
+        self.assertIn('PACKAGE_VERSION="${CI_COMMIT_TAG#v}"', pipeline)
+        self.assertIn("ZENOVA_APT_DEPLOY_TOKEN", pipeline)
+        self.assertIn("git push --force https://github.com/Isaacog12/zenova-apt.git HEAD:gh-pages", pipeline)
+        self.assertNotIn("pages: true", pipeline)
+        build_section = pipeline.split("build-iso:", 1)[1].split("publish-apt:", 1)[0]
+        self.assertNotIn("dists/stable/InRelease", build_section)
+        self.assertIn("unsquashfs -t -strict-errors", (ROOT / "scripts/validate-live-iso.sh").read_text())
+
     def test_github_workflow_does_not_depend_on_gitlab(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
         self.assertIn("pull_request:", workflow)
