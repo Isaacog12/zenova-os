@@ -22,7 +22,7 @@ size="$(stat -c '%s' "$iso")"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-echo "[1/5] Verifying the complete ISO data area..."
+echo "[1/6] Verifying the complete ISO data area..."
 xorriso -indev "$iso" -check_media > "$tmp/media-check.txt" 2>&1 || {
   cat "$tmp/media-check.txt" >&2
   echo "ISO media verification failed; refusing to inspect or publish this image." >&2
