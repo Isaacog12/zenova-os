@@ -80,6 +80,16 @@ class UpdateDeliveryTests(unittest.TestCase):
         self.assertIn('"--no-install-recommends"', source)
         self.assertNotIn('"upgrade", "-y"', source)
 
+    def test_local_iso_builder_validates_and_embeds_update_trust_before_build(self):
+        script = (ROOT / "scripts/build-zenova-iso.sh").read_text()
+        self.assertIn("bash scripts/configure-zenova-apt-source.sh", script)
+        self.assertIn("bash scripts/validate-desktop.sh", script)
+        self.assertIn("bash scripts/validate-security.sh", script)
+        self.assertIn("python3 -m unittest discover -s tests -v", script)
+        self.assertLess(script.index("bash scripts/configure-zenova-apt-source.sh"), script.index("bash scripts/build-zenova-deb.sh"))
+        self.assertIn("desktop-file-validate", script)
+        self.assertIn("gpg", script)
+
     def test_gitlab_builds_iso_before_publishing_signed_apt_archive(self):
         pipeline = (ROOT / ".gitlab-ci.yml").read_text()
         self.assertRegex(pipeline, r"stages:\s+- validate\s+- build\s+- publish")
