@@ -220,7 +220,7 @@ publish-apt:
       #!/bin/sh
       case "$1" in
         *Username*) printf '%s\n' "Isaacog12" ;;
-        *Password*) printf '%s\\n' "$ZENOVA_APT_DEPLOY_TOKEN" ;;
+        *Password*) printf '%s\n' "$ZENOVA_APT_DEPLOY_TOKEN" ;;
         *) exit 1 ;;
       esac
       SH
