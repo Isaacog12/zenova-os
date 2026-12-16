@@ -83,6 +83,7 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 - [x] Keep the existing read-only storage preview available separately from the real installer
 - [x] Add a Zenova live Recovery Center that excludes the live USB and mounts supported data partitions read-only
 - [ ] Add encrypted-volume recovery, filesystem repair, bootloader repair and guided data-backup workflows
+- [ ] Implement a Debian-aware UEFI fallback loader that creates `/EFI/BOOT/BOOTX64.EFI` only when absent, preserves an existing fallback loader and supplies the correct GRUB configuration
 - [ ] Verify the Calamares configuration against the installed Debian 13 package in CI
 - [ ] Build the ISO with Calamares and boot the live environment in QEMU
 - [ ] Run automated disposable-disk installs for UEFI and BIOS
