@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Zenova Update Manager
+GenericName=Software Updates
+Comment=Check for and install system updates with your approval
+Exec=python3 /usr/lib/zenova/update_manager.py
+Icon=system-software-update
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true
