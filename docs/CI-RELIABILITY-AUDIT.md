@@ -64,9 +64,10 @@ The test now checks the current external-repository target, `gh-pages` branch, p
 ## CI configuration risks requiring the next audit pass
 
 1. GitHub Actions workflows remain in the repository, including an ISO job that expects a self-hosted runner labelled `zenova-iso`. They must not be represented as executed while the account billing lock prevents Actions.
-2. GitLab `.gitlab-ci.yml` contains validation, ISO build and tag-based Pages publishing. Its variables, runner tags, job rules, publication order and dependency on an already reachable signed APT archive must be checked against the intended import-and-test workflow.
-3. GitHub `.github/workflows/release.yml` publishes to GitHub Pages in the separate `zenova-apt` repository, while GitLab `pages` publishes through GitLab Pages. These are two different publication designs and must be consolidated before a production release.
-4. Documentation must consistently describe GitHub as source and GitLab as the test/build environment. This audit and README were updated on the audit branch; the remaining docs and pipeline must be reconciled.
+2. GitLab `.gitlab-ci.yml` now runs `validate → build → publish`. The ISO job no longer waits for an already-published `InRelease` file; it embeds the verified public key and APT source, builds the ISO, runs strict SquashFS validation and stores the image in the Generic Package Registry. A version-tag-only `publish-apt` job runs after the build, signs the stable archive and pushes only the `gh-pages` branch of `Isaacog12/zenova-apt` using `ZENOVA_APT_DEPLOY_TOKEN`.
+3. The GitLab publish job uses protected CI/CD variables for the private signing key, passphrase and GitHub deployment token. These variables still need to be configured after the repository is imported. GitHub Pages must be enabled on the public `zenova-apt` repository. No tag/release should be created until the signing key has been rotated and these settings are ready.
+4. GitHub `.github/workflows/release.yml` remains as a fallback if GitHub Actions becomes available again. It publishes to the same GitHub APT repository; it is not the active release service in the current setup. The GitLab pipeline does not create a GitHub Release asset yet; it stores the ISO in the GitLab Generic Package Registry.
+5. The GitLab pipeline changes are committed but have not been run on the imported current source. The stage order, YAML syntax, GitHub push authentication, Pages activation and remote signature verification all remain pending actual GitLab execution.
 
 ## Historical error and blocker ledger
 
