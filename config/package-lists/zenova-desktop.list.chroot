@@ -1,6 +1,17 @@
 # Zenova lightweight Wayland desktop profile for Debian 13 (Trixie).
-# Keep this profile composable: the base image can remain headless/minimal.
+# Calamares is the real installer; partitioning remains user-confirmed.
 labwc
+calamares
+rsync
+squashfs-tools
+parted
+dosfstools
+ntfs-3g
+grub2-common
+grub-efi-amd64-bin
+grub-pc-bin
+efibootmgr
+os-prober
 waybar
 wofi
 foot
@@ -57,5 +68,6 @@ xdg-desktop-portal-wlr
 xdg-desktop-portal-gtk
 dbus-user-session
 lxpolkit
+pkexec
 fonts-dejavu-core
 adwaita-icon-theme
