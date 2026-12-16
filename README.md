@@ -53,10 +53,10 @@ Install the core tools:
 
 ```bash
 sudo apt update
-sudo apt install live-build debootstrap squashfs-tools xorriso
+sudo apt install live-build debootstrap squashfs-tools xorriso gnupg python3 python3-yaml desktop-file-utils
 ```
 
-The local entry point is `scripts/build-zenova-iso.sh`. It builds the Zenova Debian package, runs live-build preflight checks, builds the live image, validates the ISO and tests the embedded SquashFS filesystem. Run it only in a disposable build environment.
+The local entry point is `scripts/build-zenova-iso.sh`. Before running it, provide the public APT trust configuration through `ZENOVA_APT_PUBLIC_KEY_B64`, `ZENOVA_APT_SIGNING_FINGERPRINT` and `ZENOVA_APT_REPOSITORY_URL` environment variables. These values must match the intended public archive; do not commit private signing material. The script runs source, desktop, security and unit validation before building the Debian package, embeds the verified APT key/source, runs live-build preflight checks, builds the live image, validates the ISO and tests the embedded SquashFS filesystem. Run it only in a disposable build environment.
 
 ## Installer safety
 
