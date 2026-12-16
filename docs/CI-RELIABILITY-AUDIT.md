@@ -45,7 +45,7 @@ The test now checks the current external-repository target, `gh-pages` branch, p
 - Debian package builder validates Debian version syntax and creates the `zenova-desktop` package.
 - Live-build entry point checks available disk space and required tools, resets generated live-build state, builds the package, checks runner mount/device-node support and package health.
 - CI build checks `dpkg --audit` and `apt-get check` after chroot configuration.
-- `scripts/validate-live-iso.sh` checks ISO media, El Torito boot catalog, extracts `live/filesystem.squashfs`, runs `unsquashfs -t` over the filesystem and checks required live installer, greeter, welcome and updater files.
+- `scripts/validate-live-iso.sh` checks the complete ISO data area, requires both BIOS and UEFI El Torito boot entries plus hybrid USB system-area metadata, extracts `live/filesystem.squashfs`, runs strict `unsquashfs -t` over the filesystem and checks required live installer, greeter, welcome and updater files.
 - ISO SHA256 manifest generation and self-verification are configured in GitLab CI.
 - These are source-level protections. No current-source pipeline or ISO pass is claimed.
 
