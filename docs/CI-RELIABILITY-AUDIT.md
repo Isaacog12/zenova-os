@@ -57,6 +57,7 @@ The test now checks the current external-repository target, `gh-pages` branch, p
 - Signed APT update code exists, but public archive reachability, first production release, installed-system upgrade and recovery/rollback remain unverified.
 - Wine/Winetricks and Waydroid installation helpers exist; Windows and Android application runtime compatibility is not qualified.
 - AppImage support, complete Android APK GUI workflow, Finder/Explorer modes, full workspace overview, several Control Center quick toggles, installer recovery and encryption remain roadmap work.
+- The requested Windows `.exe` and Linux launchers for an extracted-ISO guided setup are now explicitly recorded as missing product work; the current ISO/Calamares installer is a separate booted-Live environment workflow.
 - Hardware diagnostics collect inventory; they do not prove graphics acceleration, Wi-Fi, Bluetooth, audio, touchpad, battery, suspend/resume or multi-display operation.
 - Performance scripts and plans exist; measured 4/8/16 GiB results and real laptop battery measurements are pending.
 
@@ -66,6 +67,18 @@ The test now checks the current external-repository target, `gh-pages` branch, p
 2. GitLab `.gitlab-ci.yml` contains validation, ISO build and tag-based Pages publishing. Its variables, runner tags, job rules, publication order and dependency on an already reachable signed APT archive must be checked against the intended import-and-test workflow.
 3. GitHub `.github/workflows/release.yml` publishes to GitHub Pages in the separate `zenova-apt` repository, while GitLab `pages` publishes through GitLab Pages. These are two different publication designs and must be consolidated before a production release.
 4. Documentation must consistently describe GitHub as source and GitLab as the test/build environment. This audit and README were updated on the audit branch; the remaining docs and pipeline must be reconciled.
+
+## Historical error and blocker ledger
+
+| Reported issue | Current assessment | Action/status |
+|---|---|---|
+| Live USB boot: `Squashfs error: unable to read page block 44a34bf9` on an older image; reflashing the same 32 GB USB in DD mode did not resolve it | Root cause was never isolated. It could be a corrupt image, write/read media fault or a build-time filesystem problem; the old error alone cannot distinguish them. | Do not reuse that image. The current build now has full ISO media checking and strict SquashFS testing. A fresh image still needs to pass these checks and a read-back verification after USB writing. |
+| GitLab mirror direction control would not open and only appeared to offer Push | UI issue prevented configuring the required GitHub-to-GitLab pull mirror. | Mirroring abandoned. Use a GitLab import of the reviewed GitHub branch; do not configure Push mirroring. |
+| GitHub Actions reported billing locked | Account-level billing restriction blocks workflow execution regardless of workflow correctness. | GitHub remains source; GitLab is the test/build service. No GitHub Actions success is claimed. |
+| GitHub workflow reported `startup_failure` with zero jobs / retired workflow ID | Historical GitHub Actions workflow-run problem; no usable current build evidence. | Not relied on for current qualification. |
+| GitLab build previously encountered `/dev/null`/`nodev` problems in the live-build chroot | This can cause package post-install scripts to fail in the chroot. | Existing runner diagnostic checks host/chroot `/dev/null`, private mount namespace and workspace capacity before continuing. Must still be exercised on the imported current commit. |
+| GitLab ISO artifact upload returned HTTP 413 | The ISO exceeded the configured job-artifact upload limit. | Current GitLab CI uploads the large ISO to the Generic Package Registry and keeps only the checksum/download metadata as ordinary job artifacts. Registry permissions and current-run behavior still need verification. |
+| Old GitLab pipeline reported success | It built commit `22091e79`, which is 290 commits behind current GitHub `main`. | Not evidence for the current source. |
 
 ## Release decision
 
