@@ -1,33 +1,37 @@
-# Zenova installer
+# Zenova installer (test-2)
 
-The installer is being developed in safety-first layers.
+The live image now includes **Calamares**, a graphical disk installer. The previous
+read-only Python storage planner remains available for diagnostics, but it is not
+the installation engine.
 
-## Current capability
+## Intended installation workflow
 
-- Read-only disk discovery through `lsblk`.
-- Stable disk identity display.
-- Non-destructive installation-plan preview.
-- Refusal for read-only, undersized or mounted target disks.
-- Explicit acknowledgement for an erase-mode preview.
+1. Boot the Zenova live ISO in UEFI mode and open **Install Zenova**.
+2. Select the installation language and keyboard layout.
+3. Choose manual partitioning.
+4. Select an existing free/unallocated region or a dedicated target disk.
+5. Create/select a Linux root partition (ext4 is the default supported choice).
+6. On a UEFI machine, select the existing EFI System Partition and mount it at
+   `/boot/efi`. **Do not format the Windows EFI partition** when dual-booting.
+7. Review the summary carefully, especially every partition marked for formatting.
+8. Confirm installation only after checking the target disk and partition list.
 
-## Deliberate limitation
+## Dual boot with Windows
 
-**Disk modification is not implemented.** There is no partitioning, formatting,
-filesystem creation, encryption, bootloader installation or copy-to-disk operation
-in this version. The plan always reports `execution_status: NOT_IMPLEMENTED`
-and contains an empty operation list. This is intentional: the installer must
-not risk user data until its transaction executor and VM test suite are complete.
+For the first test, shrink the Windows partition using Windows Disk Management
+before booting Zenova. Leave the resulting space unallocated. In Calamares, create
+the Zenova root partition in that free space and reuse the existing EFI System
+Partition without formatting it. Keep Windows partitions and recovery partitions
+unselected.
 
-Run discovery:
-```bash
-python3 installer/zenova-installer.py --list-disks
-```
+This test build does not automatically shrink NTFS partitions. Back up important
+files before any OS installation. Never choose erase-disk when Windows or other
+data must be preserved.
 
-Preview an alongside plan:
-```bash
-python3 installer/zenova-installer.py --plan /dev/sda --mode alongside
-```
+## Test status and restrictions
 
-The target path is only an example. Select a disk only after verifying its model,
-size and stable identity. Never run experimental disk tooling against a real
-installation.
+Calamares configuration and packages are now included, but the installer has not
+yet passed a full QEMU installation test. Treat this as an experimental installer.
+Do not use it on a physical disk until the QEMU tests in
+`docs/TEST-2-INSTALLER-UPDATE-TESTING.md` pass. The Python storage planner still
+reports preview-only and never writes to disks.
