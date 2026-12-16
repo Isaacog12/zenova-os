@@ -50,20 +50,26 @@ class UpdateDeliveryTests(unittest.TestCase):
         self.assertIn('apt-ftparchive', source)
         self.assertNotIn('trusted=yes', source)
 
-    def test_release_workflow_builds_and_publishes_signed_apt_repository(self):
+    def test_release_workflow_publishes_signed_apt_repository_to_dedicated_repo(self):
         workflow = (ROOT / ".github/workflows/release.yml").read_text()
         for required in (
-            "tags:", "ZENOVA_APT_SIGNING_KEY_B64",
+            "tags:",
+            "ZENOVA_APT_SIGNING_KEY_B64",
             "ZENOVA_APT_SIGNING_KEY_PASSPHRASE",
             "ZENOVA_APT_SIGNING_FINGERPRINT",
             "ZENOVA_APT_PUBLIC_KEY_B64",
-            "actions/upload-pages-artifact@v3",
-            "actions/deploy-pages@v4",
+            "peaceiris/actions-gh-pages@v4",
+            "external_repository: Isaacog12/zenova-apt",
+            "publish_branch: gh-pages",
+            "publish_dir: ./public",
+            "ZENOVA_APT_DEPLOY_TOKEN",
             "build-signed-apt-repository.sh",
             "gh release create",
             "apt/dists/stable/InRelease",
         ):
             self.assertIn(required, workflow)
+        self.assertNotIn("actions/upload-pages-artifact@v3", workflow)
+        self.assertNotIn("actions/deploy-pages@v4", workflow)
         self.assertNotIn("trusted=yes", workflow)
 
     def test_updater_installs_only_reviewed_packages_without_removals(self):
