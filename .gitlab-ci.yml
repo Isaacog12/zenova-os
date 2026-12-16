@@ -1,11 +1,12 @@
 stages:
   - validate
-  - publish
   - build
+  - publish
 
 variables:
   DEBIAN_FRONTEND: noninteractive
   GIT_DEPTH: "1"
+  ZENOVA_APT_REPOSITORY_URL: "https://isaacog12.github.io/zenova-apt/apt"
 
 default:
   image: debian:trixie
@@ -69,7 +70,9 @@ build-iso:
     - saas-linux-medium-amd64
   timeout: 90m
   script:
-    # Fail before the expensive ISO build if its permanent update trust anchor is missing.
+    # The archive is published only after a release ISO passes validation.
+    # The public key/source are embedded in config/includes.chroot and do not
+    # need a live APT endpoint during live-build's package-install stage.
     - 'test -n "${ZENOVA_APT_PUBLIC_KEY_B64:-}" && test -n "${ZENOVA_APT_REPOSITORY_URL:-}" && test -n "${ZENOVA_APT_SIGNING_FINGERPRINT:-}"'
     - apt-get update
     - apt-get install -y --no-install-recommends git bash ca-certificates curl util-linux live-build debootstrap squashfs-tools xorriso gnupg
@@ -86,21 +89,17 @@ build-iso:
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && bash scripts/configure-zenova-apt-source.sh
     - |
       cd "/work/zenova-build-${CI_JOB_ID}/source"
-      ready=0
-      for attempt in $(seq 1 18); do
-        if curl --fail --silent --show-error "${ZENOVA_APT_REPOSITORY_URL}/dists/stable/InRelease" -o /tmp/zenova-InRelease &&
-           gpgv --keyring config/includes.chroot/usr/share/keyrings/zenova-archive-keyring.gpg /tmp/zenova-InRelease; then
-          ready=1
-          break
-        fi
-        sleep 10
-      done
-      test "$ready" -eq 1
-    - |
-      cd "/work/zenova-build-${CI_JOB_ID}/source"
-      mkdir -p config/packages.chroot dist/packages "$CI_PROJECT_DIR/zenova-package"
-      bash scripts/build-zenova-deb.sh 0.1.0~ci "$CI_PROJECT_DIR/zenova-package"
-      cp "$CI_PROJECT_DIR/zenova-package/zenova-desktop_0.1.0~ci_all.deb" config/packages.chroot/
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        PACKAGE_VERSION="${CI_COMMIT_TAG#v}"
+      else
+        PACKAGE_VERSION="0.1.0~ci.${CI_PIPELINE_IID}"
+      fi
+      dpkg --validate-version "$PACKAGE_VERSION"
+      mkdir -p config/packages.chroot "$CI_PROJECT_DIR/zenova-package"
+      bash scripts/build-zenova-deb.sh "$PACKAGE_VERSION" "$CI_PROJECT_DIR/zenova-package"
+      PACKAGE_FILE="$CI_PROJECT_DIR/zenova-package/zenova-desktop_${PACKAGE_VERSION}_all.deb"
+      test -s "$PACKAGE_FILE"
+      cp "$PACKAGE_FILE" config/packages.chroot/
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb config noauto --distribution trixie --architectures amd64 --binary-images iso-hybrid --image-name zenova-live-amd64 --checksums sha256 --iso-application "Zenova OS" --iso-publisher "Zenova Project" --iso-volume "ZENOVA_01" --debian-installer false --archive-areas "main contrib non-free non-free-firmware" --firmware-chroot true --apt-secure true --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor"
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && bash scripts/diagnose-live-build-runner.sh preflight
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb bootstrap
@@ -139,27 +138,36 @@ build-iso:
     expire_in: 7 days
     when: on_success
 
-# Publish a signed APT archive to GitLab Pages only from version tags.
-# Configure the protected CI/CD variables documented in docs/UPDATE-SYSTEM.md.
-pages:
+# Publish the signed APT archive to the dedicated public GitHub repository.
+# This runs only after validation AND the ISO build have succeeded.
+# Configure the protected GitLab CI/CD variables documented in docs/UPDATE-SYSTEM.md.
+publish-apt:
   stage: publish
   tags:
     - saas-linux-small-amd64
-  timeout: 30m
+  timeout: 45m
   rules:
-    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\\.[0-9]+\\.[0-9]+$/'
     - when: never
   script:
     - apt-get update
-    - apt-get install -y --no-install-recommends bash python3 python3-yaml ca-certificates dpkg-dev apt-utils gnupg
-    - cd "$CI_PROJECT_DIR" && bash scripts/validate-desktop.sh
-    - cd "$CI_PROJECT_DIR" && bash scripts/validate-security.sh
-    - cd "$CI_PROJECT_DIR" && python3 -m unittest discover -s tests -v
-    - cd "$CI_PROJECT_DIR" && bash scripts/configure-zenova-apt-source.sh
-    - cd "$CI_PROJECT_DIR" && VERSION="${CI_COMMIT_TAG#v}" && dpkg --validate-version "$VERSION" && bash scripts/build-zenova-deb.sh "$VERSION" "$CI_PROJECT_DIR/dist/packages"
-    - 'test -n "${ZENOVA_APT_SIGNING_KEY_B64:-}" && test -n "${ZENOVA_APT_SIGNING_KEY_PASSPHRASE:-}" && test -n "${ZENOVA_APT_SIGNING_FINGERPRINT:-}" && test -n "${ZENOVA_APT_PUBLIC_KEY_B64:-}" && test -n "${ZENOVA_APT_REPOSITORY_URL:-}"'
-    - mkdir -p "$CI_PROJECT_DIR/public/apt"
+    - apt-get install -y --no-install-recommends git bash python3 python3-yaml ca-certificates dpkg-dev apt-utils gnupg curl
     - |
+      set -euo pipefail
+      VERSION="${CI_COMMIT_TAG#v}"
+      dpkg --validate-version "$VERSION"
+      for name in ZENOVA_APT_SIGNING_KEY_B64 ZENOVA_APT_SIGNING_KEY_PASSPHRASE ZENOVA_APT_SIGNING_FINGERPRINT ZENOVA_APT_PUBLIC_KEY_B64 ZENOVA_APT_DEPLOY_TOKEN ZENOVA_APT_REPOSITORY_URL; do
+        if [ -z "${!name:-}" ]; then
+          echo "Missing required protected GitLab CI/CD variable: $name" >&2
+          exit 1
+        fi
+      done
+      bash scripts/validate-desktop.sh
+      bash scripts/validate-security.sh
+      python3 -m unittest discover -s tests -v
+      bash scripts/configure-zenova-apt-source.sh
+      mkdir -p "$CI_PROJECT_DIR/dist/packages" "$CI_PROJECT_DIR/public/apt"
+      bash scripts/build-zenova-deb.sh "$VERSION" "$CI_PROJECT_DIR/dist/packages"
       cat > "$CI_PROJECT_DIR/public/index.html" <<'HTML'
       <!doctype html>
       <html lang="en">
@@ -173,20 +181,64 @@ pages:
       </body>
       </html>
       HTML
-    - umask 077
-    - KEY_FILE="$CI_PROJECT_DIR/zenova-signing-key.asc"
-    - printf '%s' "$ZENOVA_APT_SIGNING_KEY_B64" | base64 --decode > "$KEY_FILE"
-    - export ZENOVA_APT_SIGNING_KEY_FILE="$KEY_FILE"
-    - export ZENOVA_APT_SIGNING_FINGERPRINT ZENOVA_APT_SIGNING_KEY_PASSPHRASE
-    - export ZENOVA_APT_SUITE=stable ZENOVA_APT_CODENAME=trixie
-    - cd "$CI_PROJECT_DIR" && bash scripts/build-signed-apt-repository.sh "$CI_PROJECT_DIR/dist/packages" "$CI_PROJECT_DIR/public/apt"
-    - rm -f "$KEY_FILE"
-    - cd "$CI_PROJECT_DIR" && cp docs/UPDATE-SYSTEM.md public/apt/UPDATE-SYSTEM.txt
-    - printf '%s' "$ZENOVA_APT_PUBLIC_KEY_B64" | base64 --decode > "$CI_PROJECT_DIR/public/apt/zenova-archive-keyring.asc"
-    - printf '%s\n' "$ZENOVA_APT_SIGNING_FINGERPRINT" > "$CI_PROJECT_DIR/public/apt/KEY-FINGERPRINT"
-    - chmod 0644 "$CI_PROJECT_DIR/public/apt/zenova-archive-keyring.asc" "$CI_PROJECT_DIR/public/apt/KEY-FINGERPRINT"
-  pages: true
-  artifacts:
-    paths:
-      - public
-    expire_in: never
+      umask 077
+      KEY_FILE="$CI_PROJECT_DIR/zenova-signing-key.asc"
+      PUBLIC_KEY_FILE="$CI_PROJECT_DIR/zenova-public-key.asc"
+      VERIFY_HOME="$CI_PROJECT_DIR/zenova-verify-home"
+      ASKPASS_FILE="$CI_PROJECT_DIR/zenova-git-askpass.sh"
+      cleanup() {
+        rm -f "$KEY_FILE" "$PUBLIC_KEY_FILE" "$ASKPASS_FILE"
+        rm -rf "$VERIFY_HOME"
+      }
+      trap cleanup EXIT
+      printf '%s' "$ZENOVA_APT_SIGNING_KEY_B64" | base64 --decode > "$KEY_FILE"
+      printf '%s' "$ZENOVA_APT_PUBLIC_KEY_B64" | base64 --decode > "$PUBLIC_KEY_FILE"
+      chmod 0600 "$KEY_FILE"
+      chmod 0644 "$PUBLIC_KEY_FILE"
+      export ZENOVA_APT_SIGNING_KEY_FILE="$KEY_FILE"
+      export ZENOVA_APT_SIGNING_FINGERPRINT ZENOVA_APT_SIGNING_KEY_PASSPHRASE
+      export ZENOVA_APT_SUITE=stable ZENOVA_APT_CODENAME=trixie
+      bash scripts/build-signed-apt-repository.sh "$CI_PROJECT_DIR/dist/packages" "$CI_PROJECT_DIR/public/apt"
+      printf '%s\n' "$ZENOVA_APT_SIGNING_FINGERPRINT" > "$CI_PROJECT_DIR/public/apt/KEY-FINGERPRINT"
+      cp "$PUBLIC_KEY_FILE" "$CI_PROJECT_DIR/public/apt/zenova-archive-keyring.asc"
+      cp docs/UPDATE-SYSTEM.md "$CI_PROJECT_DIR/public/apt/UPDATE-SYSTEM.txt"
+      install -d -m 0700 "$VERIFY_HOME"
+      gpg --batch --homedir "$VERIFY_HOME" --import "$PUBLIC_KEY_FILE" >/dev/null
+      EXPECTED_FINGERPRINT="$(printf '%s' "$ZENOVA_APT_SIGNING_FINGERPRINT" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
+      ACTUAL_FINGERPRINT="$(gpg --batch --homedir "$VERIFY_HOME" --with-colons --fingerprint | awk -F: '$1 == "fpr" { print toupper($10); exit }')"
+      test -n "$ACTUAL_FINGERPRINT" && test "$ACTUAL_FINGERPRINT" = "$EXPECTED_FINGERPRINT"
+      gpg --batch --homedir "$VERIFY_HOME" --export "$ACTUAL_FINGERPRINT" > "$CI_PROJECT_DIR/zenova-public-keyring.gpg"
+      gpgv --keyring "$CI_PROJECT_DIR/zenova-public-keyring.gpg" "$CI_PROJECT_DIR/public/apt/dists/stable/InRelease"
+      (
+        cd "$CI_PROJECT_DIR/public/apt"
+        find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+        sha256sum --check SHA256SUMS
+      )
+      cp "$CI_PROJECT_DIR/public/apt/SHA256SUMS" "$CI_PROJECT_DIR/public/zenova-apt-SHA256SUMS"
+      cp "$CI_PROJECT_DIR/dist/packages/zenova-desktop_${VERSION}_all.deb" "$CI_PROJECT_DIR/public/"
+      cat > "$ASKPASS_FILE" <<'SH'
+      #!/bin/sh
+      case "$1" in
+        *Username*) printf '%s\\n' "Isaacog12" ;;
+        *Password*) printf '%s\\n' "$ZENOVA_APT_DEPLOY_TOKEN" ;;
+        *) exit 1 ;;
+      esac
+      SH
+      chmod 0700 "$ASKPASS_FILE"
+      cd "$CI_PROJECT_DIR/public"
+      git init --initial-branch=gh-pages
+      git config user.name "Zenova Release Bot"
+      git config user.email "zenova-release@users.noreply.github.com"
+      git add -A
+      git commit -m "Publish Zenova OS $VERSION signed APT archive"
+      GIT_ASKPASS="$ASKPASS_FILE" GIT_TERMINAL_PROMPT=0 git push --force https://github.com/Isaacog12/zenova-apt.git HEAD:gh-pages
+      ready=0
+      for attempt in $(seq 1 18); do
+        if curl --fail --silent --show-error "${ZENOVA_APT_REPOSITORY_URL}/dists/stable/InRelease" -o "$CI_PROJECT_DIR/zenova-remote-InRelease" &&
+           gpgv --keyring "$CI_PROJECT_DIR/zenova-public-keyring.gpg" "$CI_PROJECT_DIR/zenova-remote-InRelease"; then
+          ready=1
+          break
+        fi
+        sleep 10
+      done
+      test "$ready" -eq 1
