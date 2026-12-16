@@ -9,6 +9,11 @@ class LiveIsoIntegrityTests(unittest.TestCase):
         source = (ROOT / "scripts/validate-live-iso.sh").read_text()
         self.assertIn('unsquashfs -t -strict-errors -no-progress "$tmp/filesystem.squashfs"', source)
         self.assertIn('xorriso -indev "$iso" -check_media', source)
+        self.assertIn('-report_el_torito plain', source)
+        self.assertIn('BIOS[[:space:]]+y', source)
+        self.assertIn('UEFI[[:space:]]+y', source)
+        self.assertIn('-report_system_area plain', source)
+        self.assertIn('isohybrid', source)
         self.assertIn('xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs', source)
         self.assertIn('echo "LIVE_ISO_VALIDATION=PASS"', source)
 
