@@ -89,6 +89,8 @@ class UpdateDeliveryTests(unittest.TestCase):
         self.assertLess(script.index("bash scripts/configure-zenova-apt-source.sh"), script.index("bash scripts/build-zenova-deb.sh"))
         self.assertIn("desktop-file-validate", script)
         self.assertIn("gpg", script)
+        self.assertIn("minimum_gib_num", script)
+        self.assertIn('output_dir="$(cd "$output_dir" && pwd)"', script)
 
     def test_gitlab_builds_iso_before_publishing_signed_apt_archive(self):
         pipeline = (ROOT / ".gitlab-ci.yml").read_text()
