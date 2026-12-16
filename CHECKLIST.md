@@ -3,12 +3,12 @@
 Single source of truth. A checkbox may be ticked only with reproducible evidence recorded under /evidence/. Untested items remain unchecked. Human-only tests use BLOCKED-HUMAN with instructions in /HUMAN_TESTS.md.
 
 ## Phase 1: Build and boot
-- [ ] 1.1 ISO builds cleanly from a fresh clone with one documented command
-- [ ] 1.2 ISO checksum and strict SquashFS validation pass in CI
-- [ ] 1.3 GitLab pipeline builds and publishes the ISO and version-tagged packages
-- [ ] 1.4 ISO boots to desktop in QEMU (UEFI) with no errors in journal
-- [ ] 1.5 ISO boots in QEMU (legacy BIOS), or BIOS is explicitly documented as unsupported
-- [ ] 1.6 Automated VM boot test runs in CI and fails the build on failure
+- [ ] 1.1 ISO builds cleanly from a fresh clone with one documented command — audit: build entry point exists; fresh-clone execution is not yet demonstrated. README requires three public APT variables; BUILDING.md's command does not provide them.
+- [ ] 1.2 ISO checksum and strict SquashFS validation pass in CI — audit: validator and CI steps exist; no current-main successful pipeline evidence.
+- [ ] 1.3 GitLab pipeline builds and publishes the ISO and version-tagged packages — audit: pipeline configuration exists; current-main pipeline and publication are not verified.
+- [ ] 1.4 ISO boots to desktop in QEMU (UEFI) with no errors in journal — audit: no current-main VM boot evidence.
+- [ ] 1.5 ISO boots in QEMU (legacy BIOS), or BIOS is explicitly documented as unsupported — audit: validator expects BIOS and UEFI entries; neither actual boot nor unsupported status is verified.
+- [ ] 1.6 Automated VM boot test runs in CI and fails the build on failure — audit: no VM boot job/test evidence found in the inspected CI configuration.
 
 ## Phase 2: Installer (highest risk)
 - [ ] 2.1 Calamares installs to a blank virtual disk (UEFI) and the result boots
@@ -58,7 +58,7 @@ Single source of truth. A checkbox may be ticked only with reproducible evidence
 
 ## Phase 6: Hardware and performance
 - [ ] 6.1 Hardware detection installs the right drivers (AMD/Intel/NVIDIA GPU, Wi-Fi, Bluetooth firmware)
-- [ ] [ ] 6.2 Audio, touchpad gestures, brightness keys, suspend/resume work (VM-testable parts verified; rest BLOCKED-HUMAN)
+- [ ] 6.2 Audio, touchpad gestures, brightness keys, suspend/resume work (VM-testable parts verified; rest BLOCKED-HUMAN)
 - [ ] 6.3 Boot time and idle RAM measured and recorded; optimizations applied, with before/after numbers
 - [ ] 6.4 Power management (TLP or equivalent) configured
 - [ ] 6.5 AMD laptop test plan written in /HUMAN_TESTS.md (BLOCKED-HUMAN)
@@ -71,4 +71,5 @@ Single source of truth. A checkbox may be ticked only with reproducible evidence
 - [ ] 7.5 README, install guide, recovery guide and known-issues doc written
 
 ## Found while working
-- [ ] F.1 Confirm all referenced build inputs and package manifests exist and are included in the ISO build.
+- [ ] F.1 Resolve the documented local-build prerequisite mismatch: README says configure public APT trust variables are mandatory, while docs/BUILDING.md's one-command build example omits them. Decide and document one reproducible fresh-clone build invocation.
+- [ ] F.2 Verify build-time generated config/packages.chroot is intentional and that no CI/build logic incorrectly expects it to be checked in.
