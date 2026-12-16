@@ -26,12 +26,12 @@ Audit date: 2026-12-16
 
 The test now checks the current external-repository target, `gh-pages` branch, publish directory and deployment token, and rejects the obsolete actions. The change is committed but has **not yet been executed**; its test result remains pending GitLab validation.
 
-## Confirmed installer bootloader correction
+## Installer bootloader safety finding
 
-- Calamares previously had `installEFIFallback: false`, disabling installation of the standard UEFI removable-media fallback loader. This could leave firmware without a working fallback path if its NVRAM boot entry is lost or ignored.
-- Enabled `installEFIFallback: true` and added a unit test for that setting.
-- Kept `efiBootloaderId: debian` deliberately. Calamares documents that Debian's GRUB EFI binary expects `/EFI/debian`; changing the vendor ID to `zenova` can produce a GRUB prompt instead of a working menu. See the upstream [Calamares known-issues note](https://calamares.codeberg.page/docs/deploy-issues/).
-- The change and test are committed but have not yet run in GitLab CI or been exercised in UEFI/BIOS virtual machines.
+- The Debian-specific `efiBootloaderId: debian` is correct and must be preserved. Calamares documents that Debian's GRUB EFI binary expects `/EFI/debian`; changing the vendor ID to `zenova` can leave the machine at a GRUB prompt. See the upstream [Calamares known-issues note](https://calamares.codeberg.page/docs/deploy-issues/).
+- `installEFIFallback: true` is not a safe blanket fix for firmware compatibility: the Calamares implementation copies its EFI binary directly to `/EFI/BOOT/BOOTX64.EFI` without checking whether another operating system already owns that path. That can overwrite an existing fallback loader and violate the dual-boot/data-preservation requirement.
+- The setting therefore remains `false`, with an explanatory comment and regression test. A safe fallback implementation is still missing: it must preserve an existing fallback loader and create a Debian-compatible fallback/config only when the path is unused. Until then, the standard NVRAM boot entry is the configured path and firmware-specific fallback support remains unqualified.
+- The configuration and test have not yet run in GitLab CI or been exercised in UEFI/BIOS virtual machines.
 
 ## Confirmed SquashFS integrity correction
 
