@@ -82,7 +82,7 @@ class UpdateDeliveryTests(unittest.TestCase):
 
     def test_gitlab_builds_iso_before_publishing_signed_apt_archive(self):
         pipeline = (ROOT / ".gitlab-ci.yml").read_text()
-        self.assertRegex(pipeline, r"stages:\\s+- validate\\s+- build\\s+- publish")
+        self.assertRegex(pipeline, r"stages:\s+- validate\s+- build\s+- publish")
         self.assertIn("publish-apt:", pipeline)
         self.assertIn("stage: build", pipeline)
         self.assertIn("stage: publish", pipeline)
