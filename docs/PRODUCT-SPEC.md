@@ -17,10 +17,11 @@ The underlying Linux technology should remain unobtrusive for everyday users whi
 
 - Build a custom Zenova desktop shell.
 - Use the existing lightweight Wayland compositor as the initial window-management foundation; do not write a new compositor.
-- Support Linux applications, Windows applications through optional Wine/Proton compatibility, and Android applications through an optional compatible runtime. Clearly label compatibility limits; do not promise that every application works.
+- Support Linux applications and terminal package installation, Windows `.exe`/`.msi` applications through optional Wine/Proton compatibility, and Android APKs through an optional compatible runtime and guided installation interface. Clearly label compatibility limits; do not promise that every application works.
 - Updates notify the user and require the user's choice before installation.
 - Balanced security: secure defaults without unnecessarily blocking legitimate user workflows.
 - Provide a guided first-run setup experience.
+- Provide a guided extracted-ISO setup path for supported Windows and Linux hosts, with a Windows `.exe` launcher and a Linux launcher. The launcher must verify the image checksum, explain the reboot/live-install process, and must not perform destructive disk operations itself.
 
 ## Desktop experience requirements
 
@@ -95,6 +96,7 @@ The App Store should support native Debian packages and Flatpak, and provide App
 - Disk discovery and planning remain read-only until destructive installation functionality is independently implemented and tested.
 - Never partition, format, encrypt, resize or overwrite a disk without explicit confirmation of the exact operation and target.
 - Test destructive installer paths only against disposable virtual disks until release qualification.
+- Keep the booted Live ISO/Calamares installer distinct from host-side extracted-ISO launchers; host-side launchers must never silently partition, format or overwrite disks.
 - Do not label the OS ready for general use until boot, hardware, installer, update, security and recovery release gates pass.
 
 ## Implementation principles

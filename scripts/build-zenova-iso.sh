@@ -10,7 +10,7 @@ if [[ "$(id -u)" -ne 0 ]]; then
   exit 1
 fi
 
-for command in lb debootstrap xorriso unsquashfs dpkg-deb dpkg sha256sum df awk find chroot; do
+for command in lb debootstrap xorriso unsquashfs dpkg-deb dpkg sha256sum df awk find chroot gpg python3 desktop-file-validate; do
   command -v "$command" >/dev/null 2>&1 || {
     echo "Missing ISO build dependency: $command" >&2
     exit 1
@@ -19,8 +19,17 @@ done
 
 workspace="${ZENOVA_BUILD_WORKSPACE:-$root}"
 minimum_gib="${ZENOVA_MIN_BUILD_FREE_GIB:-32}"
+[[ "$minimum_gib" =~ ^[0-9]+$ ]] || {
+  echo "ZENOVA_MIN_BUILD_FREE_GIB must be a positive integer." >&2
+  exit 1
+}
+minimum_gib_num="$((10#$minimum_gib))"
+(( minimum_gib_num >= 1 )) || {
+  echo "ZENOVA_MIN_BUILD_FREE_GIB must be a positive integer." >&2
+  exit 1
+}
 available_bytes="$(df -PB1 "$workspace" | awk 'NR == 2 { print $4 }')"
-required_bytes="$((minimum_gib * 1024 * 1024 * 1024))"
+required_bytes="$((minimum_gib_num * 1024 * 1024 * 1024))"
 if [[ ! "$available_bytes" =~ ^[0-9]+$ ]] || (( available_bytes < required_bytes )); then
   echo "BUILD_BLOCKED: need at least ${minimum_gib} GiB free on $workspace before building Zenova." >&2
   df -h "$workspace" >&2 || true
@@ -30,10 +39,21 @@ fi
 test -s config/auto/config
 test -s config/package-lists/zenova-base.list.chroot
 test -s config/package-lists/zenova-desktop.list.chroot
+python3 -c 'import yaml' >/dev/null 2>&1 || {
+  echo "PyYAML is required for the Zenova validation suite (install python3-yaml)." >&2
+  exit 1
+}
+
+echo "[0/7] Validating source, desktop, security and unit tests..."
+bash scripts/configure-zenova-apt-source.sh
+bash scripts/validate-desktop.sh
+bash scripts/validate-security.sh
+python3 -m unittest discover -s tests -v
 
 version="${ZENOVA_PACKAGE_VERSION:-0.1.0~ci}"
 output_dir="${1:-$root/dist/iso}"
 mkdir -p "$output_dir" "$root/dist/packages" "$root/config/packages.chroot"
+output_dir="$(cd "$output_dir" && pwd)"
 
 echo "[1/7] Building the Zenova desktop package..."
 bash scripts/build-zenova-deb.sh "$version" "$root/dist/packages"

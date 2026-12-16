@@ -83,6 +83,7 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 - [x] Keep the existing read-only storage preview available separately from the real installer
 - [x] Add a Zenova live Recovery Center that excludes the live USB and mounts supported data partitions read-only
 - [ ] Add encrypted-volume recovery, filesystem repair, bootloader repair and guided data-backup workflows
+- [ ] Implement a Debian-aware UEFI fallback loader that creates `/EFI/BOOT/BOOTX64.EFI` only when absent, preserves an existing fallback loader and supplies the correct GRUB configuration
 - [ ] Verify the Calamares configuration against the installed Debian 13 package in CI
 - [ ] Build the ISO with Calamares and boot the live environment in QEMU
 - [ ] Run automated disposable-disk installs for UEFI and BIOS
@@ -90,6 +91,7 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 - [ ] Test manual partitioning, formatting confirmation and untouched data partitions
 - [ ] Verify account creation, password application, time zone, locale and installed network behavior
 - [ ] Verify GRUB menu, Windows detection, reboot into installed Zenova and recovery boot
+- [ ] Add Windows `.exe` and Linux host launchers for the extracted-ISO guided setup path, including checksum verification and safe reboot handoff
 - [ ] Add Wi-Fi selection and secure in-memory credential handoff if live network setup is not sufficient
 - [ ] Add documented recovery and repair environment
 - [ ] LUKS2 encryption and recovery-key flow (not enabled in this installer profile)
@@ -161,7 +163,7 @@ Testing gates: [INSTALLER-TEST-PLAN.md](INSTALLER-TEST-PLAN.md) and [INSTALLER-A
 - [ ] Add a tested Windows application compatibility database and labels
 - [ ] [AWAITING RESULT — application compatibility test on target hardware] Test common Windows apps across graphics, audio, networking, updates and uninstall
 - [ ] Add optional Waydroid installation from a verified supported source
-- [ ] Add APK install interface and Android launcher integration
+- [ ] Add a guided APK install interface and Android launcher integration; the current Waydroid helper alone does not provide a complete APK user workflow
 - [ ] Add binder/GPU/memory hardware compatibility checks for Waydroid
 - [ ] [AWAITING RESULT — Android runtime/device test] Test Android runtime boot and representative APKs
 - [ ] Add Proton/Steam opt-in and GPU support tests

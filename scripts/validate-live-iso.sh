@@ -22,32 +22,45 @@ size="$(stat -c '%s' "$iso")"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-echo "[1/5] Verifying the complete ISO data area..."
+echo "[1/6] Verifying the complete ISO data area..."
 xorriso -indev "$iso" -check_media > "$tmp/media-check.txt" 2>&1 || {
   cat "$tmp/media-check.txt" >&2
   echo "ISO media verification failed; refusing to inspect or publish this image." >&2
   exit 1
 }
 
-echo "[2/5] Checking hybrid ISO boot catalog..."
+echo "[2/6] Checking BIOS and UEFI boot catalog entries..."
 xorriso -indev "$iso" -report_el_torito plain > "$tmp/boot-catalog.txt" 2>&1
-grep -Eiq 'El Torito|boot image' "$tmp/boot-catalog.txt" || {
+grep -Eiq 'El Torito boot img[[:space:]]*:[[:space:]]*[0-9]+[[:space:]]+BIOS[[:space:]]+y' "$tmp/boot-catalog.txt" || {
   cat "$tmp/boot-catalog.txt" >&2
-  echo "ISO boot catalog was not detected." >&2
+  echo "Legacy BIOS El Torito boot entry is missing." >&2
+  exit 1
+}
+grep -Eiq 'El Torito boot img[[:space:]]*:[[:space:]]*[0-9]+[[:space:]]+UEFI[[:space:]]+y' "$tmp/boot-catalog.txt" || {
+  cat "$tmp/boot-catalog.txt" >&2
+  echo "UEFI El Torito boot entry is missing." >&2
   exit 1
 }
 
-echo "[3/5] Extracting the live filesystem image..."
+echo "[3/6] Checking hybrid USB system-area metadata..."
+xorriso -indev "$iso" -report_system_area plain > "$tmp/system-area.txt" 2>&1
+grep -Eiq 'isohybrid' "$tmp/system-area.txt" || {
+  cat "$tmp/system-area.txt" >&2
+  echo "Hybrid MBR/GPT USB boot metadata was not detected." >&2
+  exit 1
+}
+
+echo "[4/6] Extracting the live filesystem image..."
 xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$tmp/filesystem.squashfs" >/dev/null 2>&1
 [[ -s "$tmp/filesystem.squashfs" ]] || {
   echo "The ISO does not contain a readable live/filesystem.squashfs." >&2
   exit 1
 }
 
-echo "[4/5] Reading and validating every SquashFS block..."
-unsquashfs -t -no-progress "$tmp/filesystem.squashfs"
+echo "[5/6] Reading and validating every SquashFS block..."
+unsquashfs -t -strict-errors -no-progress "$tmp/filesystem.squashfs"
 
-echo "[5/5] Checking required installer, greeter, welcome and updater files..."
+echo "[6/6] Checking required installer, greeter, welcome and updater files..."
 unsquashfs -ll "$tmp/filesystem.squashfs" > "$tmp/filesystem-list.txt"
 for required in \
   /usr/bin/calamares \
