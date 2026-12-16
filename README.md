@@ -39,9 +39,9 @@ The approved product requirements are recorded in [docs/PRODUCT-SPEC.md](docs/PR
 
 ## Repository and CI workflow
 
-GitHub is the canonical source repository: `Isaacog12/zenova-os`. Development and fixes are committed to reviewed feature branches; `main` is not promoted until the source audit and review are complete.
+GitHub is the canonical source repository: `Isaacog12/zenova-os`. The current source consolidation and pre-release audit changes have been merged into `main`; use `main` as the single source of truth for the next GitLab import and validation run.
 
-GitLab is the external validation and build environment. Import the reviewed GitHub branch into GitLab only after the source-audit gate is reached. GitLab must test the exact commit SHA that was reviewed on GitHub. A successful pipeline on an older GitLab commit is not evidence for the current source.
+GitLab is the external validation and build environment. Import or synchronize the current GitHub `main` branch into GitLab and verify that its commit SHA matches GitHub before running the pipeline. Do not build from the older `feature/zenova-desktop-experience` or `feature/zenova-pre-release-audit` branch heads. If GitLab reports a failure, create a focused fix branch from the tested `main` commit, correct the failure, review it, and merge the verified fix back into `main`.
 
 The GitLab pipeline is expected to run shell and Python validation, desktop/security checks, Debian package construction, unit tests, live-build, package health checks, ISO checksum verification and a full SquashFS integrity test. Actual execution remains required; source configuration alone is not a passing build.
 
