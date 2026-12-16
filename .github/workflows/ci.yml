@@ -81,6 +81,10 @@ jobs:
           ZENOVA_APT_SIGNING_FINGERPRINT: ${{ secrets.ZENOVA_APT_SIGNING_FINGERPRINT }}
         run: bash scripts/configure-zenova-apt-source.sh
       - name: Build ISO and run strict checksum and SquashFS validation
+        env:
+          ZENOVA_APT_PUBLIC_KEY_B64: ${{ secrets.ZENOVA_APT_PUBLIC_KEY_B64 }}
+          ZENOVA_APT_REPOSITORY_URL: https://isaacog12.github.io/zenova-apt/apt
+          ZENOVA_APT_SIGNING_FINGERPRINT: ${{ secrets.ZENOVA_APT_SIGNING_FINGERPRINT }}
         run: |
           sudo --preserve-env=ZENOVA_APT_PUBLIC_KEY_B64,ZENOVA_APT_REPOSITORY_URL,ZENOVA_APT_SIGNING_FINGERPRINT env \
             ZENOVA_BUILD_WORKSPACE="$GITHUB_WORKSPACE" \
@@ -91,15 +95,11 @@ jobs:
           sha256sum --check SHA256SUMS
           ls -lh
       - name: Boot ISO with UEFI firmware
-        env:
-          GITHUB_SHA: ${{ github.sha }}
         run: |
           iso="$(find dist/iso -maxdepth 1 -type f -name '*.iso' -print -quit)"
           test -n "$iso"
           bash scripts/ci-qemu-boot-test.sh "$iso" uefi dist/boot-uefi
       - name: Boot ISO with legacy BIOS firmware
-        env:
-          GITHUB_SHA: ${{ github.sha }}
         run: |
           iso="$(find dist/iso -maxdepth 1 -type f -name '*.iso' -print -quit)"
           test -n "$iso"
