@@ -45,7 +45,7 @@ xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$tmp/files
 }
 
 echo "[4/5] Reading and validating every SquashFS block..."
-unsquashfs -t -no-progress "$tmp/filesystem.squashfs"
+unsquashfs -t -strict-errors -no-progress "$tmp/filesystem.squashfs"
 
 echo "[5/5] Checking required installer, greeter, welcome and updater files..."
 unsquashfs -ll "$tmp/filesystem.squashfs" > "$tmp/filesystem-list.txt"
