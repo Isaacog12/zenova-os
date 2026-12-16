@@ -19,12 +19,17 @@ done
 
 workspace="${ZENOVA_BUILD_WORKSPACE:-$root}"
 minimum_gib="${ZENOVA_MIN_BUILD_FREE_GIB:-32}"
-[[ "$minimum_gib" =~ ^[0-9]+$ ]] && (( minimum_gib >= 1 )) || {
+[[ "$minimum_gib" =~ ^[0-9]+$ ]] || {
+  echo "ZENOVA_MIN_BUILD_FREE_GIB must be a positive integer." >&2
+  exit 1
+}
+minimum_gib_num="$((10#$minimum_gib))"
+(( minimum_gib_num >= 1 )) || {
   echo "ZENOVA_MIN_BUILD_FREE_GIB must be a positive integer." >&2
   exit 1
 }
 available_bytes="$(df -PB1 "$workspace" | awk 'NR == 2 { print $4 }')"
-required_bytes="$((minimum_gib * 1024 * 1024 * 1024))"
+required_bytes="$((minimum_gib_num * 1024 * 1024 * 1024))"
 if [[ ! "$available_bytes" =~ ^[0-9]+$ ]] || (( available_bytes < required_bytes )); then
   echo "BUILD_BLOCKED: need at least ${minimum_gib} GiB free on $workspace before building Zenova." >&2
   df -h "$workspace" >&2 || true
