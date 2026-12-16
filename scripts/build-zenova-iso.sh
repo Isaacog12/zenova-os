@@ -10,7 +10,7 @@ if [[ "$(id -u)" -ne 0 ]]; then
   exit 1
 fi
 
-for command in lb debootstrap xorriso unsquashfs dpkg-deb dpkg sha256sum df awk find chroot; do
+for command in lb debootstrap xorriso unsquashfs dpkg-deb dpkg sha256sum df awk find chroot gpg python3 desktop-file-validate; do
   command -v "$command" >/dev/null 2>&1 || {
     echo "Missing ISO build dependency: $command" >&2
     exit 1
@@ -30,6 +30,16 @@ fi
 test -s config/auto/config
 test -s config/package-lists/zenova-base.list.chroot
 test -s config/package-lists/zenova-desktop.list.chroot
+python3 -c 'import yaml' >/dev/null 2>&1 || {
+  echo "PyYAML is required for the Zenova validation suite (install python3-yaml)." >&2
+  exit 1
+}
+
+echo "[0/7] Validating source, desktop, security and unit tests..."
+bash scripts/configure-zenova-apt-source.sh
+bash scripts/validate-desktop.sh
+bash scripts/validate-security.sh
+python3 -m unittest discover -s tests -v
 
 version="${ZENOVA_PACKAGE_VERSION:-0.1.0~ci}"
 output_dir="${1:-$root/dist/iso}"
