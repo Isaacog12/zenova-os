@@ -26,6 +26,13 @@ Audit date: 2026-12-16
 
 The test now checks the current external-repository target, `gh-pages` branch, publish directory and deployment token, and rejects the obsolete actions. The change is committed but has **not yet been executed**; its test result remains pending GitLab validation.
 
+## Confirmed installer bootloader correction
+
+- Calamares previously had `installEFIFallback: false`, disabling installation of the standard UEFI removable-media fallback loader. This could leave firmware without a working fallback path if its NVRAM boot entry is lost or ignored.
+- Enabled `installEFIFallback: true` and added a unit test for that setting.
+- Kept `efiBootloaderId: debian` deliberately. Calamares documents that Debian's GRUB EFI binary expects `/EFI/debian`; changing the vendor ID to `zenova` can produce a GRUB prompt instead of a working menu. See the upstream [Calamares known-issues note](https://calamares.codeberg.page/docs/deploy-issues/).
+- The change and test are committed but have not yet run in GitLab CI or been exercised in UEFI/BIOS virtual machines.
+
 ## Existing build and integrity protections in source
 
 - Debian package builder validates Debian version syntax and creates the `zenova-desktop` package.
