@@ -52,8 +52,8 @@ The `ZENOVA_APT_DEPLOY_TOKEN` used by GitLab is separate from the read-only `ZEN
 
 ## Release sequence
 
-1. Complete the source audit and review the release branch.
-2. Import that exact commit into GitLab and verify its SHA matches GitHub.
+1. Complete the source review on GitHub `main` and record the exact commit SHA.
+2. Import or synchronize that exact `main` commit into GitLab and verify its SHA matches GitHub.
 3. Run the complete validation and ISO build pipeline.
 4. Require ISO media validation, strict full SquashFS testing and SHA256 verification to pass.
 5. Protect and create a version tag such as `v0.1.1`.
