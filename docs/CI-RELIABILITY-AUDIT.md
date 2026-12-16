@@ -33,6 +33,13 @@ The test now checks the current external-repository target, `gh-pages` branch, p
 - Kept `efiBootloaderId: debian` deliberately. Calamares documents that Debian's GRUB EFI binary expects `/EFI/debian`; changing the vendor ID to `zenova` can produce a GRUB prompt instead of a working menu. See the upstream [Calamares known-issues note](https://calamares.codeberg.page/docs/deploy-issues/).
 - The change and test are committed but have not yet run in GitLab CI or been exercised in UEFI/BIOS virtual machines.
 
+## Confirmed SquashFS integrity correction
+
+- The ISO validator already extracted the embedded `filesystem.squashfs` and ran `unsquashfs -t`.
+- Debian Trixie's `unsquashfs` distinguishes fatal corruption/I/O errors (exit 1) from non-fatal errors (exit 2). The `-strict-errors` option makes all errors fatal. The validator now runs `unsquashfs -t -strict-errors -no-progress` so the integrity gate fails closed.
+- Added unit tests that assert full SquashFS test mode, strict error handling, full ISO media check, extraction and required live installer components.
+- The code and tests are committed but have not yet been executed. This improves the gate; it does not prove a new ISO is clean until the GitLab build runs.
+
 ## Existing build and integrity protections in source
 
 - Debian package builder validates Debian version syntax and creates the `zenova-desktop` package.
