@@ -1,56 +1,67 @@
-# CI Reliability Audit
+# Zenova CI and Build Reliability Audit
 
-Audit date: 2026-12-15
+Audit date: 2026-12-16
 
-This audit separates source inspection from a successful CI execution. GitHub Actions is now the intended validation route. The newly added workflow is active, but no successful run has yet been verified; this document does not certify a build.
+## Operating decision
 
-## Confirmed pipeline protections
+- GitHub `Isaacog12/zenova-os` is the canonical source repository.
+- Development is taking place on `feature/zenova-pre-release-audit`; `main` is preserved.
+- GitLab is the external validation and ISO build environment because GitHub Actions execution is blocked by the account billing lock.
+- GitLab must test the exact reviewed GitHub commit. A pipeline on an older imported copy is not current evidence.
+- No new ISO should be downloaded or flashed until a current-source build passes SHA256 verification and the full SquashFS integrity test.
 
-- GitLab validation and ISO build are separate stages; the ISO stage depends on successful validation.
-- The retired GitLab pipeline uploaded the ISO to its Generic Package Registry; this is historical and is no longer the active release path.
-- The legacy GitLab build used `/work` to avoid a possible `nodev` workspace. The current GitHub script builds from the checked-out workspace after checking mount/device capabilities.
-- The pipeline probes whether a copied `/dev/null` device node can be used on `/work` before starting live-build.
-- The runner diagnostic now checks that the generated live-build chroot has a writable character-device `/dev/null` before `lb chroot`. It fails early with a direct error instead of allowing package post-install scripts to produce a long series of misleading dpkg failures.
-- The current GitHub workflow retains the ISO and checksum manifest as a workflow artifact; it does not use GitLab package registry.
+## Repository state verified on 2026-12-16
 
-## Corrections made during this audit
+- GitHub `main` latest observed commit: `4208c2946ae17d76ff5ea04a6976e2bbbedc1de8`.
+- GitLab project `Isaacog12/zenova-os`, project ID `90355657`, `main` commit: `22091e7927e70eb952abd57dc7cd10cbcf1c6ab8`.
+- GitHub `main` is 290 commits ahead of GitLab `main`; GitLab is not synchronized.
+- The last known successful GitLab pipeline (`3203493277`) ran against `22091e79`, not the current GitHub source.
+- Existing branch `feature/zenova-desktop-experience` is 304 commits behind GitHub `main`; it is not a suitable base.
+- Fresh branch `feature/zenova-pre-release-audit` was created from current `main`.
+- First audit correction committed on that branch: `0787769a5f4a9ff18dc502be9f6b04a5b791048a`.
 
-- The Debian package builder previously copied helper programs into `/usr/bin` with mode 0644. It now installs those helpers with mode 0755 so the packaged commands are executable.
-- The live-build runner diagnostic now treats a missing, non-character or unwritable chroot `/dev/null` as a hard preflight failure.
+## Confirmed source defect corrected
 
-## Package and configuration review
+`tests/test_update_delivery.py` expected the retired GitHub Pages deployment actions `actions/upload-pages-artifact@v3` and `actions/deploy-pages@v4`. The current release workflow publishes the signed archive to the separate `Isaacog12/zenova-apt` repository using `peaceiris/actions-gh-pages@v4`.
 
-- The base and desktop package lists target Debian 13 (Trixie) and include the `non-free-firmware` archive component.
-- The reviewed firmware, GTK4 layer-shell introspection and GNOME Software plugin package names are present in Debian Trixie package metadata.
-- The GitHub Actions workflow is configured to check shell syntax, desktop/security validation scripts, Python compilation, copied installer-source consistency, Debian package construction and unit tests. Its first successful run is still pending.
-- The current GitHub ISO job uses a self-hosted Linux x86-64 runner labelled `zenova-iso`; this avoids relying on the 14 GB SSD standard private-repository runner, which is below the project's 32 GiB free-space requirement.
-- The build preflight requires 32 GiB free on the `/work` filesystem and checks mount/device-node capabilities before live-build.
-- After `lb chroot`, the pipeline runs `dpkg --audit` and `apt-get check`, then checks the Calamares, wlgreet, Zenova Live Welcome, updater migration and power-menu files.
-- After `lb binary`, `scripts/validate-live-iso.sh` checks the El Torito boot catalog, extracts the actual `live/filesystem.squashfs`, runs `unsquashfs -t` over all SquashFS blocks, and checks the required installer/greeter/updater files.
-- The ISO SHA256 manifest is uploaded alongside the ISO as a GitHub Actions artifact.
+The test now checks the current external-repository target, `gh-pages` branch, publish directory and deployment token, and rejects the obsolete actions. The change is committed but has **not yet been executed**; its test result remains pending GitLab validation.
 
-## Still unverified / external blockers
+## Existing build and integrity protections in source
 
-- No successful GitHub Actions run has yet been verified for the current `main` branch. The workflow is active, but the repository's legacy deleted `BuildFailed` workflow continues to report `startup_failure` with zero jobs.
-- GitHub Actions now defines an on-demand/tag-triggered ISO job using `scripts/build-zenova-iso.sh` on a self-hosted `zenova-iso` runner. The runner must be registered by the repository owner; its real execution remains unverified.
-- A signed APT repository publishing path remains separate; it is not required for ISO construction because the Zenova desktop package is built locally and installed from `config/packages.chroot`. The ISO artifact path is now defined in GitHub Actions.
-- No successful current-main ISO workflow run or resulting ISO is being claimed yet. The build script and integrity gate are committed, but execution remains unverified.
-- GitHub Actions has a newly added active workflow, but the observed push runs are still associated with the deleted legacy `BuildFailed` workflow and create zero jobs. The new workflow has not yet produced a verifiable run.
+- Debian package builder validates Debian version syntax and creates the `zenova-desktop` package.
+- Live-build entry point checks available disk space and required tools, resets generated live-build state, builds the package, checks runner mount/device-node support and package health.
+- CI build checks `dpkg --audit` and `apt-get check` after chroot configuration.
+- `scripts/validate-live-iso.sh` checks ISO media, El Torito boot catalog, extracts `live/filesystem.squashfs`, runs `unsquashfs -t` over the filesystem and checks required live installer, greeter, welcome and updater files.
+- ISO SHA256 manifest generation and self-verification are configured in GitLab CI.
+- These are source-level protections. No current-source pipeline or ISO pass is claimed.
 
-## Release rule
+## Confirmed implementation boundaries and missing qualification
 
-Do not mark CI, ISO build, installer, security or hardware qualification complete until the corresponding current-branch run or test report succeeds. The approved desktop implementation is already on `main`; future changes should still be reviewed and tested before release.
+- Calamares is configured, but the full disk-writing flow has not been qualified on disposable UEFI/BIOS virtual disks or physical hardware.
+- The GTK4 setup wizard is a first-run setup preview, not the disk installer and does not itself create the installed account or apply the password/time zone.
+- The read-only storage preview is not the installer.
+- Signed APT update code exists, but public archive reachability, first production release, installed-system upgrade and recovery/rollback remain unverified.
+- Wine/Winetricks and Waydroid installation helpers exist; Windows and Android application runtime compatibility is not qualified.
+- AppImage support, complete Android APK GUI workflow, Finder/Explorer modes, full workspace overview, several Control Center quick toggles, installer recovery and encryption remain roadmap work.
+- Hardware diagnostics collect inventory; they do not prove graphics acceleration, Wi-Fi, Bluetooth, audio, touchpad, battery, suspend/resume or multi-display operation.
+- Performance scripts and plans exist; measured 4/8/16 GiB results and real laptop battery measurements are pending.
 
+## CI configuration risks requiring the next audit pass
 
-## Previous GitLab pipeline assessment — 2026-12-15
+1. GitHub Actions workflows remain in the repository, including an ISO job that expects a self-hosted runner labelled `zenova-iso`. They must not be represented as executed while the account billing lock prevents Actions.
+2. GitLab `.gitlab-ci.yml` contains validation, ISO build and tag-based Pages publishing. Its variables, runner tags, job rules, publication order and dependency on an already reachable signed APT archive must be checked against the intended import-and-test workflow.
+3. GitHub `.github/workflows/release.yml` publishes to GitHub Pages in the separate `zenova-apt` repository, while GitLab `pages` publishes through GitLab Pages. These are two different publication designs and must be consolidated before a production release.
+4. Documentation must consistently describe GitHub as source and GitLab as the test/build environment. This audit and README were updated on the audit branch; the remaining docs and pipeline must be reconciled.
 
-The old GitLab project is being retired by the project owner. Its runner and Pages configuration should not be treated as the active release path.
+## Release decision
 
-**Current decision: NO-GO / BLOCKED / NOT VERIFIED.** It is not safe to tell the project owner that GitLab will pass.
+**YELLOW / PENDING TESTING — NOT RELEASE-READY.**
 
-1. The previously reported billing-related GitLab account lock can prevent pipeline execution. The account's current status has not been checked from inside GitLab.
-2. The ISO build now uses the documented 50 GB `saas-linux-medium-amd64` runner; validation and Pages jobs stay on the 30 GB small runner. The 32 GiB preflight and private mount/device checks provide early evidence, not a guarantee that the full live-build process will succeed.
-3. The HTTP 413 mitigation is in place by uploading the ISO to the Generic Package Registry, but this depends on registry enablement and job-token package-write permission.
-4. There is no successful current-branch GitLab pipeline evidence. Treat the pipeline as likely to remain blocked/fail until a real run proves otherwise.
-
-The previous GitLab HTTP 413 and `/dev/null` notes above describe the retired pipeline. The current GitHub build script runs an explicit mount/device preflight, checks the generated chroot's `/dev/null`, verifies package configuration with `dpkg --audit` and `apt-get check`, and then validates the complete ISO data area plus every embedded SquashFS block before upload. These source-level gates are committed; no successful execution is claimed yet.
+Source review and fixes are in progress. Do not merge the audit branch, publish a release tag, download a new ISO or install onto a disk with important data until:
+- the source audit and missing implementation work are complete;
+- GitLab imports the exact reviewed commit;
+- validation, unit tests, Debian package build and ISO build pass;
+- the ISO checksum and complete SquashFS integrity test pass;
+- QEMU UEFI/BIOS boot and disposable-disk installer tests pass;
+- installed-system boot, update, security and recovery tests pass;
+- physical hardware qualification is recorded separately.
