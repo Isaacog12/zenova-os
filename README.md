@@ -4,7 +4,7 @@
 
 Zenova is an experimental, security-first Linux operating system for x86-64 laptops with 4 GB RAM or more. Integrated graphics are sufficient; a dedicated GPU is optional.
 
-> **Development status:** pre-alpha. The repository now contains a Debian 13 live-image configuration, a lightweight Wayland desktop baseline, a first Zenova Control Center, and a non-destructive installer preview. It does not yet contain a production installer or a tested/released operating system. No successful ISO boot has been verified yet.
+> **Development status:** pre-alpha. The `test-2` branch contains an experimental Debian 13 live image, a lightweight Wayland desktop, a Calamares graphical installer, and a GTK4 APT update manager. The installer and updater still require end-to-end VM validation before use on physical hardware.
 
 ## Product goals
 - Modern, custom Zenova desktop with a lightweight 4 GB memory profile.
@@ -19,15 +19,16 @@ Zenova is an experimental, security-first Linux operating system for x86-64 lapt
 - systemd, Wayland/XWayland and labwc
 - Waybar, Wofi, Foot and Thunar desktop utilities
 - GTK4 Zenova Control Center and GNOME Software application center
+- Calamares installer with manual partition selection
+- GTK4 update manager using APT's configured signature-verified repositories
 - open-source kernel and Mesa drivers where available, with software-rendering fallback enabled
-- Btrfs or ext4 target; optional LUKS2 encryption is planned
 
 ## Repository map
-- `config/`: live-build configuration, base and desktop package profiles, system defaults and branding
-- `installer/`: read-only disk discovery and storage-plan implementation
+- `config/`: live-build configuration, package profiles, Calamares settings, system defaults and branding
+- `installer/`: read-only disk discovery and storage-plan diagnostics; Calamares performs installation
 - `docs/`: architecture, desktop, security, hardware, compatibility and installer requirements
 - `scripts/`: validation and optional compatibility helpers
-- `tests/`: installer safety tests
+- `tests/`: installer safety and update-delivery tests
 - `.github/workflows/`: CI image build and validation
 
 ## Build the development live image
@@ -39,19 +40,22 @@ sudo apt update
 sudo apt install live-build debootstrap squashfs-tools xorriso
 ```
 
-From the repository root, use the checked-in live-build auto configuration:
+From the repository root:
 ```bash
 sudo lb config
 sudo lb build
 ```
 
-This targets an **experimental live image**, not a final installable release. Test only in QEMU with disposable virtual disks. The GitHub Actions build is the canonical build check; it has not yet completed successfully.
+This produces an experimental live image, not a production release. Test only in QEMU with disposable virtual disks. The installer and updater must pass the documented VM tests before physical-disk use.
 
 ## Installer safety
-The current graphical installer is preview-only. It can enumerate disks and show a non-destructive plan; it cannot partition, format, encrypt, copy the OS or install a bootloader. Never test experimental partitioning against a physical disk. Future disk writes must revalidate stable disk identity and require explicit confirmation for every destructive operation.
+The graphical installer uses Calamares with manual partition selection. For Windows dual boot, shrink Windows from Windows Disk Management first, use only the unallocated space for Zenova, and reuse the existing EFI System Partition without formatting it. Automatic NTFS shrinking is not enabled in this test build.
+
+## Updater scope
+The GTK4 updater refreshes configured APT repositories, previews package upgrades, and installs only the reviewed upgrade set after explicit user approval. APT signature verification remains enabled. It does not yet configure a Zenova-specific public package archive; Zenova-branded package updates require that signed archive to be published and configured.
 
 ## Compatibility
 See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for the optional Wine installer and Android runtime status.
 
-## Milestones
-See [docs/ROADMAP.md](docs/ROADMAP.md).
+## Test plan
+See [docs/TEST-2-INSTALLER-UPDATE-TESTING.md](docs/TEST-2-INSTALLER-UPDATE-TESTING.md).
