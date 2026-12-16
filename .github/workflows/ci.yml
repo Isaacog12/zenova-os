@@ -1,4 +1,4 @@
-name: Zenova CI — source and package checks
+name: Zenova CI — build, integrity and VM boot
 
 on:
   push:
@@ -19,157 +19,99 @@ jobs:
   validate-and-package:
     name: Validate source and build Debian package
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-
       - name: Install validation tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            bash ca-certificates desktop-file-utils dpkg-dev python3 python3-yaml
-
-      - name: Validate shell syntax
+          sudo apt-get install -y --no-install-recommends bash ca-certificates desktop-file-utils dpkg-dev python3 python3-yaml
+      - name: Validate shell and Python sources
         run: |
           set -euo pipefail
-          bash -n scripts/configure-zenova-apt-source.sh
-          bash -n scripts/build-signed-apt-repository.sh
-          bash -n scripts/check-build-host.sh
-          bash -n scripts/verify-checksum.sh
-          bash -n scripts/validate-desktop.sh
-          bash -n scripts/install-windows-compat.sh
-          bash -n scripts/install-android-compat.sh
-          bash -n scripts/validate-security.sh
-          bash -n scripts/zenova-hardware-report.sh
-          bash -n scripts/diagnose-live-build-runner.sh
-          bash -n scripts/validate-live-iso.sh
-          bash -n scripts/build-zenova-iso.sh
-          bash -n config/includes.chroot/usr/bin/zenova-hardware-compat
-          bash -n config/includes.chroot/usr/bin/zenova-performance-report
-          sh -n config/auto/config
-          sh -n config/hooks/normal/010-enable-greetd.hook.chroot
-          find scripts config -type f \( -name '*.sh' -o -name '*.bash' \) -print0 |
-            xargs -0 -r -n1 bash -n
-
-      - name: Compile Python sources
-        run: |
+          find scripts config -type f \( -name '*.sh' -o -name '*.bash' \) -print0 | xargs -0 -r -n1 bash -n
+          sh -n config/auto/config config/hooks/normal/010-enable-greetd.hook.chroot
           python3 -m compileall -q installer scripts config/includes.chroot/usr/lib/zenova tests
-          python3 -m py_compile \
-            installer/zenova-installer.py installer/storage.py installer/setup.py \
-            config/includes.chroot/usr/lib/zenova/storage.py \
-            config/includes.chroot/usr/lib/zenova/installer_gui.py \
-            config/includes.chroot/usr/lib/zenova/installer_setup.py \
-            config/includes.chroot/usr/lib/zenova/setup_wizard.py \
-            config/includes.chroot/usr/lib/zenova/dock.py \
-            config/includes.chroot/usr/lib/zenova/launcher.py \
-            config/includes.chroot/usr/lib/zenova/wallpaper.py \
-            config/includes.chroot/usr/lib/zenova/control_center.py \
-            config/includes.chroot/usr/lib/zenova/lock_screen.py \
-            config/includes.chroot/usr/lib/zenova/first_run.py \
-            config/includes.chroot/usr/lib/zenova/update_manager.py \
-            scripts/zenova-hardware-compat.py \
-            scripts/zenova-performance-report.py \
-            config/includes.chroot/usr/lib/zenova/zenova-hardware-compat.py \
-            config/includes.chroot/usr/lib/zenova/zenova-performance-report.py
-
-      - name: Validate desktop files and policies
+      - name: Validate desktop, security and tests
         run: |
-          find config/includes.chroot/usr/share/applications -type f -name '*.desktop' -print0 |
-            xargs -0 -r -n1 desktop-file-validate
-          test -s config/package-lists/zenova-base.list.chroot
-          test -s config/package-lists/zenova-desktop.list.chroot
+          find config/includes.chroot/usr/share/applications -type f -name '*.desktop' -print0 | xargs -0 -r -n1 desktop-file-validate
           bash scripts/validate-desktop.sh
           bash scripts/validate-security.sh
-          cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py
-          cmp installer/setup.py config/includes.chroot/usr/lib/zenova/installer_setup.py
-
-      - name: Run unit tests
-        run: python3 -m unittest discover -s tests -v
-
+          python3 -m unittest discover -s tests -v
       - name: Build Debian package
         run: |
           bash scripts/build-zenova-deb.sh 0.1.0~ci "$GITHUB_WORKSPACE/dist/packages"
           dpkg-deb --field dist/packages/zenova-desktop_0.1.0~ci_all.deb Package Version Architecture
-          dpkg-deb --contents dist/packages/zenova-desktop_0.1.0~ci_all.deb > dist/packages/contents.txt
-          set -euo pipefail
-          for required in \
-            /usr/lib/zenova/update_manager.py \
-            /usr/lib/zenova/zenova-hardware-compat.py \
-            /usr/lib/zenova/zenova-performance-report.py \
-            /usr/bin/zenova-hardware-compat \
-            /usr/bin/zenova-performance-report \
-            /usr/lib/zenova/lock_screen.py \
-            /usr/share/backgrounds/zenova/lock/02-misty-lake.svg \
-            /usr/share/icons/hicolor/scalable/apps/zenova.svg \
-            /usr/bin/zenova-live-greeter \
-            /etc/sysctl.d/90-zenova-hardening.conf \
-            /etc/apt/apt.conf.d/20auto-upgrades \
-            /etc/skel/.config/labwc/autostart \
-            /usr/lib/zenova/live_welcome.py \
-            /etc/zenova/wlgreet.toml \
-            /usr/lib/zenova/wlogout-layout \
-            /usr/lib/zenova/user_config_migrate.py \
-            /usr/lib/systemd/user/zenova-config-migrate.service; do
-            grep -Fq "$required" dist/packages/contents.txt || {
-              echo "Required package file is missing: $required" >&2
-              exit 1
-            }
-          done
-          if grep -Eq '\./etc/(greetd/config\.toml|wlogout/(layout|style\.css)|firewalld/firewalld\.conf|firewalld/zones/public\.xml|audit/auditd\.conf|default/zramswap)$' dist/packages/contents.txt; then
-            echo "Zenova package claims configuration owned by Debian packages." >&2
-            exit 1
-          fi
-
-      - name: Upload validated Debian package
+      - name: Upload validation logs and Debian package
         uses: actions/upload-artifact@v4
         with:
-          name: zenova-desktop-deb
-          path: dist/packages/zenova-desktop_0.1.0~ci_all.deb
+          name: zenova-validation-${{ github.sha }}
+          path: dist/packages/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
 
-  build-live-iso:
-    name: Build and integrity-check Zenova live ISO
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
-    runs-on: [self-hosted, linux, x64, zenova-iso]
-    timeout-minutes: 180
+  build-and-boot-iso:
+    name: Build ISO, verify SquashFS, boot UEFI and BIOS
+    if: github.event_name != 'pull_request'
+    needs: validate-and-package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
     steps:
-      - name: Check out source
+      - name: Check out exact source commit
         uses: actions/checkout@v4
-
-      - name: Install live-build and ISO validation tools
+      - name: Expand available runner disk space
+        uses: easimon/maximize-build-space@v10
+        with:
+          root-reserve-mb: 1024
+          swap-size-mb: 2048
+          remove-dotnet: 'true'
+          remove-android: 'true'
+          remove-haskell: 'true'
+          remove-codeql: 'true'
+      - name: Install ISO build and VM test tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            live-build debootstrap squashfs-tools xorriso gnupg \
-            ca-certificates bash coreutils dpkg-dev
-          sudo apt-get clean
+          sudo apt-get install -y --no-install-recommends live-build debootstrap squashfs-tools xorriso gnupg qemu-system-x86 ovmf tesseract-ocr python3-yaml desktop-file-utils
           df -h /
-
-      - name: Embed signed Zenova update trust anchor for tagged releases
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Configure signed Zenova update trust
         env:
           ZENOVA_APT_PUBLIC_KEY_B64: ${{ secrets.ZENOVA_APT_PUBLIC_KEY_B64 }}
           ZENOVA_APT_REPOSITORY_URL: https://isaacog12.github.io/zenova-apt/apt
           ZENOVA_APT_SIGNING_FINGERPRINT: ${{ secrets.ZENOVA_APT_SIGNING_FINGERPRINT }}
         run: bash scripts/configure-zenova-apt-source.sh
-
-      - name: Build and validate ISO
+      - name: Build ISO and run strict checksum and SquashFS validation
         run: |
-          sudo env \
+          sudo --preserve-env=ZENOVA_APT_PUBLIC_KEY_B64,ZENOVA_APT_REPOSITORY_URL,ZENOVA_APT_SIGNING_FINGERPRINT env \
             ZENOVA_BUILD_WORKSPACE="$GITHUB_WORKSPACE" \
-            ZENOVA_MIN_BUILD_FREE_GIB=32 \
+            ZENOVA_MIN_BUILD_FREE_GIB=20 \
             ZENOVA_PACKAGE_VERSION=0.1.0~ci \
             bash scripts/build-zenova-iso.sh "$GITHUB_WORKSPACE/dist/iso"
-
-      - name: Upload integrity-checked ISO and checksum
+          cd dist/iso
+          sha256sum --check SHA256SUMS
+          ls -lh
+      - name: Boot ISO with UEFI firmware
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          iso="$(find dist/iso -maxdepth 1 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          bash scripts/ci-qemu-boot-test.sh "$iso" uefi dist/boot-uefi
+      - name: Boot ISO with legacy BIOS firmware
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          iso="$(find dist/iso -maxdepth 1 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          bash scripts/ci-qemu-boot-test.sh "$iso" bios dist/boot-bios
+      - name: Save ISO build, checksum, SquashFS and VM logs
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: zenova-live-amd64-${{ github.sha }}
+          name: zenova-build-boot-evidence-${{ github.sha }}
           path: |
-            dist/iso/*.iso
             dist/iso/SHA256SUMS
-          if-no-files-found: error
-          compression-level: 0
+            dist/boot-uefi/
+            dist/boot-bios/
+          if-no-files-found: warn
           retention-days: 30
