@@ -16,7 +16,7 @@ strings:
   shortVersionedName: Zenova 0.1
   bootloaderEntryName: Zenova
 style:
-  sidebarBackground: "#101629"
-  sidebarText: "#eef0ff"
-  sidebarTextSelect: "#101629"
-  sidebarTextHighlight: "#6c5ce7"
+  SidebarBackground: "#101629"
+  SidebarText: "#eef0ff"
+  SidebarTextCurrent: "#101629"
+  SidebarBackgroundCurrent: "#6c5ce7"
