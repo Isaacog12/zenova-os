@@ -24,7 +24,10 @@ the Zenova root partition in that free space and reuse the existing EFI System
 Partition without formatting it. Keep Windows partitions and recovery partitions
 unselected.
 
-This test build does not automatically shrink NTFS partitions. Back up important
+Do not use Calamares' automatic **Alongside**, **Replace** or **Erase** choices
+in this test build; those paths have not been validated and may resize or overwrite
+partitions. Use **Manual partitioning** only after shrinking Windows from Windows
+Disk Management and confirming the resulting unallocated space. Back up important
 files before any OS installation. Never choose erase-disk when Windows or other
 data must be preserved.
 
