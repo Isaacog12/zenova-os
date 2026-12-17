@@ -2,25 +2,61 @@
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 packages="$root/config/package-lists/zenova-desktop.list.chroot"
+
 [[ -s "$packages" ]]
 for package in labwc calamares lxpolkit xfsprogs waybar wofi foot thunar greetd tuigreet pipewire wireplumber; do
   grep -qx "$package" "$packages" || { echo "Missing desktop package: $package" >&2; exit 1; }
 done
+
 for file in \
   "$root/config/includes.chroot/etc/skel/.config/labwc/rc.xml" \
   "$root/config/includes.chroot/etc/skel/.config/labwc/menu.xml" \
   "$root/config/includes.chroot/etc/skel/.config/waybar/config" \
   "$root/config/includes.chroot/etc/skel/.config/labwc/autostart" \
   "$root/config/includes.chroot/etc/greetd/config.toml" \
+  "$root/config/includes.chroot/usr/share/applications/zenova-control-center.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-installer.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-update-manager.desktop"; do
   test -s "$file" || { echo "Missing desktop config: $file" >&2; exit 1; }
 done
+
 python3 - "$root" <<'PY'
-import json, pathlib, sys, xml.etree.ElementTree as ET
+import json
+import pathlib
+import sys
+import tomllib
+import xml.etree.ElementTree as ET
+import yaml
+
 root = pathlib.Path(sys.argv[1])
+
+# Parse the Waybar JSON and all shipped Labwc / firewalld XML files.
 json.loads((root / "config/includes.chroot/etc/skel/.config/waybar/config").read_text())
-ET.parse(root / "config/includes.chroot/etc/skel/.config/labwc/rc.xml")
-ET.parse(root / "config/includes.chroot/etc/skel/.config/labwc/menu.xml")
-print("Zenova desktop configuration syntax: OK")
+for relative in (
+    "config/includes.chroot/etc/skel/.config/labwc/rc.xml",
+    "config/includes.chroot/etc/skel/.config/labwc/menu.xml",
+    "config/includes.chroot/etc/firewalld/zones/public.xml",
+):
+    ET.parse(root / relative)
+
+# Parse the greetd TOML and Calamares YAML configuration files.
+tomllib.loads((root / "config/includes.chroot/etc/greetd/config.toml").read_text())
+for relative in (
+    "config/includes.chroot/etc/calamares/settings.conf",
+    "config/includes.chroot/etc/calamares/branding/zenova/branding.desc",
+    "config/includes.chroot/etc/calamares/modules/bootloader.conf",
+    "config/includes.chroot/etc/calamares/modules/mount.conf",
+    "config/includes.chroot/etc/calamares/modules/partition.conf",
+    "config/includes.chroot/etc/calamares/modules/unpackfs.conf",
+):
+    yaml.safe_load((root / relative).read_text())
+
+print("Zenova desktop, firewall and Calamares configuration syntax: OK")
 PY
+
+if command -v desktop-file-validate >/dev/null 2>&1; then
+  desktop-file-validate \
+    "$root/config/includes.chroot/usr/share/applications/zenova-control-center.desktop" \
+    "$root/config/includes.chroot/usr/share/applications/zenova-installer.desktop" \
+    "$root/config/includes.chroot/usr/share/applications/zenova-update-manager.desktop"
+fi
