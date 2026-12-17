@@ -15,7 +15,8 @@ The first graphical milestone uses Debian 13 packages:
 - swayidle + swaylock: idle screen locking
 - GNOME Software with Debian and Flatpak plugins: application center
 - Zenova Control Center: first Zenova-owned GTK4 system overview and quick-action utility
-- Zenova Installer Preview: graphical disk discovery and non-destructive plan preview
+- Calamares: configured graphical installer with manual partition selection
+- Zenova Storage Plan Preview: separate, read-only developer diagnostic
 
 A branded SVG icon and wallpaper are installed under the system icon and background
 directories. The session uses a dark Adwaita base theme with a Zenova color palette.
@@ -35,9 +36,9 @@ list remains available for recovery and low-resource images.
 Skeleton configuration is installed under `/etc/skel/.config` and copied to
 new users by normal account creation. Session autostart is intentionally
 fault-tolerant: an optional tray helper must not prevent the compositor from
-starting. The default session starts the polkit authentication agent, creates
-standard user folders, starts the panel and notification daemon, and locks the
-session after an idle timeout.
+starting. The default session starts lxpolkit for interactive privilege
+authentication, creates standard user folders, starts the panel and
+notification daemon, and locks the session after an idle timeout.
 
 ## Security and operational requirements
 
@@ -50,3 +51,11 @@ session after an idle timeout.
 - Validate the greetd account and session startup in a VM before release.
 - Test with software rendering and without a discrete GPU.
 - Confirm suspend/resume, lid close, battery reporting and external display behavior.
+
+## Installer status
+
+The desktop launchers start Calamares. Its configuration is experimental and
+has not yet passed a complete QEMU install/dual-boot test. The separate Zenova
+Storage Plan Preview is read-only and never modifies disks. Do not install this
+pre-alpha build on a physical disk until the documented virtual-machine tests
+have passed.
