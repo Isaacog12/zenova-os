@@ -1,9 +1,14 @@
 name: Build Zenova development image
-# Validate and build the test-2 branch. A successful build is not a substitute
-# for booting and testing the ISO in a disposable virtual machine.
+# Pushes validate test-2 only. ISO production requires an explicit manual choice.
 
 on:
   workflow_dispatch:
+    inputs:
+      build_iso:
+        description: "Build the ISO after validation (uses hosted runner time)"
+        required: false
+        type: boolean
+        default: false
   push:
     branches: [test-2]
     paths:
@@ -54,6 +59,7 @@ jobs:
           python3 -m unittest discover -s tests -v
 
   build:
+    if: github.event_name == 'workflow_dispatch' && inputs.build_iso
     needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 90
