@@ -10,6 +10,7 @@ UPDATES="$ROOT/config/includes.chroot/etc/apt/apt.conf.d/20auto-upgrades"
 POLICY="$ROOT/config/includes.chroot/etc/apt/apt.conf.d/52zenova-security-upgrades"
 SYSCTL="$ROOT/config/includes.chroot/etc/sysctl.d/90-zenova-hardening.conf"
 HOOK="$ROOT/config/hooks/normal/010-enable-greetd.hook.chroot"
+FIREWALL="$ROOT/config/includes.chroot/etc/firewalld/zones/public.xml"
 
 failures=0
 checks=0
@@ -65,14 +66,15 @@ for item in \
   "$UPDATES|APT periodic updates configuration" \
   "$POLICY|APT security policy" \
   "$SYSCTL|kernel hardening configuration" \
-  "$HOOK|security service hook"; do
+  "$HOOK|security service hook" \
+  "$FIREWALL|default firewalld public zone"; do
   file="${item%%|*}"
   label="${item#*|}"
   check_file "$file" "$label" || true
 done
 
 for package in apparmor apparmor-utils firewalld unattended-upgrades; do
-  check_fixed "Security package '$package' is listed" "$BASE" "$package"
+  check_regex "Security package '$package' is listed" "$BASE" "^[[:space:]]*$package[[:space:]]*$"
 done
 
 check_fixed "AppArmor is enabled in the live boot parameters" "$BOOT" "security=apparmor"
@@ -81,6 +83,13 @@ check_fixed "Debian security archive is configured" "$POLICY" 'distro_codename}-
 check_fixed "Automatic reboot is disabled" "$POLICY" 'Unattended-Upgrade::Automatic-Reboot "false";'
 check_regex "Kernel dmesg access is restricted" "$SYSCTL" '^[[:space:]]*kernel\.dmesg_restrict[[:space:]]*=[[:space:]]*1([[:space:]]|$)'
 check_fixed "Firewalld is enabled by the image hook" "$HOOK" "systemctl enable firewalld.service"
+check_fixed "Default public firewall zone drops unsolicited inbound traffic" "$FIREWALL" '<zone target="DROP">'
+checks=$((checks + 1))
+if [[ -s "$FIREWALL" ]] && ! grep -Eq '<(service|port|protocol|forward-port|icmp-block)([[:space:]>])' "$FIREWALL"; then
+  pass "Default public firewall zone has no inbound service or port exceptions"
+else
+  fail "Default public firewall zone contains an inbound exception or is missing"
+fi
 
 printf '\nSecurity checks: %d\n' "$checks"
 if (( failures > 0 )); then
