@@ -10,6 +10,7 @@ class TestTest2InstallAndUpdateFeatures(unittest.TestCase):
         packages = (ROOT / "config/package-lists/zenova-desktop.list.chroot").read_text()
         self.assertIn("\ncalamares\n", "\n" + packages)
         self.assertIn("\ngrub-efi-amd64-bin\n", "\n" + packages)
+        self.assertIn("\nxfsprogs\n", "\n" + packages)
         self.assertIn("\nos-prober\n", "\n" + packages)
 
     def test_calamares_has_manual_partitioning_and_bootloader_steps(self):
