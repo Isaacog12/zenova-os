@@ -54,11 +54,12 @@ jobs:
           sh -n config/hooks/normal/010-enable-greetd.hook.chroot
           sh -n config/includes.chroot/etc/skel/.config/labwc/autostart
           sh -n config/includes.chroot/usr/local/bin/zenova-session
+          sh -n config/includes.chroot/usr/local/bin/zenova-wallpaper
           test -s config/package-lists/zenova-base.list.chroot
           test -s config/package-lists/zenova-desktop.list.chroot
           bash scripts/validate-desktop.sh
           bash scripts/validate-security.sh
-          python3 -m py_compile installer/zenova-installer.py installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py config/includes.chroot/usr/lib/zenova/installer_gui.py config/includes.chroot/usr/lib/zenova/control_center.py config/includes.chroot/usr/lib/zenova/update_manager.py
+          python3 -m py_compile installer/zenova-installer.py installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py config/includes.chroot/usr/lib/zenova/installer_gui.py config/includes.chroot/usr/lib/zenova/control_center.py config/includes.chroot/usr/lib/zenova/launcher.py config/includes.chroot/usr/lib/zenova/update_manager.py
           cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py
           python3 -m unittest discover -s tests -v
 
