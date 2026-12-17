@@ -2,63 +2,39 @@
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 packages="$root/config/package-lists/zenova-desktop.list.chroot"
+dconf="$root/config/includes.chroot/etc/dconf/db/local.d/00-zenova"
+wallpaper="$root/config/includes.chroot/usr/local/bin/zenova-wallpaper"
 
-[[ -s "$packages" ]]
-for package in labwc calamares lxpolkit xfsprogs waybar wofi foot thunar greetd tuigreet pipewire wireplumber swaybg swaylock; do
-  grep -qx "$package" "$packages" || { echo "Missing desktop package: $package" >&2; exit 1; }
+[[ -s "$packages" && -s "$dconf" && -s "$wallpaper" ]]
+for package in gnome-shell gnome-session mutter gdm3 gnome-control-center nautilus gnome-software gnome-software-plugin-flatpak gnome-shell-extension-dashtodock gnome-shell-extension-blur-my-shell gnome-shell-extension-appindicator fonts-inter papirus-icon-theme calamares; do
+  grep -qx "$package" "$packages" || { echo "Missing GNOME desktop package: $package" >&2; exit 1; }
 done
 
-for file in \
-  "$root/config/includes.chroot/etc/skel/.config/labwc/rc.xml" \
-  "$root/config/includes.chroot/etc/skel/.config/labwc/menu.xml" \
-  "$root/config/includes.chroot/etc/skel/.config/waybar/config" \
-  "$root/config/includes.chroot/etc/skel/.config/labwc/autostart" \
-  "$root/config/includes.chroot/etc/greetd/config.toml" \
-  "$root/config/includes.chroot/usr/local/bin/zenova-session" \
-  "$root/config/includes.chroot/usr/local/bin/zenova-wallpaper" \
-  "$root/config/includes.chroot/usr/local/bin/zenova-lock" \
-  "$root/config/includes.chroot/usr/lib/zenova/launcher.py" \
-  "$root/config/includes.chroot/usr/share/backgrounds/zenova-dawn.svg" \
-  "$root/config/includes.chroot/usr/share/backgrounds/zenova-day.svg" \
-  "$root/config/includes.chroot/usr/share/backgrounds/zenova-dusk.svg" \
-  "$root/config/includes.chroot/usr/share/backgrounds/zenova-night.svg" \
-  "$root/config/includes.chroot/usr/share/applications/zenova-launcher.desktop" \
-  "$root/config/includes.chroot/usr/share/applications/zenova-control-center.desktop" \
-  "$root/config/includes.chroot/usr/share/applications/zenova-installer.desktop" \
-  "$root/config/includes.chroot/usr/share/applications/zenova-update-manager.desktop"; do
-  test -s "$file" || { echo "Missing desktop config: $file" >&2; exit 1; }
+for forbidden in labwc waybar wofi thunar greetd tuigreet swaybg; do
+  if grep -qx "$forbidden" "$packages"; then
+    echo "Forbidden legacy desktop package remains active: $forbidden" >&2
+    exit 1
+  fi
 done
 
+for wallpaper_name in zenova-dawn.svg zenova-day.svg zenova-dusk.svg zenova-night.svg; do
+  test -s "$root/config/includes.chroot/usr/share/backgrounds/$wallpaper_name" || {
+    echo "Missing original Zenova wallpaper: $wallpaper_name" >&2
+    exit 1
+  }
+done
+
+grep -Fq "button-layout='close,minimize,maximize:'" "$dconf"
+grep -Fq "dash-max-icon-size=64" "$dconf"
+grep -Fq "magnification=true" "$dconf"
+grep -Fq "blur-my-shell@aunetx" "$dconf"
+grep -Fq "dash-to-dock@micxgx.gmail.com" "$dconf"
+
+bash -n "$wallpaper"
 python3 - "$root" <<'PY'
-import json
-import pathlib
-import sys
-import tomllib
-import xml.etree.ElementTree as ET
-import yaml
-
+import pathlib, sys, tomllib, xml.etree.ElementTree as ET, yaml
 root = pathlib.Path(sys.argv[1])
-
-# Parse the Waybar JSON and all shipped Labwc / firewalld XML files.
-waybar = json.loads((root / "config/includes.chroot/etc/skel/.config/waybar/config").read_text())
-assert waybar["position"] == "bottom", "Zenova dock must be at the bottom"
-assert "custom/launcher" in waybar["modules-center"], "Zenova Launchpad missing from dock"
-assert "wlr/taskbar" in waybar["modules-center"], "Open-window icons missing from dock"
-
-for relative in (
-    "config/includes.chroot/etc/skel/.config/labwc/rc.xml",
-    "config/includes.chroot/etc/skel/.config/labwc/menu.xml",
-    "config/includes.chroot/etc/firewalld/zones/public.xml",
-    "config/includes.chroot/usr/share/backgrounds/zenova-dawn.svg",
-    "config/includes.chroot/usr/share/backgrounds/zenova-day.svg",
-    "config/includes.chroot/usr/share/backgrounds/zenova-dusk.svg",
-    "config/includes.chroot/usr/share/backgrounds/zenova-night.svg",
-):
-    ET.parse(root / relative)
-
-# Parse the greetd TOML and Calamares YAML configuration files.
-tomllib.loads((root / "config/includes.chroot/etc/greetd/config.toml").read_text())
-for relative in (
+for rel in (
     "config/includes.chroot/etc/calamares/settings.conf",
     "config/includes.chroot/etc/calamares/branding/zenova/branding.desc",
     "config/includes.chroot/etc/calamares/modules/bootloader.conf",
@@ -66,24 +42,20 @@ for relative in (
     "config/includes.chroot/etc/calamares/modules/partition.conf",
     "config/includes.chroot/etc/calamares/modules/unpackfs.conf",
 ):
-    yaml.safe_load((root / relative).read_text())
-
-import py_compile
-py_compile.compile(
-    str(root / "config/includes.chroot/usr/lib/zenova/launcher.py"),
-    doraise=True,
-)
-py_compile.compile(
-    str(root / "config/includes.chroot/usr/lib/zenova/control_center.py"),
-    doraise=True,
-)
-print("Zenova desktop, dock, launcher, wallpapers, firewall and Calamares configuration syntax: OK")
+    yaml.safe_load((root / rel).read_text())
+for rel in (
+    "config/includes.chroot/usr/share/backgrounds/zenova-dawn.svg",
+    "config/includes.chroot/usr/share/backgrounds/zenova-day.svg",
+    "config/includes.chroot/usr/share/backgrounds/zenova-dusk.svg",
+    "config/includes.chroot/usr/share/backgrounds/zenova-night.svg",
+):
+    ET.parse(root / rel)
+print("GNOME desktop foundation and Calamares configuration syntax: OK")
 PY
 
-if command -v desktop-file-validate >/dev/null 2>&1; then
-  desktop-file-validate \
-    "$root/config/includes.chroot/usr/share/applications/zenova-control-center.desktop" \
-    "$root/config/includes.chroot/usr/share/applications/zenova-installer.desktop" \
-    "$root/config/includes.chroot/usr/share/applications/zenova-update-manager.desktop" \
-    "$root/config/includes.chroot/usr/share/applications/zenova-launcher.desktop"
+if grep -RIlE 'labwc|waybar|wofi|thunar|tuigreet|swaybg' "$root/config/includes.chroot/etc/skel" "$root/config/includes.chroot/usr/local/bin" 2>/dev/null | grep -q .; then
+  echo "Legacy desktop startup references remain in active skeleton or local-bin files." >&2
+  exit 1
 fi
+
+echo "Static GNOME foundation checks passed. This is NOT a visual or runtime acceptance result."

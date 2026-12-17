@@ -1,8 +1,0 @@
-#!/bin/sh
-# Establish a predictable Wayland session environment before starting labwc.
-set -eu
-export XDG_SESSION_TYPE=wayland
-export XDG_SESSION_DESKTOP=labwc
-export XDG_CURRENT_DESKTOP=labwc
-export MOZ_ENABLE_WAYLAND=1
-exec labwc

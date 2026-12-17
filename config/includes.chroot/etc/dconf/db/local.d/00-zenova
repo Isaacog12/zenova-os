@@ -1,0 +1,32 @@
+[org/gnome/desktop/interface]
+font-name='Inter 10'
+document-font-name='Inter 10'
+monospace-font-name='Monospace 10'
+icon-theme='Papirus-Dark'
+color-scheme='prefer-dark'
+enable-animations=true
+
+[org/gnome/desktop/wm/preferences]
+button-layout='close,minimize,maximize:'
+
+[org/gnome/shell]
+enabled-extensions=['dash-to-dock@micxgx.gmail.com', 'blur-my-shell@aunetx', 'ubuntu-appindicators@ubuntu.com']
+
+[org/gnome/shell/extensions/dash-to-dock]
+dock-position='BOTTOM'
+extend-height=false
+dock-fixed=false
+autohide=true
+intellihide=true
+dash-max-icon-size=64
+apply-custom-theme=true
+transparency-mode='FIXED'
+background-opacity=0.35
+customize-alphas=true
+min-alpha=0.25
+max-alpha=0.55
+icon-size-fixed=false
+show-show-apps-button=true
+show-trash=true
+show-mounts=false
+show-favorites=true

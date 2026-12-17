@@ -1,39 +1,96 @@
 # Zenova Architecture
 
-## Platform
-- Target: x86-64 UEFI systems; legacy BIOS support evaluated separately.
-- Base: Debian 13 (Trixie), tracking Debian security updates.
-- Kernel: Debian-supported kernel initially; newer hardware-enablement kernels only after qualification.
-- Init: systemd.
-- Graphics: Wayland with XWayland compatibility.
-- Desktop: custom Zenova shell assembled from lightweight components; avoid heavyweight dependencies on 4 GB systems.
+## Desktop architecture decision — GNOME Shell + Mutter
 
-## Memory profiles
-### 4 GB profile
-- No Android container by default.
-- No always-on file indexer by default.
-- Minimize startup services and desktop effects.
-- Enable and test zram.
-- Use low-memory application defaults where possible.
+**Selected architecture: Option A, GNOME Shell + Mutter with GNOME Shell extensions and Zenova-owned shell components.**
 
-### 8 GB and above
-- Offer optional desktop conveniences and compatibility tools.
-- Android runtime remains opt-in because it can consume substantial memory.
+This replaces the previous labwc + Waybar + Wofi desktop. That stack was a lightweight Linux desktop, not a coherent macOS-class desktop shell. It is removed as an active runtime dependency.
 
-## Graphics
-- Boot with software rendering when hardware acceleration is unavailable.
-- Prefer open-source kernel and Mesa drivers.
-- Detect supported Intel, AMD and NVIDIA devices.
-- Do not require a discrete GPU.
-- Disable expensive blur, animations and compositing effects on weak hardware.
+### Why GNOME first
 
-## Application compatibility
-- Linux: Debian packages, Flatpak and AppImage.
-- Windows: optional Wine/Proton; not every application, driver or anti-cheat system will work.
-- Android: optional Waydroid or maintained alternative; availability is hardware- and kernel-dependent.
+- Mutter supplies a mature compositor, Wayland session, workspaces, display handling, fractional-scaling foundations and window management.
+- GNOME Shell provides a single integrated shell surface for the top panel, overview, notifications, quick settings and extension points.
+- Debian Trixie provides maintained packages for GNOME Shell, Dash to Dock, Blur My Shell and AppIndicator support.
+- Nautilus is the maintained GNOME file manager and can be themed and extended without retaining Thunar.
+- GNOME is a lower-risk starting point than replacing the compositor and writing a complete shell, particularly for a Debian live image and laptop hardware.
 
-## Updates
-- Authenticated Debian repositories only.
-- Zenova repository metadata and release artifacts must be signed.
-- Verify updates before applying; maintain a recovery path.
-- Never disable package signature verification to work around repository errors.
+This is a foundation decision, **not a claim that the current desktop already matches macOS**.
+
+### Shell composition
+
+- Compositor/window manager: Mutter.
+- Desktop shell: GNOME Shell.
+- Dock baseline: Dash to Dock, configured as a floating bottom dock with 64 px base icons, autohide and magnification enabled.
+- Blur: Blur My Shell, with custom tuning after runtime testing.
+- System indicator compatibility: AppIndicator extension.
+- File manager: Nautilus.
+- Settings and application installation: GNOME Control Center and GNOME Software.
+- Typography: Inter.
+- Open icon foundation: Papirus, with Zenova-owned application artwork and a separately licensed icon pack where required.
+- Theme: Zenova-owned GTK/GNOME Shell theme; no Apple assets or fonts.
+- Wallpapers: original Zenova assets; existing time-aware wallpaper selection is retained and migrated to GNOME's wallpaper settings.
+
+### Required Zenova-owned shell work
+
+GNOME's stock top bar, overview, dock and quick settings are not the final visual target. Zenova must add and maintain custom GNOME Shell extensions/components for:
+- 24 px translucent menu bar and app-name/menu integration.
+- Custom Control Centre and Notification Centre styling/behaviour.
+- Launchpad-style full-screen application grid with paging and search.
+- Traffic-light window controls and matching titlebar treatment.
+- Dock icon sizing, magnification, bounce, running indicators, Trash and drag reordering.
+- Spotlight-style Super+Space search and macOS-like shortcut mapping.
+- Unified light/dark appearance and responsive spacing.
+
+GNOME does not provide a universal macOS-style global application menu for every GTK4/Wayland application. The global-menu bridge must be implemented and tested per supported application protocol; unsupported applications must be listed as a known gap rather than falsely described as complete.
+
+### Performance policy
+
+- Prefer hardware acceleration; detect and report software rendering.
+- Respect 4 GB RAM devices with a reduced-effects profile.
+- Enable smooth animations by default only where the GPU can sustain them.
+- Do not promise 60 fps on hardware that cannot render it; measure frame pacing on the hardware matrix.
+- Validate fractional scaling at 100%, 125%, 150% and 200% where supported by the display/GPU stack.
+
+## Base platform
+
+- Debian 13 (Trixie), amd64.
+- systemd, live-build, Calamares and GRUB.
+- Wayland session on GNOME/Mutter; XWayland for legacy applications.
+- APT and Flatpak for applications; fwupd for supported firmware.
+- Btrfs is the intended installed root filesystem for snapshot-backed updates; installer and rollback support remain release blockers until tested.
+
+## Update architecture
+
+- Debian security updates remain limited to Debian security origins.
+- Zenova-owned packages are versioned .deb packages from a signed Zenova APT repository.
+- APT InRelease/Release signatures and package checksums are mandatory.
+- Flathub is the application source for Flatpak apps; PackageKit/GNOME Software provides the frontend.
+- Snapper/Btrfs snapshots must be created before OS transactions, and boot-time rollback must be proven before enabling unattended Zenova upgrades.
+- No signing private key may be committed to this repository.
+
+## Installer safety boundary
+
+Calamares remains the installer framework for now. The read-only Zenova storage planner is not an installer executor. Any automatic free-space installation path must:
+1. Identify the selected disk and free extent by stable device identity and exact byte ranges.
+2. Refuse to proceed if the partition table changes after preview.
+3. Never resize, format or overwrite a detected Windows partition.
+4. Reuse, never format, the existing EFI System Partition in dual-boot mode.
+5. Show a human-readable operation plan and obtain a separate confirmation before writes.
+6. Be exercised against disposable UEFI and BIOS virtual disks before hardware installation.
+
+## Current known gaps
+
+This document records the target architecture only. The following are not yet proven:
+- Custom Zenova GNOME shell extensions and final macOS-like visual acceptance.
+- Global menu coverage for all applications.
+- QEMU visual screenshots and measured animation frame pacing.
+- USB boot directly into Zenova Setup with a hidden recovery menu.
+- Full-screen first-run installer autostart and setup flow.
+- Safe unallocated-space partition creation and Windows byte-for-byte preservation.
+- UEFI and legacy BIOS dual-boot installation.
+- Secure Boot signing/enrollment.
+- Signed Zenova APT repository publishing and key rotation.
+- Btrfs snapshot creation, boot menu rollback and tested recovery.
+- Software Update, Flatpak update and fwupd end-to-end acceptance tests.
+
+No item above may be marked complete without attached test logs and screenshots from the matching commit.

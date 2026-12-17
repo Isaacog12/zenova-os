@@ -5,6 +5,7 @@ stages:
 variables:
   DEBIAN_FRONTEND: noninteractive
   GIT_DEPTH: "1"
+  ZENOVA_SOURCE_BRANCH: "test-2-copy"
 
 default:
   image: debian:trixie
@@ -14,15 +15,14 @@ validate:
   stage: validate
   tags:
     - saas-linux-small-amd64
-  timeout: 20m
+  timeout: 30m
   script:
     - apt-get update
     - apt-get install -y --no-install-recommends git bash python3 python3-yaml desktop-file-utils ca-certificates
-    # Always validate the intended GitHub development branch, never the default branch.
-    - git clone --depth 1 --branch test-2 https://github.com/Isaacog12/zenova-os.git "$CI_PROJECT_DIR/zenova-source"
+    - git clone --depth 1 --branch "$ZENOVA_SOURCE_BRANCH" https://github.com/Isaacog12/zenova-os.git "$CI_PROJECT_DIR/zenova-source"
     - cd "$CI_PROJECT_DIR/zenova-source" && git rev-parse HEAD > "$CI_PROJECT_DIR/zenova-source-sha.txt"
     - cd "$CI_PROJECT_DIR/zenova-source" && bash -n scripts/check-build-host.sh && bash -n scripts/verify-checksum.sh && bash -n scripts/validate-desktop.sh && bash -n scripts/install-windows-compat.sh && bash -n scripts/install-android-compat.sh && bash -n scripts/validate-security.sh && bash -n scripts/zenova-hardware-report.sh && bash -n scripts/diagnose-live-build-runner.sh
-    - cd "$CI_PROJECT_DIR/zenova-source" && sh -n config/auto/config && sh -n config/hooks/normal/010-enable-greetd.hook.chroot && sh -n config/includes.chroot/etc/skel/.config/labwc/autostart && sh -n config/includes.chroot/usr/local/bin/zenova-session && sh -n config/includes.chroot/usr/local/bin/zenova-wallpaper && sh -n config/includes.chroot/usr/local/bin/zenova-lock
+    - cd "$CI_PROJECT_DIR/zenova-source" && sh -n config/auto/config && sh -n config/hooks/normal/010-enable-greetd.hook.chroot && sh -n config/includes.chroot/usr/local/bin/zenova-wallpaper
     - cd "$CI_PROJECT_DIR/zenova-source" && test -s config/package-lists/zenova-base.list.chroot && test -s config/package-lists/zenova-desktop.list.chroot
     - cd "$CI_PROJECT_DIR/zenova-source" && bash scripts/validate-desktop.sh
     - cd "$CI_PROJECT_DIR/zenova-source" && bash scripts/validate-security.sh
@@ -43,19 +43,16 @@ build-iso:
     - job: validate
       artifacts: true
   when: manual
-  allow_failure: true
+  allow_failure: false
   script:
     - apt-get update
     - apt-get install -y --no-install-recommends git bash ca-certificates curl live-build debootstrap squashfs-tools xorriso
-    # GitLab's /builds workspace is commonly nodev; use /work for debootstrap and the live-build chroot.
     - mkdir -p /work/zenova-device-probe
     - cp -a /dev/null /work/zenova-device-probe/null
     - 'test -c /work/zenova-device-probe/null && ( : > /work/zenova-device-probe/null )'
-    - echo "TEMP_FILESYSTEM_DEVICE_NODE=WORKS"
     - rm -rf /work/zenova-device-probe
     - mkdir -p "/work/zenova-build-${CI_JOB_ID}"
-    # Build the exact GitHub commit that passed the validation job.
-    - git clone --depth 1 --branch test-2 https://github.com/Isaacog12/zenova-os.git "/work/zenova-build-${CI_JOB_ID}/source"
+    - git clone --depth 1 --branch "$ZENOVA_SOURCE_BRANCH" https://github.com/Isaacog12/zenova-os.git "/work/zenova-build-${CI_JOB_ID}/source"
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && git fetch --depth 1 origin "$(cat "$CI_PROJECT_DIR/zenova-source-sha.txt")" && git checkout --detach "$(cat "$CI_PROJECT_DIR/zenova-source-sha.txt")"
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb config noauto --distribution trixie --architectures amd64 --binary-images iso-hybrid --image-name zenova-live-amd64 --checksums sha256 --iso-application "Zenova OS" --iso-publisher "Zenova Project" --iso-volume "ZENOVA_01" --debian-installer false --archive-areas "main contrib non-free non-free-firmware" --firmware-chroot true --apt-secure true --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor"
     - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb bootstrap
@@ -69,10 +66,10 @@ build-iso:
     - test -n "$ISO_FILE" && test -s "$ISO_FILE"
     - PACKAGE_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/zenova-iso/${CI_PIPELINE_ID}"
     - 'curl --fail --show-error --location --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$ISO_FILE" "${PACKAGE_URL}/$(basename "$ISO_FILE")"'
-    - 'printf "Zenova source commit: %s\\nZenova ISO package: %s\\n" "$(cat "$CI_PROJECT_DIR/zenova-source-sha.txt")" "$PACKAGE_URL" > "$CI_PROJECT_DIR/zenova-iso/DOWNLOAD.txt"'
+    - printf "Zenova source commit: %s\nZenova ISO package: %s\n" "$(cat "$CI_PROJECT_DIR/zenova-source-sha.txt")" "$PACKAGE_URL" > "$CI_PROJECT_DIR/zenova-iso/DOWNLOAD.txt"
     - rm -rf "/work/zenova-build-${CI_JOB_ID}"
   artifacts:
-    name: "zenova-live-amd64-${CI_COMMIT_SHORT_SHA}"
+    name: "zenova-live-amd64-test-2-copy-${CI_COMMIT_SHORT_SHA}"
     paths:
       - "zenova-iso/SHA256SUMS"
       - "zenova-iso/DOWNLOAD.txt"
