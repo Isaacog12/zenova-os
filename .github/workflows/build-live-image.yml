@@ -50,7 +50,7 @@ jobs:
           bash -n scripts/zenova-hardware-report.sh
           bash -n scripts/diagnose-live-build-runner.sh
           sh -n config/auto/config
-          sh -n config/hooks/normal/010-enable-greetd.hook.chroot
+          sh -n config/hooks/normal/010-enable-gdm.hook.chroot
           sh -n config/includes.chroot/usr/local/bin/zenova-wallpaper
           bash scripts/validate-desktop.sh
           bash scripts/validate-security.sh

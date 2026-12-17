@@ -1,73 +1,76 @@
 # Zenova Development Roadmap
 
-Status reflects source code committed to the `test-2` development branch; it
-does not imply a successful build or runtime test. CI and QEMU validation
-remain release gates.
+This roadmap tracks the test-2-copy redesign. A checked box means source
+exists; it does not mean a runtime or release test passed. Visual and disk
+safety requirements require recorded QEMU evidence.
 
-## M0 — Repository and build foundation
-- [x] Initial architecture, security, hardware and installer specifications
-- [x] Debian 13 live-build configuration and package profiles
-- [ ] GitHub-hosted validation runner starts (recent attempts ended before job steps)
-- [ ] test-2 validation suite passes
-- [ ] First manually approved ISO build succeeds
-- [ ] Boot test in QEMU documented
+## M0 — Platform and build foundation
+- [x] Debian 13 live-build foundation
+- [x] New development branch isolated from main and test-2
+- [x] GitHub Actions and GitLab configured to target test-2-copy
+- [x] Architecture decision: GNOME Shell + Mutter
+- [x] Remove labwc/Waybar/Wofi as active desktop packages and startup configuration
+- [x] Install pinned Dash2Dock Animated extension source with SHA-256 verification
+- [ ] CI validation completes on a runner
+- [ ] Reproducible development ISO build
+- [ ] QEMU/OVMF boot test and screenshots
 
-## M1 — Usable live desktop
-- [x] Select lightweight Wayland compositor and panel (labwc + Waybar)
-- [x] Launcher, terminal, file manager, notification daemon and session defaults
-- [x] Zenova dark theme baseline and SVG application icon
-- [x] Zenova Control Center first GTK4 implementation
-- [ ] Login/session lifecycle validated in QEMU
-- [ ] Keyboard, touchpad, display, audio, network and Bluetooth tested
-- [ ] 4 GB memory profile measured and tuned
-- [ ] Software-rendering fallback validated on real hardware
+## M1 — Zenova macOS-class desktop
+- [x] GNOME Shell + Mutter base packages
+- [x] Inter font and Papirus open icon theme baseline
+- [x] GNOME dconf profile and left-side window-button layout
+- [x] Dash2Dock Animated baseline with 64 px icons, hover magnification, launch animation and Trash setting
+- [x] Preserve original time-aware wallpaper service, migrated to GNOME settings
+- [ ] 24 px translucent menu bar with focused application and global-menu bridge
+- [ ] Custom Launchpad with full-screen paging, search and transitions
+- [ ] Custom Control Centre and Notification Centre styling/behaviour
+- [ ] Verified traffic-light window chrome, hover glyphs and window transitions
+- [ ] Finder-style Nautilus layout and iconography
+- [ ] Mission Control, Spotlight and Super-key shortcut mapping
+- [ ] Auto light/dark theme and fractional-scaling matrix
+- [ ] QEMU screenshots for every required desktop surface
+- [ ] Measured animation frame pacing on representative hardware
 
-## M2 — Safe installer
-- [x] Read-only hardware and whole-disk inventory implementation
-- [x] Non-destructive storage-plan preview implementation
-- [x] Calamares packages, manual partitioning configuration and launcher included
-- [x] Unit tests written for mounted/read-only/small-disk refusal and erase acknowledgement
-- [ ] CI test run succeeds
-- [ ] Calamares installation validated in QEMU
-- [ ] Dual boot alongside Windows validated in QEMU
-- [ ] Transaction and data-preservation behavior reviewed
-- [ ] LUKS2 encryption
-- [ ] Explicit per-operation destructive confirmations
-- [ ] UEFI bootloader installation and recovery
+## M2 — USB boot and setup experience
+- [ ] Single default USB boot entry, quiet Zenova splash and hidden recovery menu
+- [ ] Live autologin isolated to installer media only
+- [ ] Full-screen branded Setup Assistant
+- [ ] Language, keyboard, Wi-Fi, disk, account, progress and restart screens
+- [ ] Installer first-run account creation and post-install welcome flow
 
-**Important:** Calamares is configured as the graphical installer but has not
-passed end-to-end QEMU validation. The separate Python storage planner is
-preview-only; it cannot partition, format, encrypt, copy the operating system
-or install a bootloader.
+## M3 — Safe dual-boot installer
+- [x] Calamares framework and branding files retained
+- [x] Read-only disk inventory and plan preview retained
+- [ ] Visual free-space selection for the 500 GB / Windows 200 GB test disk
+- [ ] Transaction executor with stable device/partition identity revalidation
+- [ ] Create Zenova root/swap only inside the selected unallocated extent
+- [ ] Windows NTFS partition hash unchanged after install
+- [ ] Reuse EFI System Partition without formatting
+- [ ] UEFI and legacy BIOS dual-boot entries verified
+- [ ] BitLocker, Fast Startup/hibernation and low-space warnings
+- [ ] Secure Boot signed shim or clear unsupported-state guidance
+- [ ] QEMU install and reboot test with retained logs/screenshots
 
-## M3 — Security and updates
-- [x] AppArmor enabled in live and installed-system boot parameters
-- [x] AppArmor service enabled for installed systems
-- [x] Conservative sysctl hardening defaults
-- [x] Firewalld service enabled by the image hook
-- [x] Public firewall zone drops unsolicited inbound traffic by default
-- [x] Security design and installer safety invariants documented
-- [ ] Verify AppArmor enforcement and firewall behavior in a booted image
-- [ ] Zenova signed update repository and metadata
-- [ ] Signed release manifests and key rotation/recovery plan
-- [ ] AppArmor profiles for Zenova-owned services
-- [ ] Secure Boot signing/key enrollment and recovery tests
-- [ ] SBOM, vulnerability scanning and dependency review
+**Safety status:** the current Python storage planner is read-only. It cannot
+partition, format, copy the operating system or install a bootloader. Do not
+use it as an installer or test it against a physical disk.
 
-## M4 — Applications and compatibility
-- [x] GNOME Software package center with Debian and Flatpak plugins included
-- [x] Optional Wine/Winetricks installation script
-- [ ] Configure and verify a default Flatpak remote
-- [ ] AppImage integration and FUSE compatibility tests
-- [ ] Wine installer and representative Windows app tests
-- [ ] Proton/Steam opt-in and GPU support tests
-- [x] Optional Waydroid installation script using Debian Trixie backports, binder check and low-memory warning
-- [ ] Android runtime boot and APK compatibility tests
+## M4 — Software Update and App Store
+- [ ] Zenova signed APT repository and release publishing CI
+- [ ] Zenova-owned versioned .deb packages
+- [ ] Public signing key included; private key only in CI secrets
+- [ ] Debian security-only unattended upgrades retained
+- [ ] Btrfs root, Snapper snapshots and tested boot-time rollback
+- [ ] Software Update panel with stable/beta channels and restart scheduling
+- [ ] GNOME Software/PackageKit + Flathub install and update acceptance
+- [ ] Flatpak background-update preference and dock update badge
+- [ ] fwupd firmware updates in the same panel
+- [ ] QEMU older-to-newer upgrade and rollback tests
 
 ## M5 — Release qualification
-- [ ] Hardware test matrix across Intel, AMD, NVIDIA and software rendering
-- [ ] Upgrade, rollback and recovery tests
-- [ ] Installer data-preservation tests using disposable virtual disks
-- [ ] Independent security review
-- [ ] Reproducible release build, checksums and signed artifacts
-- [ ] Alpha, Beta and Stable release criteria met
+- [ ] UEFI and BIOS VM matrix
+- [ ] Hardware matrix for Intel, AMD, NVIDIA and software rendering
+- [ ] Windows byte-preservation proof
+- [ ] Recovery and interrupted-update tests
+- [ ] Security review, SBOM and vulnerability scan
+- [ ] Signed ISO, checksums and reproducible release

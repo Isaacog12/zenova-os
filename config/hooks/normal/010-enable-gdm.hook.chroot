@@ -4,7 +4,6 @@
 set -eu
 
 EXTENSION_UUID="dash2dock-lite@icedman.github.com"
-EXTENSION_VERSION="v50.1"
 EXTENSION_URL="https://github.com/icedman/dash2dock-lite/releases/download/v50.1/dash2dock-lite%40icedman.github.com.zip"
 EXTENSION_SHA256="40df45f7da7672031227b0ea70ab94495c603ab92e373c09a3a1328ad31cfa64"
 tmp="$(mktemp -d)"

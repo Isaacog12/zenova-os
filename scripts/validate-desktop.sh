@@ -5,14 +5,14 @@ packages="$root/config/package-lists/zenova-desktop.list.chroot"
 dconf="$root/config/includes.chroot/etc/dconf/db/local.d/00-zenova"
 profile="$root/config/includes.chroot/etc/dconf/profile/user"
 wallpaper="$root/config/includes.chroot/usr/local/bin/zenova-wallpaper"
-hook="$root/config/hooks/normal/010-enable-greetd.hook.chroot"
+hook="$root/config/hooks/normal/010-enable-gdm.hook.chroot"
 
 [[ -s "$packages" && -s "$dconf" && -s "$profile" && -s "$wallpaper" && -s "$hook" ]]
-for package in gnome-shell gnome-session mutter gdm3 gnome-control-center nautilus gnome-software gnome-software-plugin-flatpak gnome-shell-extension-blur-my-shell gnome-shell-extension-appindicator fonts-inter papirus-icon-theme calamares unzip; do
+for package in gnome-shell gnome-session mutter gdm3 gnome-control-center nautilus gnome-software gnome-software-plugin-flatpak gnome-shell-extension-blur-my-shell gnome-shell-extension-appindicator fonts-inter papirus-icon-theme calamares unzip dconf-cli libglib2.0-bin; do
   grep -qx "$package" "$packages" || { echo "Missing GNOME desktop package: $package" >&2; exit 1; }
 done
 
-for forbidden in labwc waybar wofi thunar greetd tuigreet swaybg swaylock; do
+for forbidden in labwc waybar wofi thunar greetd tuigreet swaybg swaylock mako-notifier wdisplays; do
   if grep -qx "$forbidden" "$packages"; then
     echo "Forbidden legacy desktop package remains active: $forbidden" >&2
     exit 1
