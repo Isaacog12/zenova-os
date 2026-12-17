@@ -10,13 +10,16 @@ current installer is experimental and has not yet been qualified for physical us
 
 1. Create a UEFI VM with a blank 40 GiB virtual disk. Boot the Zenova ISO and
    confirm **Install Zenova** launches Calamares.
-2. Select manual partitioning. Create an EFI System Partition and an ext4 root
-   partition on the blank virtual disk. Review the format list before committing.
+2. Select **Manual partitioning** only. Do not use automatic Alongside, Replace
+   or Erase modes until those paths are separately validated. Create an EFI System
+   Partition and an ext4 root partition on the blank virtual disk. Review the
+   format list before committing.
 3. Complete installation, reboot without the ISO, and verify Zenova boots from
    the virtual disk.
 4. Create a separate UEFI test VM with Windows installed on a disposable virtual
    disk. Shrink its NTFS partition inside Windows and leave unallocated space.
-5. Boot Zenova, select only that unallocated space for the Linux root partition,
+5. Boot Zenova, use **Manual partitioning**, and select only that unallocated
+   space for the Linux root partition,
    mount the existing EFI System Partition at `/boot/efi`, and leave its format
    checkbox disabled. Do not select Windows or recovery partitions for formatting.
 6. Complete installation and verify both Windows Boot Manager and Zenova appear
