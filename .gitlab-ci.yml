@@ -22,7 +22,7 @@ validate:
     - git clone --depth 1 --branch test-2 https://github.com/Isaacog12/zenova-os.git "$CI_PROJECT_DIR/zenova-source"
     - cd "$CI_PROJECT_DIR/zenova-source" && git rev-parse HEAD > "$CI_PROJECT_DIR/zenova-source-sha.txt"
     - cd "$CI_PROJECT_DIR/zenova-source" && bash -n scripts/check-build-host.sh && bash -n scripts/verify-checksum.sh && bash -n scripts/validate-desktop.sh && bash -n scripts/install-windows-compat.sh && bash -n scripts/install-android-compat.sh && bash -n scripts/validate-security.sh && bash -n scripts/zenova-hardware-report.sh && bash -n scripts/diagnose-live-build-runner.sh
-    - cd "$CI_PROJECT_DIR/zenova-source" && sh -n config/auto/config
+    - cd "$CI_PROJECT_DIR/zenova-source" && sh -n config/auto/config && sh -n config/hooks/normal/010-enable-greetd.hook.chroot && sh -n config/includes.chroot/etc/skel/.config/labwc/autostart
     - cd "$CI_PROJECT_DIR/zenova-source" && test -s config/package-lists/zenova-base.list.chroot && test -s config/package-lists/zenova-desktop.list.chroot
     - cd "$CI_PROJECT_DIR/zenova-source" && bash scripts/validate-desktop.sh
     - cd "$CI_PROJECT_DIR/zenova-source" && bash scripts/validate-security.sh
