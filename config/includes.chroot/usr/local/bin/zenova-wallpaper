@@ -1,0 +1,69 @@
+#!/bin/sh
+# Zenova wallpaper manager: time-based themes plus manual presets.
+set -eu
+
+WALLPAPER_DIR="/usr/share/backgrounds"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/zenova"
+MODE_FILE="$CONFIG_DIR/wallpaper-mode"
+
+wallpaper_for() {
+  mode="$1"
+  case "$mode" in
+    dawn) printf '%s\n' "$WALLPAPER_DIR/zenova-dawn.svg" ;;
+    day) printf '%s\n' "$WALLPAPER_DIR/zenova-day.svg" ;;
+    dusk) printf '%s\n' "$WALLPAPER_DIR/zenova-dusk.svg" ;;
+    night) printf '%s\n' "$WALLPAPER_DIR/zenova-night.svg" ;;
+    auto)
+      hour="$(date +%H)"
+      hour=$((10#$hour))
+      if [ "$hour" -ge 5 ] && [ "$hour" -lt 8 ]; then
+        printf '%s\n' "$WALLPAPER_DIR/zenova-dawn.svg"
+      elif [ "$hour" -ge 8 ] && [ "$hour" -lt 17 ]; then
+        printf '%s\n' "$WALLPAPER_DIR/zenova-day.svg"
+      elif [ "$hour" -ge 17 ] && [ "$hour" -lt 20 ]; then
+        printf '%s\n' "$WALLPAPER_DIR/zenova-dusk.svg"
+      else
+        printf '%s\n' "$WALLPAPER_DIR/zenova-night.svg"
+      fi
+      ;;
+    *) return 1 ;;
+  esac
+}
+
+read_mode() {
+  if [ -s "$MODE_FILE" ]; then
+    cat "$MODE_FILE"
+  else
+    printf '%s\n' auto
+  fi
+}
+
+apply_wallpaper() {
+  selected="$(wallpaper_for "$(read_mode)")"
+  [ -s "$selected" ] || selected="$WALLPAPER_DIR/zenova.svg"
+  pkill -x swaybg 2>/dev/null || true
+  swaybg -i "$selected" -m fill >/dev/null 2>&1 &
+}
+
+case "${1:---watch}" in
+  --set)
+    case "${2:-}" in dawn|day|dusk|night|auto) mode="$2" ;; *) echo "Usage: zenova-wallpaper --set dawn|day|dusk|night|auto" >&2; exit 2 ;; esac
+    mkdir -p "$CONFIG_DIR"
+    printf '%s\n' "$mode" > "$MODE_FILE"
+    apply_wallpaper
+    ;;
+  --watch)
+    previous=""
+    while :; do
+      selected="$(wallpaper_for "$(read_mode)")"
+      [ -s "$selected" ] || selected="$WALLPAPER_DIR/zenova.svg"
+      if [ "$selected" != "$previous" ]; then
+        pkill -x swaybg 2>/dev/null || true
+        swaybg -i "$selected" -m fill >/dev/null 2>&1 &
+        previous="$selected"
+      fi
+      sleep 60
+    done
+    ;;
+  *) echo "Usage: zenova-wallpaper [--watch|--set MODE]" >&2; exit 2 ;;
+esac
