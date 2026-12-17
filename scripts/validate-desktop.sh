@@ -83,5 +83,6 @@ if command -v desktop-file-validate >/dev/null 2>&1; then
   desktop-file-validate \
     "$root/config/includes.chroot/usr/share/applications/zenova-control-center.desktop" \
     "$root/config/includes.chroot/usr/share/applications/zenova-installer.desktop" \
-    "$root/config/includes.chroot/usr/share/applications/zenova-update-manager.desktop"
+    "$root/config/includes.chroot/usr/share/applications/zenova-update-manager.desktop" \
+    "$root/config/includes.chroot/usr/share/applications/zenova-launcher.desktop"
 fi
