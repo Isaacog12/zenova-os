@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gio, Gtk, Gdk
+from gi.repository import Gio, Gtk, Gdk, Pango
 
 
 CSS = b"""
@@ -84,7 +84,7 @@ class ZenovaLauncher(Gtk.Application):
             content.append(icon)
             label = Gtk.Label(label=name)
             label.set_wrap(True)
-            label.set_ellipsize(3)
+            label.set_ellipsize(Pango.EllipsizeMode.END)
             content.append(label)
             card.set_child(content)
             card.connect("clicked", self.launch_app, app, window)
@@ -98,7 +98,7 @@ class ZenovaLauncher(Gtk.Application):
         window.present()
         search.grab_focus()
 
-    def filter_app(self, child):
+    def filter_app(self, child, _user_data=None):
         query = self.query.casefold().strip() if hasattr(self, "query") else ""
         return not query or query in child.get_name()
 
