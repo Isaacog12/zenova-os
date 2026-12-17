@@ -72,6 +72,8 @@ class TestTest2InstallAndUpdateFeatures(unittest.TestCase):
         self.assertIn("set -uo pipefail", validator)
         self.assertIn('Unattended-Upgrade::Automatic-Reboot "false";', validator)
         self.assertIn("Security validation failed", validator)
+        self.assertIn("GRUB_SECURITY", validator)
+        self.assertIn("Default public firewall zone", validator)
 
     def test_ci_pins_validation_and_requires_manual_iso_build(self):
         gitlab = (ROOT / ".gitlab-ci.yml").read_text()
