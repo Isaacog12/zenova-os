@@ -1,7 +1,8 @@
 # Zenova Development Roadmap
 
-Status reflects source code committed to `main`; it does not imply a successful
-build or runtime test. CI and QEMU validation remain release gates.
+Status reflects source code committed to the `test-2` development branch; it
+does not imply a successful build or runtime test. CI and QEMU validation
+remain release gates.
 
 ## M0 — Repository and build foundation
 - [x] Initial architecture, security, hardware and installer specifications
@@ -22,18 +23,20 @@ build or runtime test. CI and QEMU validation remain release gates.
 ## M2 — Safe installer
 - [x] Read-only hardware and whole-disk inventory implementation
 - [x] Non-destructive storage-plan preview implementation
+- [x] Calamares packages, manual partitioning configuration and launcher included
 - [x] Unit tests written for mounted/read-only/small-disk refusal and erase acknowledgement
 - [ ] CI test run succeeds
-- [ ] Graphical preview validated in QEMU
-- [ ] Transaction executor for partitioning and formatting
-- [ ] Dual boot alongside Windows
-- [ ] Manual partitioning and unallocated-space installation
+- [ ] Calamares installation validated in QEMU
+- [ ] Dual boot alongside Windows validated in QEMU
+- [ ] Transaction and data-preservation behavior reviewed
 - [ ] LUKS2 encryption
 - [ ] Explicit per-operation destructive confirmations
 - [ ] UEFI bootloader installation and recovery
 
-**Important:** the current installer is preview-only. It cannot partition, format,
-encrypt, copy the operating system or install a bootloader.
+**Important:** Calamares is configured as the graphical installer but has not
+passed end-to-end QEMU validation. The separate Python storage planner is
+preview-only; it cannot partition, format, encrypt, copy the operating system
+or install a bootloader.
 
 ## M3 — Security and updates
 - [x] AppArmor enabled in the live boot command line
