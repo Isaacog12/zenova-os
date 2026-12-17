@@ -100,7 +100,7 @@ class ControlCenter(Gtk.Application):
         self.stack.set_vexpand(True)
         pages = [
             ("overview", "Overview", self.overview_page()),
-            ("appearance", "Appearance", self.info_page("Appearance", "Zenova uses a dark Adwaita base theme. More theme controls will arrive in a later release.", [("Theme", "Adwaita Dark"), ("Icon set", "Adwaita"), ("Compositor", "labwc / Wayland")])),
+            ("appearance", "Appearance", self.appearance_page()),
             ("hardware", "Hardware", self.hardware_page()),
             ("security", "Security", self.security_page()),
             ("about", "About Zenova", self.about_page()),
@@ -205,6 +205,46 @@ class ControlCenter(Gtk.Application):
         box = self.page(title, description)
         for key, value in rows:
             box.append(self.card(key, value))
+        return box
+
+    def appearance_page(self):
+        box = self.page(
+            "Appearance",
+            "Choose a Zenova wallpaper. Automatic mode follows the local time: dawn, daytime, sunset and night.",
+        )
+        box.append(self.card("Desktop style", "Zenova dark glass theme with a floating application dock"))
+        title = Gtk.Label(label="Wallpaper")
+        title.set_xalign(0)
+        title.add_css_class("page-title")
+        box.append(title)
+        choices = Gtk.FlowBox()
+        choices.set_selection_mode(Gtk.SelectionMode.NONE)
+        choices.set_column_spacing(10)
+        choices.set_row_spacing(10)
+        for label, mode in [
+            ("Automatic day / night", "auto"),
+            ("Dawn", "dawn"),
+            ("Day", "day"),
+            ("Sunset", "dusk"),
+            ("Night", "night"),
+        ]:
+            button = Gtk.Button(label=label)
+            button.add_css_class("action")
+            button.connect(
+                "clicked",
+                lambda _button, selected=mode: launch(
+                    ["/usr/local/bin/zenova-wallpaper", "--set", selected]
+                ),
+            )
+            choices.append(button)
+        box.append(choices)
+        note = Gtk.Label(
+            label="Wallpaper selection is stored in your user settings. Automatic mode updates as the local time changes."
+        )
+        note.add_css_class("muted")
+        note.set_wrap(True)
+        note.set_xalign(0)
+        box.append(note)
         return box
 
     def hardware_page(self):
