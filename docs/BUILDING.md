@@ -10,7 +10,7 @@ free disk. The 4 GB laptop target is for running Zenova, not building the ISO.
 Install:
 ```bash
 sudo apt update
-sudo apt install live-build debootstrap squashfs-tools xorriso
+sudo apt install live-build debootstrap squashfs-tools xorriso python3-yaml desktop-file-utils
 ```
 
 From the repository root:
