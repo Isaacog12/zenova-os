@@ -6,6 +6,7 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BASE="$ROOT/config/package-lists/zenova-base.list.chroot"
 BOOT="$ROOT/config/auto/config"
+GRUB_SECURITY="$ROOT/config/includes.chroot/etc/default/grub.d/10-zenova-security.cfg"
 UPDATES="$ROOT/config/includes.chroot/etc/apt/apt.conf.d/20auto-upgrades"
 POLICY="$ROOT/config/includes.chroot/etc/apt/apt.conf.d/52zenova-security-upgrades"
 SYSCTL="$ROOT/config/includes.chroot/etc/sysctl.d/90-zenova-hardening.conf"
@@ -63,6 +64,7 @@ check_regex() {
 for item in \
   "$BASE|base package list" \
   "$BOOT|live-build boot configuration" \
+  "$GRUB_SECURITY|installed-system GRUB security configuration" \
   "$UPDATES|APT periodic updates configuration" \
   "$POLICY|APT security policy" \
   "$SYSCTL|kernel hardening configuration" \
@@ -78,10 +80,12 @@ for package in apparmor apparmor-utils firewalld unattended-upgrades; do
 done
 
 check_fixed "AppArmor is enabled in the live boot parameters" "$BOOT" "security=apparmor"
+check_fixed "AppArmor is enabled in installed-system GRUB parameters" "$GRUB_SECURITY" "security=apparmor"
 check_fixed "APT unattended upgrades are enabled" "$UPDATES" 'APT::Periodic::Unattended-Upgrade "1";'
 check_fixed "Debian security archive is configured" "$POLICY" 'distro_codename}-security'
 check_fixed "Automatic reboot is disabled" "$POLICY" 'Unattended-Upgrade::Automatic-Reboot "false";'
 check_regex "Kernel dmesg access is restricted" "$SYSCTL" '^[[:space:]]*kernel\.dmesg_restrict[[:space:]]*=[[:space:]]*1([[:space:]]|$)'
+check_fixed "AppArmor service is enabled by the image hook" "$HOOK" "systemctl enable apparmor.service"
 check_fixed "Firewalld is enabled by the image hook" "$HOOK" "systemctl enable firewalld.service"
 check_fixed "Default public firewall zone drops unsolicited inbound traffic" "$FIREWALL" '<zone target="DROP">'
 checks=$((checks + 1))
