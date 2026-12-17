@@ -1,0 +1,5 @@
+#!/bin/sh
+# Lock Zenova with the current desktop wallpaper and a clock.
+set -eu
+wallpaper="$(/usr/local/bin/zenova-wallpaper --current)"
+exec swaylock -f --clock --indicator --image "$wallpaper" --scaling fill
