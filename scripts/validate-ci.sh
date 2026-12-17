@@ -31,6 +31,6 @@ python3 -m py_compile installer/zenova-installer.py installer/storage.py \
   config/includes.chroot/usr/lib/zenova/launcher.py \
   config/includes.chroot/usr/lib/zenova/update_manager.py || fail "Python syntax validation" "installer/ and config/includes.chroot/usr/lib/zenova/"
 cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py || fail "installer storage source parity" "installer/storage.py:1 and config/includes.chroot/usr/lib/zenova/storage.py:1"
-python3 -m unittest discover -s tests -v || fail "Python unit tests" "tests/"
+mkdir -p artifacts\npython3 -m unittest discover -s tests -v 2>&1 | tee artifacts/test-report.txt || fail "Python unit tests" "tests/"
 
 echo "PASS: Stage-a source validation. Runtime/visual/disk-safety acceptance has NOT been performed."

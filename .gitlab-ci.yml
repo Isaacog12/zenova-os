@@ -18,13 +18,15 @@ lint-and-validate:
   script:
     - source .zenova-ci.env
     - 'test "$CI_COMMIT_REF_NAME" = "$ZENOVA_BRANCH" || { echo "Skipping: only $ZENOVA_BRANCH is supported (configured in .zenova-ci.env:3)."; exit 0; }'
-    - bash scripts/validate-ci.sh 2>&1 | tee validation.log
+    - mkdir -p artifacts
+    - bash scripts/validate-ci.sh 2>&1 | tee artifacts/validation.log
   artifacts:
     when: always
     expire_in: 14 days
     paths:
-      - validation.log
+      - artifacts/
       - scripts/collect-failure.sh
+      - stage-a-summary.md
   after_script:
     - |
       {
@@ -33,16 +35,9 @@ lint-and-validate:
         echo "| Requirement | Status | Evidence |"
         echo "|---|---|---|"
         if [ "$CI_JOB_STATUS" = "success" ]; then
-          echo "| Static source validation and unit tests | DONE if validation.log contains PASS | validation.log |"
+          echo "| Static source validation and unit tests | DONE — job passed | artifacts/validation.log |"
         else
-          echo "| Static source validation and unit tests | MISSING — inspect failure | validation.log |"
+          echo "| Static source validation and unit tests | MISSING — inspect failure | artifacts/validation.log |"
         fi
         echo "| Runtime installer, dual boot, updates and desktop screenshots | MISSING — later stages | QEMU evidence not yet produced |"
       } > stage-a-summary.md
-  artifacts:
-    when: always
-    expire_in: 14 days
-    paths:
-      - validation.log
-      - stage-a-summary.md
-      - scripts/collect-failure.sh
