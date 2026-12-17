@@ -36,7 +36,7 @@ class StoragePlanTests(unittest.TestCase):
         self.assertEqual(len(disks), 1)
         self.assertEqual(disks[0].wwn, "0x5000c500abcd1234")
         self.assertEqual(disks[0].stable_id(), "wwn:0x5000c500abcd1234")
-        self.assertIn("WWN", run.call_args.args[0])
+        self.assertIn("WWN", run.call_args.args[0][-1])
 
     def test_stable_id_prefers_wwn_over_serial(self):
         disk = sample_disk(wwn="0x5000c500abcd1234")
