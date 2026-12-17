@@ -17,6 +17,7 @@ on:
       - "installer/**"
       - "tests/**"
       - ".github/workflows/build-live-image.yml"
+      - ".gitlab-ci.yml"
 
 permissions:
   contents: read
