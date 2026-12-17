@@ -1,13 +1,13 @@
 # Zenova Development Roadmap
 
-This roadmap tracks the test-2-copy redesign. A checked box means source
+This roadmap tracks the isolated development branch declared in `.zenova-ci.env`. A checked box means source
 exists; it does not mean a runtime or release test passed. Visual and disk
 safety requirements require recorded QEMU evidence.
 
 ## M0 — Platform and build foundation
 - [x] Debian 13 live-build foundation
 - [x] New development branch isolated from main and test-2
-- [x] GitHub Actions and GitLab configured to target test-2-copy
+- [x] GitHub Actions and GitLab branch isolation driven by the central CI configuration
 - [x] Architecture decision: GNOME Shell + Mutter
 - [x] Remove labwc/Waybar/Wofi as active desktop packages and startup configuration
 - [x] Install pinned Dash2Dock Animated extension source with SHA-256 verification
