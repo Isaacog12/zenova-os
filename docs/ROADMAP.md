@@ -7,7 +7,9 @@ remain release gates.
 ## M0 — Repository and build foundation
 - [x] Initial architecture, security, hardware and installer specifications
 - [x] Debian 13 live-build configuration and package profiles
-- [ ] First CI image build succeeds (runner/build currently failing; diagnose)
+- [ ] GitHub-hosted validation runner starts (recent attempts ended before job steps)
+- [ ] test-2 validation suite passes
+- [ ] First manually approved ISO build succeeds
 - [ ] Boot test in QEMU documented
 
 ## M1 — Usable live desktop
