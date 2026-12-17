@@ -39,9 +39,11 @@ preview-only; it cannot partition, format, encrypt, copy the operating system
 or install a bootloader.
 
 ## M3 — Security and updates
-- [x] AppArmor enabled in the live boot command line
+- [x] AppArmor enabled in live and installed-system boot parameters
+- [x] AppArmor service enabled for installed systems
 - [x] Conservative sysctl hardening defaults
 - [x] Firewalld service enabled by the image hook
+- [x] Public firewall zone drops unsolicited inbound traffic by default
 - [x] Security design and installer safety invariants documented
 - [ ] Verify AppArmor enforcement and firewall behavior in a booted image
 - [ ] Zenova signed update repository and metadata
