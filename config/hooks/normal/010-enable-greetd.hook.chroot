@@ -1,6 +1,7 @@
 #!/bin/sh
 # Enable the graphical login manager and baseline security services.
 set -eu
+chmod 0755 /usr/local/bin/zenova-session
 systemctl enable greetd.service
 systemctl enable apparmor.service
 systemctl enable firewalld.service
