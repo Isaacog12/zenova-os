@@ -19,6 +19,13 @@ class TestTest2InstallAndUpdateFeatures(unittest.TestCase):
         self.assertIn("\nxfsprogs\n", "\n" + packages)
         self.assertIn("\nos-prober\n", "\n" + packages)
 
+    def test_calamares_branding_uses_supported_style_keys(self):
+        branding = (ROOT / "config/includes.chroot/etc/calamares/branding/zenova/branding.desc").read_text()
+        self.assertIn("SidebarBackground:", branding)
+        self.assertIn("SidebarText:", branding)
+        self.assertIn("SidebarTextCurrent:", branding)
+        self.assertIn("SidebarBackgroundCurrent:", branding)
+
     def test_calamares_has_manual_partitioning_and_bootloader_steps(self):
         settings = (ROOT / "config/includes.chroot/etc/calamares/settings.conf").read_text()
         partition = (ROOT / "config/includes.chroot/etc/calamares/modules/partition.conf").read_text()
