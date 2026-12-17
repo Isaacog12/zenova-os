@@ -15,6 +15,13 @@ for file in \
   "$root/config/includes.chroot/etc/skel/.config/labwc/autostart" \
   "$root/config/includes.chroot/etc/greetd/config.toml" \
   "$root/config/includes.chroot/usr/local/bin/zenova-session" \
+  "$root/config/includes.chroot/usr/local/bin/zenova-wallpaper" \
+  "$root/config/includes.chroot/usr/lib/zenova/launcher.py" \
+  "$root/config/includes.chroot/usr/share/backgrounds/zenova-dawn.svg" \
+  "$root/config/includes.chroot/usr/share/backgrounds/zenova-day.svg" \
+  "$root/config/includes.chroot/usr/share/backgrounds/zenova-dusk.svg" \
+  "$root/config/includes.chroot/usr/share/backgrounds/zenova-night.svg" \
+  "$root/config/includes.chroot/usr/share/applications/zenova-launcher.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-control-center.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-installer.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-update-manager.desktop"; do
@@ -32,11 +39,19 @@ import yaml
 root = pathlib.Path(sys.argv[1])
 
 # Parse the Waybar JSON and all shipped Labwc / firewalld XML files.
-json.loads((root / "config/includes.chroot/etc/skel/.config/waybar/config").read_text())
+waybar = json.loads((root / "config/includes.chroot/etc/skel/.config/waybar/config").read_text())
+assert waybar["position"] == "bottom", "Zenova dock must be at the bottom"
+assert "custom/launcher" in waybar["modules-center"], "Zenova Launchpad missing from dock"
+assert "wlr/taskbar" in waybar["modules-center"], "Open-window icons missing from dock"
+
 for relative in (
     "config/includes.chroot/etc/skel/.config/labwc/rc.xml",
     "config/includes.chroot/etc/skel/.config/labwc/menu.xml",
     "config/includes.chroot/etc/firewalld/zones/public.xml",
+    "config/includes.chroot/usr/share/backgrounds/zenova-dawn.svg",
+    "config/includes.chroot/usr/share/backgrounds/zenova-day.svg",
+    "config/includes.chroot/usr/share/backgrounds/zenova-dusk.svg",
+    "config/includes.chroot/usr/share/backgrounds/zenova-night.svg",
 ):
     ET.parse(root / relative)
 
@@ -52,7 +67,16 @@ for relative in (
 ):
     yaml.safe_load((root / relative).read_text())
 
-print("Zenova desktop, firewall and Calamares configuration syntax: OK")
+import py_compile
+py_compile.compile(
+    str(root / "config/includes.chroot/usr/lib/zenova/launcher.py"),
+    doraise=True,
+)
+py_compile.compile(
+    str(root / "config/includes.chroot/usr/lib/zenova/control_center.py"),
+    doraise=True,
+)
+print("Zenova desktop, dock, launcher, wallpapers, firewall and Calamares configuration syntax: OK")
 PY
 
 if command -v desktop-file-validate >/dev/null 2>&1; then
