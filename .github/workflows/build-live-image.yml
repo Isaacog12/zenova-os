@@ -12,19 +12,25 @@ on:
       - "tests/**"
       - "docs/**"
       - ".gitlab-ci.yml"
+  pull_request:
+    branches: ["test-2-copy"]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: zenova-${{ github.ref }}
+  group: zenova-${{ github.event.pull_request.head.ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
   lint-and-validate:
     name: Lint and validate (stage a)
-    if: github.ref_type == 'branch'
+    if: >-
+      github.ref_type == 'branch' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.owner.login == 'tifebot')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -36,8 +42,13 @@ jobs:
         run: |
           set -euo pipefail
           source .zenova-ci.env
-          if [[ "${GITHUB_REF_NAME}" != "${ZENOVA_BRANCH}" ]]; then
-            echo "::notice::Skipping validation: this workflow only operates on ${ZENOVA_BRANCH}; current branch is ${GITHUB_REF_NAME}."
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            ACTUAL_BRANCH="${GITHUB_HEAD_REF}"
+          else
+            ACTUAL_BRANCH="${GITHUB_REF_NAME}"
+          fi
+          if [[ "${ACTUAL_BRANCH}" != "${ZENOVA_BRANCH}" ]]; then
+            echo "::notice::Skipping validation: this workflow only operates on ${ZENOVA_BRANCH}; current branch is ${ACTUAL_BRANCH}."
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
