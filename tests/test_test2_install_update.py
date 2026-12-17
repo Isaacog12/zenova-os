@@ -26,6 +26,35 @@ class TestTest2InstallAndUpdateFeatures(unittest.TestCase):
         self.assertIn("Exec=pkexec calamares", launcher)
         self.assertNotIn("Preview", launcher)
 
+    def test_context_menu_launches_calamares_and_keeps_preview_separate(self):
+        menu = (ROOT / "config/includes.chroot/etc/skel/.config/labwc/menu.xml").read_text()
+        self.assertIn('command="pkexec calamares"', menu)
+        self.assertIn("Storage Plan Preview (Developer)", menu)
+
+    def test_session_starts_installed_polkit_agent(self):
+        autostart = (ROOT / "config/includes.chroot/etc/skel/.config/labwc/autostart").read_text()
+        self.assertIn("command -v lxpolkit", autostart)
+        self.assertIn("lxpolkit", autostart)
+
+    def test_control_center_uses_gtk4_widget_traversal(self):
+        source = (ROOT / "config/includes.chroot/usr/lib/zenova/control_center.py").read_text()
+        self.assertIn("get_first_child()", source)
+        self.assertIn("get_next_sibling()", source)
+
+    def test_security_validator_checks_expected_policy_without_silent_exit(self):
+        validator = (ROOT / "scripts/validate-security.sh").read_text()
+        self.assertIn("set -uo pipefail", validator)
+        self.assertIn('Unattended-Upgrade::Automatic-Reboot "false";', validator)
+        self.assertIn("Security validation failed", validator)
+
+    def test_ci_pins_validation_and_requires_manual_iso_build(self):
+        gitlab = (ROOT / ".gitlab-ci.yml").read_text()
+        self.assertIn("--branch test-2", gitlab)
+        self.assertIn("when: manual", gitlab)
+        workflow = (ROOT / ".github/workflows/build-live-image.yml").read_text()
+        self.assertIn("branches: [test-2]", workflow)
+        self.assertIn("inputs.build_iso", workflow)
+
     def test_updater_is_valid_python_and_uses_guarded_apt(self):
         updater_path = ROOT / "config/includes.chroot/usr/lib/zenova/update_manager.py"
         source = updater_path.read_text()
