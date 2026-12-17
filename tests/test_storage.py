@@ -5,7 +5,7 @@ from installer.storage import Disk, StorageError, make_plan
 def sample_disk(**overrides):
     values = dict(
         path="/dev/sda", name="sda", size_bytes=128 * 1024**3,
-        model="Test SSD", serial="SERIAL-001", transport="sata",
+        model="Test SSD", serial="SERIAL-001", wwn="", transport="sata",
         removable=False, read_only=False, partitions=(),
     )
     values.update(overrides)
@@ -13,6 +13,18 @@ def sample_disk(**overrides):
 
 
 class StoragePlanTests(unittest.TestCase):
+    def test_stable_id_prefers_wwn_over_serial(self):
+        disk = sample_disk(wwn="0x5000c500abcd1234")
+        self.assertEqual(disk.stable_id(), "wwn:0x5000c500abcd1234")
+
+    def test_stable_id_uses_serial_when_wwn_is_unavailable(self):
+        disk = sample_disk(wwn="", serial="SERIAL-001")
+        self.assertEqual(disk.stable_id(), "serial:SERIAL-001")
+
+    def test_stable_id_has_documented_fallback(self):
+        disk = sample_disk(wwn="", serial="")
+        self.assertEqual(disk.stable_id(), "fallback:Test SSD:137438953472:/dev/sda")
+
     def test_alongside_plan_is_preview_only(self):
         plan = make_plan(sample_disk(), "alongside")
         self.assertEqual(plan["execution_status"], "NOT_IMPLEMENTED")
