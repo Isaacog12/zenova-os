@@ -1,6 +1,7 @@
 from pathlib import Path
 import ast
 import unittest
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -30,6 +31,19 @@ class TestTest2InstallAndUpdateFeatures(unittest.TestCase):
         menu = (ROOT / "config/includes.chroot/etc/skel/.config/labwc/menu.xml").read_text()
         self.assertIn('command="pkexec calamares"', menu)
         self.assertIn("Storage Plan Preview (Developer)", menu)
+
+    def test_firewall_default_zone_drops_unsolicited_inbound(self):
+        zone_path = ROOT / "config/includes.chroot/etc/firewalld/zones/public.xml"
+        zone = ET.parse(zone_path).getroot()
+        self.assertEqual(zone.tag, "zone")
+        self.assertEqual(zone.attrib.get("target"), "DROP")
+        forbidden = {"service", "port", "protocol", "forward-port", "icmp-block"}
+        self.assertFalse(any(child.tag in forbidden for child in zone))
+
+    def test_checksum_verifier_resolves_relative_paths_before_chdir(self):
+        source = (ROOT / "scripts/verify-checksum.sh").read_text()
+        self.assertIn("Resolve both paths before changing directory", source)
+        self.assertIn("pwd -P", source)
 
     def test_session_starts_installed_polkit_agent(self):
         autostart = (ROOT / "config/includes.chroot/etc/skel/.config/labwc/autostart").read_text()
