@@ -1,5 +1,7 @@
+import json
 import unittest
-from installer.storage import Disk, StorageError, make_plan
+from unittest.mock import patch
+from installer.storage import Disk, StorageError, inspect_disks, make_plan
 
 
 def sample_disk(**overrides):
@@ -13,6 +15,29 @@ def sample_disk(**overrides):
 
 
 class StoragePlanTests(unittest.TestCase):
+    @patch("installer.storage.subprocess.run")
+    def test_disk_discovery_reads_wwn(self, run):
+        run.return_value.stdout = json.dumps({
+            "blockdevices": [{
+                "type": "disk",
+                "path": "/dev/sda",
+                "name": "sda",
+                "size": 128 * 1024**3,
+                "model": "Test SSD",
+                "serial": "SERIAL-001",
+                "wwn": "0x5000c500abcd1234",
+                "tran": "sata",
+                "rm": False,
+                "ro": False,
+                "children": [],
+            }]
+        })
+        disks = inspect_disks()
+        self.assertEqual(len(disks), 1)
+        self.assertEqual(disks[0].wwn, "0x5000c500abcd1234")
+        self.assertEqual(disks[0].stable_id(), "wwn:0x5000c500abcd1234")
+        self.assertIn("WWN", run.call_args.args[0])
+
     def test_stable_id_prefers_wwn_over_serial(self):
         disk = sample_disk(wwn="0x5000c500abcd1234")
         self.assertEqual(disk.stable_id(), "wwn:0x5000c500abcd1234")
