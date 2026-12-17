@@ -36,9 +36,10 @@ list remains available for recovery and low-resource images.
 Skeleton configuration is installed under `/etc/skel/.config` and copied to
 new users by normal account creation. Session autostart is intentionally
 fault-tolerant: an optional tray helper must not prevent the compositor from
-starting. The default session starts lxpolkit for interactive privilege
-authentication, creates standard user folders, starts the panel and
-notification daemon, and locks the session after an idle timeout.
+starting. Greetd starts a small Zenova session wrapper that sets Wayland desktop
+environment variables before launching labwc. The session starts lxpolkit for
+interactive privilege authentication, creates standard user folders, starts
+the panel and notification daemon, and locks the session after an idle timeout.
 
 ## Security and operational requirements
 
