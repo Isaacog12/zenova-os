@@ -15,7 +15,8 @@ wallpaper_for() {
     night) printf '%s\n' "$WALLPAPER_DIR/zenova-night.svg" ;;
     auto)
       hour="$(date +%H)"
-      hour=$((10#$hour))
+      hour="${hour#0}"
+      [ -n "$hour" ] || hour=0
       if [ "$hour" -ge 5 ] && [ "$hour" -lt 8 ]; then
         printf '%s\n' "$WALLPAPER_DIR/zenova-dawn.svg"
       elif [ "$hour" -ge 8 ] && [ "$hour" -lt 17 ]; then
