@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Zenova Applications
+Comment=Browse and launch installed applications
+Exec=python3 /usr/lib/zenova/launcher.py
+Icon=zenova
+Terminal=false
+Categories=System;Utility;
+StartupNotify=true
