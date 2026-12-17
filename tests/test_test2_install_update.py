@@ -63,6 +63,14 @@ class TestTest2InstallAndUpdateFeatures(unittest.TestCase):
         self.assertIn("Resolve both paths before changing directory", source)
         self.assertIn("pwd -P", source)
 
+    def test_greetd_uses_the_zenova_wayland_session_wrapper(self):
+        config = (ROOT / "config/includes.chroot/etc/greetd/config.toml").read_text()
+        wrapper = (ROOT / "config/includes.chroot/usr/local/bin/zenova-session").read_text()
+        self.assertIn("/usr/local/bin/zenova-session", config)
+        self.assertIn("XDG_SESSION_TYPE=wayland", wrapper)
+        self.assertIn("XDG_CURRENT_DESKTOP=labwc", wrapper)
+        self.assertIn("exec labwc", wrapper)
+
     def test_session_starts_installed_polkit_agent(self):
         autostart = (ROOT / "config/includes.chroot/etc/skel/.config/labwc/autostart").read_text()
         self.assertIn("command -v lxpolkit", autostart)
