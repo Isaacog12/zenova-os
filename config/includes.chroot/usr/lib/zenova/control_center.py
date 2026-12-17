@@ -125,9 +125,12 @@ class ControlCenter(Gtk.Application):
         if button.get_active():
             self.stack.set_visible_child_name(name)
             parent = button.get_parent()
-            for child in parent:
+            child = parent.get_first_child() if parent else None
+            while child is not None:
+                next_child = child.get_next_sibling()
                 if isinstance(child, Gtk.ToggleButton) and child is not button:
                     child.set_active(False)
+                child = next_child
 
     def page(self, title: str, subtitle: str = ""):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
