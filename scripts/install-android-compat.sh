@@ -6,7 +6,7 @@ if [[ "$(id -u)" -ne 0 ]]; then
     echo "Run this script as root or install sudo first." >&2
     exit 1
   fi
-  exec sudo "$0" "$@"
+  exec sudo bash "$0" "$@"
 fi
 
 if [[ -r /etc/os-release ]]; then
@@ -45,7 +45,7 @@ fi
 
 install -d -m 0755 /etc/apt/sources.list.d
 if [[ ! -f /etc/apt/sources.list.d/zenova-backports.list ]]; then
-  printf '%s\n' 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/zenova-backports.list
+  printf '%s\n' 'deb https://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/zenova-backports.list
 fi
 apt-get update
 apt-get install -y -t trixie-backports waydroid
