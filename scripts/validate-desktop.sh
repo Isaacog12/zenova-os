@@ -4,7 +4,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 packages="$root/config/package-lists/zenova-desktop.list.chroot"
 
 [[ -s "$packages" ]]
-for package in labwc calamares lxpolkit xfsprogs waybar wofi foot thunar greetd tuigreet pipewire wireplumber; do
+for package in labwc calamares lxpolkit xfsprogs waybar wofi foot thunar greetd tuigreet pipewire wireplumber swaybg swaylock; do
   grep -qx "$package" "$packages" || { echo "Missing desktop package: $package" >&2; exit 1; }
 done
 
@@ -16,6 +16,7 @@ for file in \
   "$root/config/includes.chroot/etc/greetd/config.toml" \
   "$root/config/includes.chroot/usr/local/bin/zenova-session" \
   "$root/config/includes.chroot/usr/local/bin/zenova-wallpaper" \
+  "$root/config/includes.chroot/usr/local/bin/zenova-lock" \
   "$root/config/includes.chroot/usr/lib/zenova/launcher.py" \
   "$root/config/includes.chroot/usr/share/backgrounds/zenova-dawn.svg" \
   "$root/config/includes.chroot/usr/share/backgrounds/zenova-day.svg" \
