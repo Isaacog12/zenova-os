@@ -6,6 +6,12 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 
 class TestTest2InstallAndUpdateFeatures(unittest.TestCase):
+    def test_desktop_validator_parses_calamares_and_greetd_configuration(self):
+        validator = (ROOT / "scripts/validate-desktop.sh").read_text()
+        self.assertIn("yaml.safe_load", validator)
+        self.assertIn("tomllib.loads", validator)
+        self.assertIn("desktop-file-validate", validator)
+
     def test_calamares_is_installed_in_live_image(self):
         packages = (ROOT / "config/package-lists/zenova-desktop.list.chroot").read_text()
         self.assertIn("\ncalamares\n", "\n" + packages)
