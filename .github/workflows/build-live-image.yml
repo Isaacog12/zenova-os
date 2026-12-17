@@ -52,6 +52,7 @@ jobs:
           sh -n config/auto/config
           sh -n config/hooks/normal/010-enable-greetd.hook.chroot
           sh -n config/includes.chroot/etc/skel/.config/labwc/autostart
+          sh -n config/includes.chroot/usr/local/bin/zenova-session
           test -s config/package-lists/zenova-base.list.chroot
           test -s config/package-lists/zenova-desktop.list.chroot
           bash scripts/validate-desktop.sh
