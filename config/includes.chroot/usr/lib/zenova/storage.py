@@ -22,13 +22,18 @@ class Disk:
     size_bytes: int
     model: str
     serial: str
+    wwn: str
     transport: str
     removable: bool
     read_only: bool
     partitions: tuple[dict[str, Any], ...]
 
     def stable_id(self) -> str:
-        return self.serial.strip() or f"{self.model.strip()}:{self.size_bytes}:{self.path}"
+        if self.wwn.strip():
+            return f"wwn:{self.wwn.strip()}"
+        if self.serial.strip():
+            return f"serial:{self.serial.strip()}"
+        return f"fallback:{self.model.strip()}:{self.size_bytes}:{self.path}"
 
     def to_dict(self) -> dict[str, Any]:
         result = asdict(self)
@@ -48,7 +53,7 @@ def _flatten_children(children: list[dict[str, Any]] | None) -> list[dict[str, A
 def inspect_disks() -> list[Disk]:
     command = [
         "lsblk", "--json", "--bytes",
-        "--output", "NAME,PATH,TYPE,SIZE,MODEL,SERIAL,TRAN,RM,RO,FSTYPE,LABEL,UUID,PARTUUID,MOUNTPOINTS",
+        "--output", "NAME,PATH,TYPE,SIZE,MODEL,SERIAL,WWN,TRAN,RM,RO,FSTYPE,LABEL,UUID,PARTUUID,MOUNTPOINTS",
     ]
     try:
         result = subprocess.run(command, check=True, capture_output=True, text=True, timeout=15)
@@ -71,6 +76,7 @@ def inspect_disks() -> list[Disk]:
             size_bytes=int(item.get("size") or 0),
             model=str(item.get("model") or "").strip(),
             serial=str(item.get("serial") or "").strip(),
+            wwn=str(item.get("wwn") or "").strip(),
             transport=str(item.get("tran") or "").strip(),
             removable=bool(item.get("rm")),
             read_only=bool(item.get("ro")),
