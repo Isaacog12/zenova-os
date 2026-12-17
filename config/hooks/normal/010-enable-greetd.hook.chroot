@@ -1,5 +1,6 @@
 #!/bin/sh
-# Enable the graphical login manager and default-deny inbound firewall.
+# Enable the graphical login manager and baseline security services.
 set -eu
 systemctl enable greetd.service
+systemctl enable apparmor.service
 systemctl enable firewalld.service
