@@ -1,10 +1,11 @@
 name: Build Zenova development image
-# The workflow validates the current desktop, installer and security baselines.
+# Validate and build the test-2 branch. A successful build is not a substitute
+# for booting and testing the ISO in a disposable virtual machine.
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [test-2]
     paths:
       - "config/**"
       - "scripts/**"
@@ -16,21 +17,21 @@ permissions:
   contents: read
 
 concurrency:
-  group: zenova-development-image
+  group: zenova-development-image-test-2
   cancel-in-progress: true
 
 jobs:
-  build:
+  validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 20
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Install live-build
+      - name: Install validation tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y live-build debootstrap squashfs-tools xorriso
+          sudo apt-get install -y python3
 
       - name: Validate scripts and configuration
         run: |
@@ -38,18 +39,32 @@ jobs:
           bash -n scripts/check-build-host.sh
           bash -n scripts/verify-checksum.sh
           bash -n scripts/validate-desktop.sh
+          bash -n scripts/validate-security.sh
           bash -n scripts/install-windows-compat.sh
           bash -n scripts/install-android-compat.sh
-          bash -n scripts/validate-security.sh
           bash -n scripts/zenova-hardware-report.sh
+          bash -n scripts/diagnose-live-build-runner.sh
           sh -n config/auto/config
           test -s config/package-lists/zenova-base.list.chroot
           test -s config/package-lists/zenova-desktop.list.chroot
           bash scripts/validate-desktop.sh
           bash scripts/validate-security.sh
-          python3 -m py_compile installer/zenova-installer.py installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py config/includes.chroot/usr/lib/zenova/installer_gui.py config/includes.chroot/usr/lib/zenova/control_center.py
+          python3 -m py_compile installer/zenova-installer.py installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py config/includes.chroot/usr/lib/zenova/installer_gui.py config/includes.chroot/usr/lib/zenova/control_center.py config/includes.chroot/usr/lib/zenova/update_manager.py
           cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py
           python3 -m unittest discover -s tests -v
+
+  build:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out the exact validated commit
+        uses: actions/checkout@v4
+
+      - name: Install live-build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y live-build debootstrap squashfs-tools xorriso
 
       - name: Build development live image
         run: |
@@ -83,7 +98,7 @@ jobs:
       - name: Upload development artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zenova-live-amd64-development
+          name: zenova-live-amd64-test-2
           path: |
             *.iso
             SHA256SUMS
