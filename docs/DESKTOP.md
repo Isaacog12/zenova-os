@@ -4,9 +4,9 @@
 
 The first graphical milestone uses Debian 13 packages:
 - labwc: lightweight Wayland compositor
-- waybar: panel, workspace/taskbar and system status modules
-- wofi: application launcher
-- foot: terminal
+- Waybar: floating bottom dock with pinned applications, open-window icons and system status
+- Zenova Launchpad: GTK4 searchable grid of installed desktop applications
+- Foot: terminal
 - Thunar with GVfs: file manager and removable-media integration
 - greetd + tuigreet: login manager and text-mode greeter
 - PipeWire + WirePlumber: audio session
@@ -14,16 +14,40 @@ The first graphical milestone uses Debian 13 packages:
 - NetworkManager applet and Blueman: network and Bluetooth controls
 - swayidle + swaylock: idle screen locking
 - GNOME Software with Debian and Flatpak plugins: application center
-- Zenova Control Center: first Zenova-owned GTK4 system overview and quick-action utility
+- Zenova Control Center: GTK4 system overview, hardware/security panels and wallpaper controls
 - Calamares: configured graphical installer with manual partition selection
 - Zenova Storage Plan Preview: separate, read-only developer diagnostic
 
-A branded SVG icon and wallpaper are installed under the system icon and background
-directories. The session uses a dark Adwaita base theme with a Zenova color palette.
+## Dock and application launcher
 
-This is an initial integration baseline, not a finished custom desktop shell.
-Zenova-specific settings, accessibility, power management, session lifecycle,
-software-center integration and visual polish will continue to be developed.
+The bottom Waybar panel is styled as a floating, rounded dock. It includes:
+- Zenova Launchpad shortcut
+- Pinned Files, Browser, Software Center and Terminal shortcuts
+- Running application icons through Waybar's taskbar module
+- Network, audio, Bluetooth, battery, clock and tray indicators
+
+The Launchpad is a GTK4 application grid populated from installed desktop-entry
+applications. It provides live text filtering and launches applications through
+their desktop application metadata. Press Super+D or Super+Space, or click the
+Zenova icon in the dock, to open it.
+
+The dock and Launchpad use GTK/Waybar hover transitions and rounded surfaces.
+Labwc does not currently provide a custom macOS-style window-animation engine;
+full compositor-wide window animations are not claimed in this development build.
+
+## Wallpapers and appearance
+
+Zenova includes branded dawn, day, dusk and night SVG wallpapers. The wallpaper
+service selects a theme from the local clock:
+- Dawn: 05:00–07:59
+- Day: 08:00–16:59
+- Dusk: 17:00–19:59
+- Night: 20:00–04:59
+
+Automatic mode is the default. Users can choose Automatic, Dawn, Day, Sunset or
+Night in Control Center > Appearance, or from the Labwc desktop menu. The
+selection is stored under the user's configuration directory. No network access
+is required for wallpaper changes.
 
 ## Profiles
 
@@ -39,7 +63,8 @@ fault-tolerant: an optional tray helper must not prevent the compositor from
 starting. Greetd starts a small Zenova session wrapper that sets Wayland desktop
 environment variables before launching labwc. The session starts lxpolkit for
 interactive privilege authentication, creates standard user folders, starts
-the panel and notification daemon, and locks the session after an idle timeout.
+the dock and notification daemon, starts the time-aware wallpaper service and
+locks the session after an idle timeout.
 
 ## Security and operational requirements
 
