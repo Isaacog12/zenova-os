@@ -47,6 +47,11 @@ apply_wallpaper() {
 }
 
 case "${1:---watch}" in
+  --current)
+    selected="$(wallpaper_for "$(read_mode)")"
+    [ -s "$selected" ] || selected="$WALLPAPER_DIR/zenova.svg"
+    printf '%s\\n' "$selected"
+    ;;
   --set)
     case "${2:-}" in dawn|day|dusk|night|auto) mode="$2" ;; *) echo "Usage: zenova-wallpaper --set dawn|day|dusk|night|auto" >&2; exit 2 ;; esac
     mkdir -p "$CONFIG_DIR"
