@@ -4,24 +4,50 @@
   min-height: 0;
 }
 window#waybar {
-  background: rgba(10, 15, 30, 0.94);
+  background: transparent;
   color: #e8edff;
-  border-bottom: 1px solid rgba(120, 145, 210, 0.25);
 }
-#custom-zenova {
-  color: #a9a7ff;
-  font-weight: 700;
-  padding: 0 16px;
+.modules-center {
+  background: rgba(10, 15, 30, 0.92);
+  border: 1px solid rgba(145, 164, 226, 0.32);
+  border-radius: 24px;
+  padding: 0 12px;
 }
-#workspaces button, #clock, #network, #pulseaudio, #bluetooth,
-#battery, #memory, #cpu, #tray {
-  color: #dce4ff;
-  padding: 0 9px;
-  border-radius: 7px;
+.modules-right {
+  background: rgba(10, 15, 30, 0.92);
+  border: 1px solid rgba(145, 164, 226, 0.24);
+  border-radius: 18px;
+  padding: 0 10px;
 }
-#workspaces button.focused {
-  background: #343b68;
+#custom-launcher, #custom-files, #custom-browser, #custom-software,
+#custom-terminal, #taskbar button {
+  color: #e5eaff;
+  padding: 0 11px;
+  border-radius: 15px;
+  font-size: 21px;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+#custom-launcher { color: #a9a7ff; font-size: 25px; }
+#custom-launcher:hover, #custom-files:hover, #custom-browser:hover,
+#custom-software:hover, #custom-terminal:hover, #taskbar button:hover {
+  background: rgba(100, 126, 205, 0.28);
   color: #ffffff;
+}
+#taskbar button.active {
+  background: rgba(112, 132, 210, 0.36);
+  border-bottom: 2px solid #8e9dff;
+}
+#network, #pulseaudio, #bluetooth, #battery, #clock, #tray {
+  color: #dce4ff;
+  padding: 0 8px;
+  border-radius: 9px;
+  transition: color 160ms ease, background-color 160ms ease;
 }
 #battery.warning { color: #ffcc66; }
 #battery.critical { color: #ff7777; }
+tooltip {
+  background: #141e35;
+  color: #f2f5ff;
+  border: 1px solid #35456c;
+  border-radius: 8px;
+}
