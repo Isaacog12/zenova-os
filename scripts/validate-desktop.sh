@@ -3,14 +3,16 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 packages="$root/config/package-lists/zenova-desktop.list.chroot"
 dconf="$root/config/includes.chroot/etc/dconf/db/local.d/00-zenova"
+profile="$root/config/includes.chroot/etc/dconf/profile/user"
 wallpaper="$root/config/includes.chroot/usr/local/bin/zenova-wallpaper"
+hook="$root/config/hooks/normal/010-enable-greetd.hook.chroot"
 
-[[ -s "$packages" && -s "$dconf" && -s "$wallpaper" ]]
-for package in gnome-shell gnome-session mutter gdm3 gnome-control-center nautilus gnome-software gnome-software-plugin-flatpak gnome-shell-extension-dashtodock gnome-shell-extension-blur-my-shell gnome-shell-extension-appindicator fonts-inter papirus-icon-theme calamares; do
+[[ -s "$packages" && -s "$dconf" && -s "$profile" && -s "$wallpaper" && -s "$hook" ]]
+for package in gnome-shell gnome-session mutter gdm3 gnome-control-center nautilus gnome-software gnome-software-plugin-flatpak gnome-shell-extension-blur-my-shell gnome-shell-extension-appindicator fonts-inter papirus-icon-theme calamares unzip; do
   grep -qx "$package" "$packages" || { echo "Missing GNOME desktop package: $package" >&2; exit 1; }
 done
 
-for forbidden in labwc waybar wofi thunar greetd tuigreet swaybg; do
+for forbidden in labwc waybar wofi thunar greetd tuigreet swaybg swaylock; do
   if grep -qx "$forbidden" "$packages"; then
     echo "Forbidden legacy desktop package remains active: $forbidden" >&2
     exit 1
@@ -25,14 +27,18 @@ for wallpaper_name in zenova-dawn.svg zenova-day.svg zenova-dusk.svg zenova-nigh
 done
 
 grep -Fq "button-layout='close,minimize,maximize:'" "$dconf"
-grep -Fq "dash-max-icon-size=64" "$dconf"
-grep -Fq "magnification=true" "$dconf"
+grep -Fq "animation-magnify=0.35" "$dconf"
+grep -Fq "icon-size=64.0" "$dconf"
+grep -Fq "trash-icon=true" "$dconf"
+grep -Fq "dash2dock-lite@icedman.github.com" "$dconf"
 grep -Fq "blur-my-shell@aunetx" "$dconf"
-grep -Fq "dash-to-dock@micxgx.gmail.com" "$dconf"
+grep -Fq "system-db:local" "$profile"
+grep -Fq "40df45f7da7672031227b0ea70ab94495c603ab92e373c09a3a1328ad31cfa64" "$hook"
 
 bash -n "$wallpaper"
+sh -n "$hook"
 python3 - "$root" <<'PY'
-import pathlib, sys, tomllib, xml.etree.ElementTree as ET, yaml
+import pathlib, sys, xml.etree.ElementTree as ET, yaml
 root = pathlib.Path(sys.argv[1])
 for rel in (
     "config/includes.chroot/etc/calamares/settings.conf",
@@ -53,7 +59,7 @@ for rel in (
 print("GNOME desktop foundation and Calamares configuration syntax: OK")
 PY
 
-if grep -RIlE 'labwc|waybar|wofi|thunar|tuigreet|swaybg' "$root/config/includes.chroot/etc/skel" "$root/config/includes.chroot/usr/local/bin" 2>/dev/null | grep -q .; then
+if grep -RIlE 'labwc|waybar|wofi|thunar|tuigreet|swaybg|swaylock' "$root/config/includes.chroot/etc/skel" "$root/config/includes.chroot/usr/local/bin" 2>/dev/null | grep -q .; then
   echo "Legacy desktop startup references remain in active skeleton or local-bin files." >&2
   exit 1
 fi

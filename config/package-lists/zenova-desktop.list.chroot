@@ -12,7 +12,6 @@ gnome-terminal
 gnome-software
 gnome-software-plugin-deb
 gnome-software-plugin-flatpak
-gnome-shell-extension-dashtodock
 gnome-shell-extension-blur-my-shell
 gnome-shell-extension-appindicator
 gnome-shell-extension-prefs
@@ -33,6 +32,7 @@ gnome-screenshot
 fonts-inter
 papirus-icon-theme
 adwaita-icon-theme
+unzip
 calamares
 rsync
 squashfs-tools
