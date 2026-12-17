@@ -36,7 +36,7 @@ jobs:
       - name: Install validation tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3
+          sudo apt-get install -y python3 python3-yaml desktop-file-utils
 
       - name: Validate scripts and configuration
         run: |
