@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<zone target="DROP">
+  <short>Public</short>
+  <description>Zenova default zone. Unsolicited inbound traffic is dropped; outbound connections remain available.</description>
+</zone>
