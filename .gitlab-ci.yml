@@ -1,77 +1,48 @@
 stages:
   - validate
-  - build
 
 variables:
   DEBIAN_FRONTEND: noninteractive
   GIT_DEPTH: "1"
-  ZENOVA_SOURCE_BRANCH: "test-2-copy"
 
 default:
   image: debian:trixie
   interruptible: true
 
-validate:
+lint-and-validate:
   stage: validate
-  tags:
-    - saas-linux-small-amd64
-  timeout: 30m
-  script:
+  timeout: 35m
+  before_script:
     - apt-get update
-    - apt-get install -y --no-install-recommends git bash python3 python3-yaml desktop-file-utils ca-certificates
-    - git clone --depth 1 --branch "$ZENOVA_SOURCE_BRANCH" https://github.com/Isaacog12/zenova-os.git "$CI_PROJECT_DIR/zenova-source"
-    - cd "$CI_PROJECT_DIR/zenova-source" && git rev-parse HEAD > "$CI_PROJECT_DIR/zenova-source-sha.txt"
-    - cd "$CI_PROJECT_DIR/zenova-source" && bash -n scripts/check-build-host.sh && bash -n scripts/verify-checksum.sh && bash -n scripts/validate-desktop.sh && bash -n scripts/install-windows-compat.sh && bash -n scripts/install-android-compat.sh && bash -n scripts/validate-security.sh && bash -n scripts/zenova-hardware-report.sh && bash -n scripts/diagnose-live-build-runner.sh
-    - cd "$CI_PROJECT_DIR/zenova-source" && sh -n config/auto/config && sh -n config/hooks/normal/010-enable-gdm.hook.chroot && sh -n config/includes.chroot/usr/local/bin/zenova-wallpaper
-    - cd "$CI_PROJECT_DIR/zenova-source" && test -s config/package-lists/zenova-base.list.chroot && test -s config/package-lists/zenova-desktop.list.chroot
-    - cd "$CI_PROJECT_DIR/zenova-source" && bash scripts/validate-desktop.sh
-    - cd "$CI_PROJECT_DIR/zenova-source" && bash scripts/validate-security.sh
-    - cd "$CI_PROJECT_DIR/zenova-source" && python3 -m py_compile installer/zenova-installer.py installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py config/includes.chroot/usr/lib/zenova/installer_gui.py config/includes.chroot/usr/lib/zenova/control_center.py config/includes.chroot/usr/lib/zenova/launcher.py config/includes.chroot/usr/lib/zenova/update_manager.py
-    - cd "$CI_PROJECT_DIR/zenova-source" && cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py
-    - cd "$CI_PROJECT_DIR/zenova-source" && python3 -m unittest discover -s tests -v
-  artifacts:
-    paths:
-      - zenova-source-sha.txt
-    expire_in: 1 day
-
-build-iso:
-  stage: build
-  tags:
-    - saas-linux-small-amd64
-  timeout: 90m
-  needs:
-    - job: validate
-      artifacts: true
-  when: manual
-  allow_failure: false
+    - apt-get install -y --no-install-recommends bash python3 python3-yaml desktop-file-utils ca-certificates git
   script:
-    - apt-get update
-    - apt-get install -y --no-install-recommends git bash ca-certificates curl live-build debootstrap squashfs-tools xorriso
-    - mkdir -p /work/zenova-device-probe
-    - cp -a /dev/null /work/zenova-device-probe/null
-    - 'test -c /work/zenova-device-probe/null && ( : > /work/zenova-device-probe/null )'
-    - rm -rf /work/zenova-device-probe
-    - mkdir -p "/work/zenova-build-${CI_JOB_ID}"
-    - git clone --depth 1 --branch "$ZENOVA_SOURCE_BRANCH" https://github.com/Isaacog12/zenova-os.git "/work/zenova-build-${CI_JOB_ID}/source"
-    - cd "/work/zenova-build-${CI_JOB_ID}/source" && git fetch --depth 1 origin "$(cat "$CI_PROJECT_DIR/zenova-source-sha.txt")" && git checkout --detach "$(cat "$CI_PROJECT_DIR/zenova-source-sha.txt")"
-    - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb config noauto --distribution trixie --architectures amd64 --binary-images iso-hybrid --image-name zenova-live-amd64 --checksums sha256 --iso-application "Zenova OS" --iso-publisher "Zenova Project" --iso-volume "ZENOVA_01" --debian-installer false --archive-areas "main contrib non-free non-free-firmware" --firmware-chroot true --apt-secure true --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor"
-    - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb bootstrap
-    - cd "/work/zenova-build-${CI_JOB_ID}/source" && bash scripts/diagnose-live-build-runner.sh chroot
-    - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb chroot
-    - cd "/work/zenova-build-${CI_JOB_ID}/source" && lb binary
-    - mkdir -p "$CI_PROJECT_DIR/zenova-iso"
-    - cp "/work/zenova-build-${CI_JOB_ID}/source"/*.iso "$CI_PROJECT_DIR/zenova-iso/"
-    - cd "$CI_PROJECT_DIR/zenova-iso" && sha256sum *.iso > SHA256SUMS && sha256sum --check SHA256SUMS
-    - ISO_FILE="$(find "$CI_PROJECT_DIR/zenova-iso" -maxdepth 1 -type f -name '*.iso' -print -quit)"
-    - test -n "$ISO_FILE" && test -s "$ISO_FILE"
-    - PACKAGE_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/zenova-iso/${CI_PIPELINE_ID}"
-    - 'curl --fail --show-error --location --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$ISO_FILE" "${PACKAGE_URL}/$(basename "$ISO_FILE")"'
-    - printf "Zenova source commit: %s\nZenova ISO package: %s\n" "$(cat "$CI_PROJECT_DIR/zenova-source-sha.txt")" "$PACKAGE_URL" > "$CI_PROJECT_DIR/zenova-iso/DOWNLOAD.txt"
-    - rm -rf "/work/zenova-build-${CI_JOB_ID}"
+    - source .zenova-ci.env
+    - 'test "$CI_COMMIT_REF_NAME" = "$ZENOVA_BRANCH" || { echo "Skipping: only $ZENOVA_BRANCH is supported (configured in .zenova-ci.env:3)."; exit 0; }'
+    - bash scripts/validate-ci.sh 2>&1 | tee validation.log
   artifacts:
-    name: "zenova-live-amd64-test-2-copy-${CI_COMMIT_SHORT_SHA}"
+    when: always
+    expire_in: 14 days
     paths:
-      - "zenova-iso/SHA256SUMS"
-      - "zenova-iso/DOWNLOAD.txt"
-    expire_in: 7 days
-    when: on_success
+      - validation.log
+      - scripts/collect-failure.sh
+  after_script:
+    - |
+      {
+        echo "# Zenova stage-a validation"
+        echo
+        echo "| Requirement | Status | Evidence |"
+        echo "|---|---|---|"
+        if [ "$CI_JOB_STATUS" = "success" ]; then
+          echo "| Static source validation and unit tests | DONE if validation.log contains PASS | validation.log |"
+        else
+          echo "| Static source validation and unit tests | MISSING — inspect failure | validation.log |"
+        fi
+        echo "| Runtime installer, dual boot, updates and desktop screenshots | MISSING — later stages | QEMU evidence not yet produced |"
+      } > stage-a-summary.md
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - validation.log
+      - stage-a-summary.md
+      - scripts/collect-failure.sh

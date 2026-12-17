@@ -1,95 +1,103 @@
-name: Build Zenova development image
-# Only test-2-copy is validated here. ISO production requires explicit manual approval.
+name: Zenova staged acceptance pipeline
 
 on:
-  workflow_dispatch:
-    inputs:
-      build_iso:
-        description: "Build the ISO after validation (uses hosted runner time)"
-        required: false
-        type: boolean
-        default: false
   push:
-    branches: [test-2-copy]
+    branches: ["**"]
     paths:
+      - ".zenova-ci.env"
+      - ".github/workflows/**"
       - "config/**"
-      - "scripts/**"
       - "installer/**"
+      - "scripts/**"
       - "tests/**"
       - "docs/**"
-      - ".github/workflows/build-live-image.yml"
       - ".gitlab-ci.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: zenova-development-image-test-2-copy
+  group: zenova-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  validate:
+  lint-and-validate:
+    name: Lint and validate (stage a)
+    if: github.ref_type == 'branch'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Install validation tools
+      - name: Enforce isolated development branch
+        id: branch
+        shell: bash
         run: |
+          set -euo pipefail
+          source .zenova-ci.env
+          if [[ "${GITHUB_REF_NAME}" != "${ZENOVA_BRANCH}" ]]; then
+            echo "::notice::Skipping validation: this workflow only operates on ${ZENOVA_BRANCH}; current branch is ${GITHUB_REF_NAME}."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+      - name: Free runner disk space
+        if: steps.branch.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/.ghcup
+          sudo apt-get clean
+          df -h /
+      - name: Cache APT archives
+        if: steps.branch.outputs.skip != 'true'
+        uses: actions/cache@v4
+        with:
+          path: /var/cache/apt/archives
+          key: apt-${{ runner.os }}-zenova-validation-v1
+          restore-keys: apt-${{ runner.os }}-
+      - name: Install validation dependencies
+        if: steps.branch.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y python3 python3-yaml desktop-file-utils
-      - name: Validate scripts and configuration
+          sudo apt-get install -y --no-install-recommends python3 python3-yaml desktop-file-utils ca-certificates git
+      - name: Run validation with complete log capture
+        if: steps.branch.outputs.skip != 'true'
+        shell: bash
         run: |
-          set -euo pipefail
-          bash -n scripts/check-build-host.sh
-          bash -n scripts/verify-checksum.sh
-          bash -n scripts/validate-desktop.sh
-          bash -n scripts/validate-security.sh
-          bash -n scripts/install-windows-compat.sh
-          bash -n scripts/install-android-compat.sh
-          bash -n scripts/zenova-hardware-report.sh
-          bash -n scripts/diagnose-live-build-runner.sh
-          sh -n config/auto/config
-          sh -n config/hooks/normal/010-enable-gdm.hook.chroot
-          sh -n config/includes.chroot/usr/local/bin/zenova-wallpaper
-          bash scripts/validate-desktop.sh
-          bash scripts/validate-security.sh
-          python3 -m py_compile installer/zenova-installer.py installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py config/includes.chroot/usr/lib/zenova/installer_gui.py config/includes.chroot/usr/lib/zenova/control_center.py config/includes.chroot/usr/lib/zenova/launcher.py config/includes.chroot/usr/lib/zenova/update_manager.py
-          cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py
-          python3 -m unittest discover -s tests -v
-
-  build:
-    if: github.event_name == 'workflow_dispatch' && inputs.build_iso
-    needs: validate
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    steps:
-      - name: Check out the exact validated commit
-        uses: actions/checkout@v4
-      - name: Install live-build
+          set -o pipefail
+          mkdir -p artifacts
+          scripts/validate-ci.sh 2>&1 | tee artifacts/validation.log
+      - name: Write job summary
+        if: always()
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install -y live-build debootstrap squashfs-tools xorriso
-      - name: Build development live image
-        run: |
-          set -euo pipefail
-          sudo lb config noauto --distribution trixie --architectures amd64 --binary-images iso-hybrid --image-name zenova-live-amd64 --checksums sha256 --iso-application "Zenova OS" --iso-publisher "Zenova Project" --iso-volume "ZENOVA_01" --debian-installer false --archive-areas "main contrib non-free non-free-firmware" --firmware-chroot true --apt-secure true --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor"
-          sudo lb build
-      - name: Generate and verify SHA-256 manifest
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          images=( *.iso )
-          (("${#images[@]}" > 0))
-          sha256sum "${images[@]}" > SHA256SUMS
-          sha256sum --check SHA256SUMS
-          file "${images[@]}"
-      - name: Upload development artifact
+          {
+            echo "# Zenova stage-a validation"
+            echo
+            echo "| Requirement | Status | Evidence |"
+            echo "|---|---|---|"
+            if [[ "${{ steps.branch.outputs.skip }}" == "true" ]]; then
+              echo "| Branch isolation | PARTIAL — skipped on non-development branch | .zenova-ci.env |"
+              echo "| Static validation | MISSING — not run on this branch | artifacts/validation.log |"
+            elif [[ "${{ job.status }}" == "success" ]]; then
+              echo "| Shell/Python/config validation and unit tests | DONE — CI step passed | artifacts/validation.log |"
+              echo "| Runtime boot, installer, disk-safety and visual acceptance | MISSING — later stages | QEMU evidence not yet produced |"
+            else
+              echo "| Shell/Python/config validation and unit tests | MISSING — CI failed | artifacts/validation.log |"
+              echo "| Runtime boot, installer, disk-safety and visual acceptance | MISSING — later stages | QEMU evidence not yet produced |"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload diagnostics even after failure
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: zenova-live-amd64-test-2-copy
+          name: zenova-stage-a-diagnostics-${{ github.run_id }}
           path: |
-            *.iso
-            SHA256SUMS
-          if-no-files-found: error
-          retention-days: 7
+            artifacts/
+            scripts/collect-failure.sh
+          if-no-files-found: warn
+          retention-days: 14
