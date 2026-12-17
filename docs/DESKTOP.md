@@ -12,7 +12,7 @@ The first graphical milestone uses Debian 13 packages:
 - PipeWire + WirePlumber: audio session
 - XDG desktop portals: desktop integration, screen sharing and portal permissions
 - NetworkManager applet and Blueman: network and Bluetooth controls
-- swayidle + swaylock: idle screen locking
+- swayidle + swaylock: branded lock screen using the active wallpaper, clock and unlock indicator; automatic idle locking
 - GNOME Software with Debian and Flatpak plugins: application center
 - Zenova Control Center: GTK4 system overview, hardware/security panels and wallpaper controls
 - Calamares: configured graphical installer with manual partition selection
@@ -64,7 +64,8 @@ starting. Greetd starts a small Zenova session wrapper that sets Wayland desktop
 environment variables before launching labwc. The session starts lxpolkit for
 interactive privilege authentication, creates standard user folders, starts
 the dock and notification daemon, starts the time-aware wallpaper service and
-locks the session after an idle timeout.
+locks the session after an idle timeout. The lock screen uses the currently
+selected wallpaper with a clock and unlock indicator.
 
 ## Security and operational requirements
 
