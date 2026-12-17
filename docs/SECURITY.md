@@ -8,8 +8,8 @@ Protect users against malicious applications, untrusted downloads, network attac
 2. Secure Boot compatibility with a signed boot chain where platform firmware permits.
 3. LUKS2 encryption offered during installation; clearly display and verify recovery-key handling.
 4. Standard user account for daily work; administrator elevation requires authentication.
-5. Firewall enabled by default with unsolicited inbound traffic restricted.
-6. Application sandboxing and explicit permissions where supported.
+5. Firewall enabled by default; the public zone drops unmatched inbound traffic and defines no inbound service or port exceptions.
+6. AppArmor is enabled in the live boot parameters and installed-system GRUB configuration; its service is enabled in the image. Application sandboxing and explicit permissions are used where supported.
 7. Automatic Debian security updates are configured; automatic reboot is disabled so users retain control of restart timing.
 8. Security logs with privacy-conscious retention.
 9. No telemetry by default; diagnostics must be opt-in and documented.
