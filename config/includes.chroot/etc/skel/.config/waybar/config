@@ -1,19 +1,34 @@
 {
   "layer": "top",
-  "position": "top",
-  "height": 36,
-  "spacing": 10,
-  "modules-left": ["custom/zenova", "wlr/workspaces", "wlr/taskbar"],
-  "modules-center": ["clock"],
-  "modules-right": ["network", "pulseaudio", "bluetooth", "battery", "memory", "cpu", "tray"],
-  "custom/zenova": {
-    "format": "ZENOVA",
-    "tooltip": false,
-    "on-click": "wofi --show drun"
+  "position": "bottom",
+  "height": 66,
+  "margin": "0 18px 12px",
+  "spacing": 8,
+  "modules-left": [],
+  "modules-center": [
+    "custom/launcher",
+    "custom/files",
+    "custom/browser",
+    "custom/software",
+    "custom/terminal",
+    "wlr/taskbar"
+  ],
+  "modules-right": ["network", "pulseaudio", "bluetooth", "battery", "clock", "tray"],
+  "custom/launcher": {
+    "format": "◆",
+    "tooltip": "Zenova Applications",
+    "on-click": "python3 /usr/lib/zenova/launcher.py"
   },
-  "wlr/workspaces": {"format": "{name}", "on-click": "activate"},
-  "wlr/taskbar": {"format": "{title}", "icon-size": 16, "tooltip-format": "{title}"},
-  "clock": {"format": "{:%a, %d %b  %H:%M}", "tooltip": true},
+  "custom/files": {"format": "▣", "tooltip": "Files", "on-click": "thunar"},
+  "custom/browser": {"format": "◉", "tooltip": "Web Browser", "on-click": "firefox-esr"},
+  "custom/software": {"format": "✦", "tooltip": "Software Center", "on-click": "gnome-software"},
+  "custom/terminal": {"format": ">_", "tooltip": "Terminal", "on-click": "foot"},
+  "wlr/taskbar": {
+    "format": "{icon}",
+    "icon-size": 30,
+    "tooltip-format": "{title}",
+    "on-click": "activate"
+  },
   "network": {
     "format-wifi": "Wi-Fi {essid}",
     "format-ethernet": "Wired",
@@ -22,13 +37,16 @@
     "on-click": "nm-connection-editor"
   },
   "pulseaudio": {
-    "format": "Audio {volume}%",
+    "format": "♪ {volume}%",
     "format-muted": "Audio muted",
     "on-click": "pavucontrol"
   },
-  "bluetooth": {"format": "Bluetooth", "format-disabled": "Bluetooth off", "on-click": "blueman-manager"},
-  "battery": {"states": {"warning": 25, "critical": 10}, "format": "Battery {capacity}%", "format-charging": "Charging {capacity}%"},
-  "memory": {"format": "RAM {percentage}%"},
-  "cpu": {"format": "CPU {usage}%"},
+  "bluetooth": {"format": "ᛒ", "format-disabled": "BT off", "on-click": "blueman-manager"},
+  "battery": {
+    "states": {"warning": 25, "critical": 10},
+    "format": "Battery {capacity}%",
+    "format-charging": "Charging {capacity}%"
+  },
+  "clock": {"format": "{:%a %d %b  %H:%M}", "tooltip": true},
   "tray": {"spacing": 8}
 }
