@@ -6,7 +6,7 @@ if [[ "$(id -u)" -ne 0 ]]; then
     echo "Run this script as root or install sudo first." >&2
     exit 1
   fi
-  exec sudo "$0" "$@"
+  exec sudo bash "$0" "$@"
 fi
 
 if ! command -v apt-get >/dev/null 2>&1 || ! command -v dpkg >/dev/null 2>&1; then
