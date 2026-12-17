@@ -35,6 +35,12 @@ class TestTest2InstallAndUpdateFeatures(unittest.TestCase):
         self.assertIn('command="pkexec calamares"', menu)
         self.assertIn("Storage Plan Preview (Developer)", menu)
 
+    def test_installed_system_grub_keeps_apparmor_enabled(self):
+        grub = (ROOT / "config/includes.chroot/etc/default/grub.d/10-zenova-security.cfg").read_text()
+        hook = (ROOT / "config/hooks/normal/010-enable-greetd.hook.chroot").read_text()
+        self.assertIn("security=apparmor", grub)
+        self.assertIn("systemctl enable apparmor.service", hook)
+
     def test_firewall_default_zone_drops_unsolicited_inbound(self):
         zone_path = ROOT / "config/includes.chroot/etc/firewalld/zones/public.xml"
         zone = ET.parse(zone_path).getroot()
