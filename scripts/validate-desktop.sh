@@ -14,6 +14,7 @@ for file in \
   "$root/config/includes.chroot/etc/skel/.config/waybar/config" \
   "$root/config/includes.chroot/etc/skel/.config/labwc/autostart" \
   "$root/config/includes.chroot/etc/greetd/config.toml" \
+  "$root/config/includes.chroot/usr/local/bin/zenova-session" \
   "$root/config/includes.chroot/usr/share/applications/zenova-control-center.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-installer.desktop" \
   "$root/config/includes.chroot/usr/share/applications/zenova-update-manager.desktop"; do
