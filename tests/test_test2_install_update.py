@@ -22,6 +22,9 @@ class TestTest2InstallAndUpdateFeatures(unittest.TestCase):
         self.assertIn("allowManualPartitioning: true", partition)
         self.assertIn('- directory: "/"\n', partition)
         self.assertIn("mountpoint: efi", partition)
+        mount = (ROOT / "config/includes.chroot/etc/calamares/modules/mount.conf").read_text()
+        for mountpoint in ("/proc", "/sys", "/dev", "/dev/pts", "/run", "/sys/firmware/efi/efivars"):
+            self.assertIn(mountpoint, mount)
         grub = (ROOT / "config/includes.chroot/etc/default/grub.d/zenova-os-prober.cfg").read_text()
         self.assertIn("GRUB_DISABLE_OS_PROBER=false", grub)
 
