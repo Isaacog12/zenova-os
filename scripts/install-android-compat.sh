@@ -44,9 +44,7 @@ NOTICE
 fi
 
 install -d -m 0755 /etc/apt/sources.list.d
-if [[ ! -f /etc/apt/sources.list.d/zenova-backports.list ]]; then
-  printf '%s\n' 'deb https://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/zenova-backports.list
-fi
+printf '%s\n' 'deb https://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/zenova-backports.list
 apt-get update
 apt-get install -y -t trixie-backports waydroid
 
@@ -55,6 +53,10 @@ if ! grep -q 'nodev[[:space:]]\+binder' /proc/filesystems; then
     echo "The running kernel does not expose binder/binderfs support. Waydroid cannot start." >&2
     exit 1
   }
+fi
+if ! grep -q 'nodev[[:space:]]\+binder' /proc/filesystems; then
+  echo "Binder support is still unavailable after loading binder_linux. Waydroid cannot start." >&2
+  exit 1
 fi
 
 if [[ ! -f /var/lib/waydroid/images/system.img ]]; then
