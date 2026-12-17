@@ -6,7 +6,7 @@ Protect users against malicious applications, untrusted downloads, network attac
 ## Mandatory controls
 1. Signed package repositories; no unauthenticated package sources.
 2. Secure Boot compatibility with a signed boot chain where platform firmware permits.
-3. LUKS2 encryption offered during installation; clearly display and verify recovery-key handling.
+3. LUKS2 encryption is a release requirement. It remains disabled in automated installer modes until GRUB/initramfs unlocking and recovery-key handling are fully tested.
 4. Standard user account for daily work; administrator elevation requires authentication.
 5. Firewall enabled by default; the public zone drops unmatched inbound traffic and defines no inbound service or port exceptions.
 6. AppArmor is enabled in the live boot parameters and installed-system GRUB configuration; its service is enabled in the image. Application sandboxing and explicit permissions are used where supported.
