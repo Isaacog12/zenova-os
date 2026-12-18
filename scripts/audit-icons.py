@@ -71,12 +71,12 @@ def main():
         elif icon.lower() in GENERIC_GLYPH_NAMES:
             failures.append(desktop.name + ": generic fallback glyph is forbidden (" + icon + ")")
         elif has_icon(PRIMARY, icon):
-            themed.append((desktop.name, name, icon))
+            themed.append((desktop.as_posix(), name, icon))
         elif has_icon(SECONDARY, icon):
             if any(label in name.lower() for label in MANDATORY_NAMES):
                 failures.append(desktop.name + ": core Zenova app is using secondary fallback instead of WhiteSur/custom artwork")
             else:
-                fallback.append((desktop.name, name, icon))
+                fallback.append((desktop.as_posix(), name, icon))
         else:
             failures.append(f"{desktop.name}: '{icon}' missing from WhiteSur and Adwaita")
     report = ["Zenova icon audit", f"Desktop entries checked: {checked}",
