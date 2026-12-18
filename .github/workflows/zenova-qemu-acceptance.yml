@@ -18,7 +18,7 @@ jobs:
       - name: Check out isolated development branch
         uses: actions/checkout@v4
         with:
-          ref: test-2-copy
+          ref: ${{ github.ref_name }}
 
       - name: Install live-build, filesystem and QEMU dependencies
         run: |
