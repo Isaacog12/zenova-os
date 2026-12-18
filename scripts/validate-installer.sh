@@ -93,10 +93,8 @@ need("guided installer package contains partitioning and GTK dependencies",
      "parted" in packages and "e2fsprogs" in packages and "python3-gi" in packages
      and "gir1.2-gtk-4.0" in packages,
      "add parted, e2fsprogs and GTK4 Python bindings to the desktop package list")
-need("default installer runs the Zenova disk job before mount",
-     "zenova-partition" in exec_steps and exec_steps.index("zenova-partition") < exec_steps.index("mount"),
-     f"run zenova-partition before mount in {settings_path}")
-\nfor package in ("calamares", "grub-efi-amd64", "grub-efi-amd64-bin",
+
+for package in ("calamares", "grub-efi-amd64", "grub-efi-amd64-bin",
                 "grub-efi-amd64-signed", "shim-signed", "efibootmgr", "os-prober"):
     need(f"installer image contains {package}", package in packages,
          f"add {package} to config/package-lists/zenova-desktop.list.chroot")
@@ -147,6 +145,9 @@ exec_steps = []
 for stage in sequence:
     if isinstance(stage, dict) and isinstance(stage.get("exec"), list):
         exec_steps.extend(stage["exec"])
+need("default installer runs the Zenova disk job before mount",
+     "zenova-partition" in exec_steps and exec_steps.index("zenova-partition") < exec_steps.index("mount"),
+     f"run zenova-partition before mount in {settings_path}")
 required = ["zenova-partition", "mount", "unpackfs", "fstab", "initramfs",
             "bootloader", "shellprocess@cleanup", "umount"]
 positions = {name: exec_steps.index(name) for name in required if name in exec_steps}
@@ -205,6 +206,15 @@ need("live image installs the Zenova Calamares job in Debian multiarch module pa
      'CALAMARES_MODULE_DIR="/usr/lib/$(python3 -c' in hook
      and '/calamares/modules/zenova-partition"' in hook,
      f"install the Python job in Debian multiarch Calamares modules from {hook_path}")
+need("live image installs the guided picker, privileged helper and storage library",
+     "zenova_disk_picker.py" in hook and "zenova-partition-prepare" in hook
+     and "zenova_storage.py" in hook,
+     f"install all guided installer components from {hook_path}")
+need("installed target removes all live-only guided installer components",
+     "/usr/local/bin/zenova-disk-picker" in cleanup_text
+     and "/usr/local/sbin/zenova-partition-prepare" in cleanup_text
+     and "/usr/local/share/zenova" in cleanup_text,
+     f"remove live-only installer files during {cleanup_path}")
 need("live image makes the GRUB wrapper executable",
      "chmod 0755 /usr/local/sbin/zenova-grub-install" in hook,
      f"chmod the GRUB wrapper in {hook_path}")

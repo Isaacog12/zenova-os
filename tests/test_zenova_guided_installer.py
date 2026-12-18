@@ -44,6 +44,39 @@ class GuidedStorageTests(unittest.TestCase):
         self.assertEqual(free[0]["start"], 2100000)
         self.assertEqual(free[0]["end"], 2600000)
 
+    def test_4k_sector_free_extent_is_normalized_to_bytes(self):
+        output = (
+            "/dev/vda:536870912000B:scsi:4096:4096:gpt:QEMU HARDDISK:;\n"
+            ":256s:5000000s:4999745s:free;\n"
+        )
+        with patch.object(storage, "command", return_value=output):
+            _table, free, sector_size = storage._parted_layout(self.disk)
+        self.assertEqual(sector_size, 4096)
+        self.assertEqual(free[0]["start_bytes"], 256 * 4096)
+        self.assertEqual(free[0]["end_bytes"], (5000000 + 1) * 4096 - 1)
+
+    def test_unpartitioned_disk_remains_visible_for_advanced_mode(self):
+        with patch.object(storage, "_lsblk", return_value=[{
+            "type": "disk", "path": "/dev/vdb", "name": "vdb", "size": 50 * 1024**3,
+            "children": [],
+        }]), patch.object(storage, "_parted_layout", side_effect=storage.StorageError("no label")):
+            disks = storage.inspect_disks()
+        self.assertEqual(len(disks), 1)
+        self.assertEqual(disks[0]["table"], "unknown")
+        self.assertEqual(disks[0]["free"], [])
+        self.assertIsNone(disks[0]["efi"])
+
+    def test_multiple_efi_partitions_require_advanced_mode(self):
+        second_esp = part(
+            "/dev/vda3", 400000000, 1024 * 1024 * 1024, fstype="vfat",
+            uuid="second-esp", partuuid="second-esp-partuuid", parttype=storage.ESP_GUID,
+        )
+        node = dict(self.node, children=[])
+        with patch.object(storage, "_parted_layout", return_value=("gpt", [], 512)), \
+             patch.object(storage, "_snapshot", return_value=[self.esp, self.windows, second_esp]):
+            with self.assertRaisesRegex(storage.StorageError, "exactly one existing FAT EFI"):
+                storage._assert_safe_disk(node, self.disk)
+
     def test_nonselected_or_stale_free_extent_aborts_before_any_write(self):
         with patch.object(storage, "_get_disk", return_value=self.node), \
              patch.object(storage, "_assert_safe_disk",

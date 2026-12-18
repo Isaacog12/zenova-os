@@ -72,6 +72,8 @@ def _parted_layout(disk: str):
             if end_sector >= start_sector:
                 records.append({
                     "start": start_sector, "end": end_sector,
+                    "start_bytes": start_sector * sector_size,
+                    "end_bytes": (end_sector + 1) * sector_size - 1,
                     "size_bytes": (end_sector - start_sector + 1) * sector_size,
                     "kind": "free",
                 })
@@ -103,7 +105,11 @@ def inspect_disks():
         if node.get("type") != "disk" or not node.get("path"):
             continue
         path = node["path"]
-        table, free, sector_size = _parted_layout(path)
+        try:
+            table, free, sector_size = _parted_layout(path)
+        except StorageError:
+            # Keep uninitialised or unsupported disks visible so Advanced remains available.
+            table, free, sector_size = "unknown", [], 512
         parts = _snapshot(node)
         esps = [p for p in parts if p["parttype"] == ESP_GUID and p["fstype"] in ("vfat", "fat", "fat32")]
         esp = esps[0] if len(esps) == 1 else None
@@ -156,10 +162,12 @@ def prepare_free_space(disk: str, start: int, end: int):
     """Create and format one root partition in the exact selected free extent."""
     if not re.fullmatch(r"/dev/[A-Za-z0-9._/-]+", disk) or ".." in Path(disk).parts:
         raise StorageError("Invalid disk path.")
-    if start < 2048 or end <= start:
+    if start < 1 or end <= start:
         raise StorageError("The selected free-space range is invalid.")
     node = _get_disk(disk)
     table, before, free, esp, sector_size = _assert_safe_disk(node, disk)
+    if start * sector_size < 1024 * 1024:
+        raise StorageError("The selected free-space range is not safely aligned beyond the first MiB.")
     disk_id = "wwn:" + str(node.get("wwn") or "").strip() if node.get("wwn") else "serial:" + str(node.get("serial") or "").strip() if node.get("serial") else f"fallback:{node.get('model')}:{node.get('size')}:{disk}"
     extent = next((f for f in free if f["start"] == start and f["end"] == end), None)
     if not extent:
@@ -167,9 +175,11 @@ def prepare_free_space(disk: str, start: int, end: int):
     if extent["size_bytes"] < MIN_ROOT_BYTES:
         raise StorageError("Select at least 20 GiB of free space for Zenova.")
     for part in before:
-        part_start = part["start"]
-        part_end = part_start + (part["size"] // sector_size) - 1
-        if not (end < part_start or start > part_end):
+        part_start_bytes = part["start"] * 512
+        part_end_bytes = part_start_bytes + part["size"] - 1
+        selected_start_bytes = start * sector_size
+        selected_end_bytes = (end + 1) * sector_size - 1
+        if not (selected_end_bytes < part_start_bytes or selected_start_bytes > part_end_bytes):
             raise StorageError(f"Safety stop: selected space overlaps existing partition {part['path']}.")
 
     # Capture the disk identity and existing partition records again immediately
@@ -199,7 +209,7 @@ def prepare_free_space(disk: str, start: int, end: int):
         raise StorageError("SAFETY ABORT: existing partition metadata changed or the new partition could not be uniquely identified. No filesystem formatting was attempted.")
     root = new_parts[0]
     expected_sectors = end - start + 1
-    if root["start"] != start or root["size"] // sector_size != expected_sectors:
+    if root["start"] * 512 != start * sector_size or root["size"] != expected_sectors * sector_size:
         raise StorageError("SAFETY ABORT: the new partition does not exactly match the selected free-space extent. No filesystem formatting was attempted.")
     if root["parttype"] == ESP_GUID or root["path"] == esp["path"]:
         raise StorageError("SAFETY ABORT: refusing to format an EFI System Partition.")
@@ -259,7 +269,7 @@ def load_verified_plan(plan_path: Path = PLAN_PATH):
     if stable_id != plan.get("disk_stable_id"):
         raise StorageError("The selected disk identity changed. Restart the installer.")
     root = next((p for p in all_parts if p["path"] == plan["root"]["device"]), None)
-    if not root or root["fstype"] != "ext4" or root["uuid"] != plan["root"]["uuid"] or root["start"] != plan["root"]["start"] or root["start"] + (root["size"] // _sector_size) - 1 != plan["root"]["end"]:
+    if not root or root["fstype"] != "ext4" or root["uuid"] != plan["root"]["uuid"] or root["start"] * 512 != plan["root"]["start"] * _sector_size or root["start"] * 512 + root["size"] - 1 != (plan["root"]["end"] + 1) * _sector_size - 1:
         raise StorageError("The new Zenova root partition failed its final verification.")
     esp_now = next((p for p in all_parts if p["path"] == plan["efi"]["device"]), None)
     if not esp_now or esp_now["uuid"] != plan["efi"]["uuid"] or esp_now["fstype"] not in ("vfat", "fat", "fat32"):

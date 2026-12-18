@@ -96,12 +96,12 @@ class DiskPicker(Gtk.Application):
         bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
         bar.set_size_request(-1, 42)
         card.append(bar)
-        segments = [(p["start"], p["start"] + max(1, p["size"] // disk["sector_size"]) - 1, p, False)
+        segments = [(p["start"] * 512, p["start"] * 512 + max(1, p["size"]) - 1, p, False)
                     for p in disk["partitions"]]
-        segments += [(f["start"], f["end"], f, True) for f in disk["free"]]
+        segments += [(f["start_bytes"], f["end_bytes"], f, True) for f in disk["free"]]
         segments.sort(key=lambda x: x[0])
-        for start, end, item, is_free in segments:
-            size = max(1, end - start + 1) * 512
+        for start_bytes, end_bytes, item, is_free in segments:
+            size = max(1, end_bytes - start_bytes + 1)
             fraction = size / max(1, disk["size_bytes"])
             width = max(34, int(700 * fraction))
             if is_free:
@@ -199,13 +199,12 @@ class DiskPicker(Gtk.Application):
             self.install_button.set_sensitive(True)
             self.refresh()
             return
-        self.message("Disk prepared",
-                     "The new Zenova system partition was created in the selected free space. "
-                     "The existing EFI partition was preserved. Calamares will now configure your installation.")
         subprocess.Popen(["pkexec", "/usr/bin/calamares"])
+        self.window.close()
 
     def open_advanced(self, *_):
         subprocess.Popen(["pkexec", "/usr/bin/calamares", "-c", "/etc/calamares-advanced"])
+        self.window.close()
 
     def message(self, title, detail):
         dialog = Gtk.MessageDialog(transient_for=self.window, modal=True,
