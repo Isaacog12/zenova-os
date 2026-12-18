@@ -226,7 +226,9 @@ def prepare_free_space(disk: str, start: int, end: int):
     # Capture the disk identity and existing partition records again immediately
     # before the one permitted partition-table operation.
     fresh_node = _get_disk(disk)
-    fresh_table, fresh_before, fresh_free, fresh_esp, _fresh_sector_size = _assert_safe_disk(fresh_node, disk)
+    fresh_table, fresh_before, fresh_free, fresh_esp, fresh_sector_size = _assert_safe_disk(fresh_node, disk)
+    if fresh_sector_size != sector_size:
+        raise StorageError("Disk logical sector size changed during confirmation. No partition was created.")
     fresh_id = "wwn:" + str(fresh_node.get("wwn") or "").strip() if fresh_node.get("wwn") else "serial:" + str(fresh_node.get("serial") or "").strip() if fresh_node.get("serial") else f"fallback:{fresh_node.get('model')}:{fresh_node.get('size')}:{disk}"
     if fresh_id != disk_id:
         raise StorageError("The selected disk identity changed during confirmation. No partition was created.")

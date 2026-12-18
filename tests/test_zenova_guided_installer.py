@@ -86,6 +86,19 @@ class GuidedStorageTests(unittest.TestCase):
                 storage.prepare_free_space(self.disk, 210000001, self.extent["end"])
         run.assert_not_called()
 
+    def test_changed_logical_sector_size_aborts_before_partition_creation(self):
+        snapshots = [
+            ("gpt", self.before, [self.extent], self.esp, 512),
+            ("gpt", self.before, [self.extent], self.esp, 4096),
+        ]
+        with patch.object(storage, "_get_disk", return_value=self.node), \
+             patch.object(storage, "_assert_safe_disk", side_effect=snapshots), \
+             patch.object(storage, "_require_esp_capacity", return_value=40 * 1024**2), \
+             patch.object(storage, "command") as run:
+            with self.assertRaisesRegex(storage.StorageError, "logical sector size changed"):
+                storage.prepare_free_space(self.disk, self.extent["start"], self.extent["end"])
+        run.assert_not_called()
+
     def test_insufficient_efi_space_aborts_before_partition_creation(self):
         with patch.object(storage, "_get_disk", return_value=self.node), patch.object(storage, "_assert_safe_disk", return_value=("gpt", self.before, [self.extent], self.esp, 512)), patch.object(storage, "_require_esp_capacity", side_effect=storage.StorageError("EFI System Partition has only 2.0 MiB free")), patch.object(storage, "command") as run:
             with self.assertRaisesRegex(storage.StorageError, "only 2.0 MiB free"):
