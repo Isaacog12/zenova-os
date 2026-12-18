@@ -11,6 +11,8 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
+import shutil
 import time
 
 ESP_GUID = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
@@ -158,6 +160,42 @@ def _assert_safe_disk(node: dict, disk: str):
     return table, parts, free, esp, sector_size
 
 
+MIN_ESP_FREE_BYTES = 16 * 1024**2
+
+
+def _esp_free_bytes(device: str) -> int:
+    """Measure free FAT space without writing to or modifying the ESP."""
+    mountpoint = Path(tempfile.mkdtemp(prefix="zenova-esp-check-"))
+    mounted = False
+    try:
+        command(["mount", "-t", "vfat", "-o", "ro,nosuid,nodev,noexec", device, str(mountpoint)])
+        mounted = True
+        stats = os.statvfs(mountpoint)
+        return int(stats.f_bavail * stats.f_frsize)
+    except OSError as exc:
+        raise StorageError(f"Could not safely inspect free space on the existing EFI partition ({device}): {exc}") from exc
+    finally:
+        if mounted:
+            try:
+                command(["umount", str(mountpoint)])
+            except StorageError as exc:
+                raise StorageError(f"Could not unmount the read-only EFI space check: {exc}") from exc
+        shutil.rmtree(mountpoint, ignore_errors=True)
+
+
+def _require_esp_capacity(device: str) -> int:
+    free_bytes = _esp_free_bytes(device)
+    if free_bytes < MIN_ESP_FREE_BYTES:
+        free_mib = free_bytes / 1024**2
+        required_mib = MIN_ESP_FREE_BYTES / 1024**2
+        raise StorageError(
+            f"The existing EFI System Partition has only {free_mib:.1f} MiB free. "
+            f"Zenova needs at least {required_mib:.0f} MiB free for its signed boot files. "
+            "Free space on the EFI partition and restart. No partition has been created and no EFI files were changed."
+        )
+    return free_bytes
+
+
 def prepare_free_space(disk: str, start: int, end: int):
     """Create and format one root partition in the exact selected free extent."""
     if not re.fullmatch(r"/dev/[A-Za-z0-9._/-]+", disk) or ".." in Path(disk).parts:
@@ -174,6 +212,8 @@ def prepare_free_space(disk: str, start: int, end: int):
         raise StorageError("That free-space area changed. Nothing was written; refresh the disk list.")
     if extent["size_bytes"] < MIN_ROOT_BYTES:
         raise StorageError("Select at least 20 GiB of free space for Zenova.")
+    # Check ESP capacity before the first partition-table write. This mounts it read-only.
+    esp_free_bytes = _require_esp_capacity(esp["path"])
     for part in before:
         part_start_bytes = part["start"] * 512
         part_end_bytes = part_start_bytes + part["size"] - 1
@@ -239,7 +279,7 @@ def prepare_free_space(disk: str, start: int, end: int):
         "disk": disk,
         "disk_stable_id": disk_id,
         "root": {"device": root_final["path"], "uuid": root_final["uuid"], "start": start, "end": end},
-        "efi": {"device": esp_final["path"], "uuid": esp_final["uuid"], "mountPoint": "/boot/efi"},
+        "efi": {"device": esp_final["path"], "uuid": esp_final["uuid"], "mountPoint": "/boot/efi", "free_bytes_at_preflight": esp_free_bytes},
         "existing_partitions": before,
         "safety": "Only the new root partition in the selected free extent was formatted. Existing partitions and the EFI filesystem were verified unchanged.",
     }
@@ -260,6 +300,7 @@ def load_verified_plan(plan_path: Path = PLAN_PATH):
         raise StorageError("Unsupported Zenova installation plan.")
     node = _get_disk(plan["disk"])
     table, current, _free, esp, _sector_size = _assert_safe_disk(node, plan["disk"])
+    _require_esp_capacity(esp["path"])
     expected_old = plan.get("existing_partitions")
     all_parts = _snapshot(node)
     existing_now = [p for p in all_parts if p["path"] != plan["root"]["device"]]
