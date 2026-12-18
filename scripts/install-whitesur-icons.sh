@@ -55,11 +55,16 @@ for theme in /usr/share/icons/WhiteSur /usr/share/icons/WhiteSur-dark /usr/share
   write_app_icon "$theme/apps/scalable/zenova-trash-empty.svg" "M39 43h50l-4 54H43z M34 34h60 M51 34v-7h26v7 M53 53v31 M75 53v31"
   write_app_icon "$theme/apps/scalable/zenova-trash-full.svg" "M39 43h50l-4 54H43z M34 34h60 M51 34v-7h26v7 M53 53v31 M75 53v31 M48 64h32"
   ensure_alias "$theme" org.gnome.Nautilus zenova-files
+  ensure_alias "$theme" org.gnome.Files zenova-files
+  ensure_alias "$theme" nautilus zenova-files
   ensure_alias "$theme" firefox-esr zenova-browser
   ensure_alias "$theme" firefox zenova-browser
   ensure_alias "$theme" org.gnome.Terminal zenova-terminal
+  ensure_alias "$theme" gnome-terminal zenova-terminal
   ensure_alias "$theme" org.gnome.Settings zenova-settings
+  ensure_alias "$theme" gnome-control-center zenova-settings
   ensure_alias "$theme" org.gnome.Software zenova-software
+  ensure_alias "$theme" gnome-software zenova-software
   ensure_alias "$theme" zenova-launchpad zenova-launchpad
   ensure_alias "$theme" zenova-control-center zenova-control-center
   ensure_alias "$theme" zenova-installer zenova-settings
