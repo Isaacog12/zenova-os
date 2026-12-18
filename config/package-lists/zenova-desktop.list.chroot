@@ -30,8 +30,10 @@ gnome-online-accounts
 gnome-user-share
 gnome-screenshot
 fonts-inter
-papirus-icon-theme
 adwaita-icon-theme
+libgtk-3-bin
+curl
+git
 unzip
 dconf-cli
 libglib2.0-bin
