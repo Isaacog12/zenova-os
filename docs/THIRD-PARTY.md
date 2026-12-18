@@ -13,7 +13,7 @@ Zenova includes the following third-party visual assets. Their upstream notices 
 - Upstream licence is installed at /usr/share/doc/whitesur-icon-theme/copyright.
 - The build script verifies the archive SHA-256 before extraction and installation.
 
-The theme is installed with its alternative and KDE-neutral start-here options. The visible start-here mark is then replaced with original Zenova artwork. The build removes Apple product icon files and Apple-branded SVG metadata. Zenova custom icons are original rounded-square gradient illustrations and contain no Apple artwork or Apple trademarks.
+The theme is installed with its alternative icons and KDE Plasma logo option so upstream Apple-logo artwork is not copied. All visible start-here marks are then replaced with original Zenova artwork. The build removes Apple product icon files and Apple-branded SVG metadata. Zenova custom icons are original rounded-square gradient illustrations and contain no Apple artwork or Apple trademarks.
 
 ## WhiteSur cursor theme
 
