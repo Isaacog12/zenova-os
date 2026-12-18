@@ -65,15 +65,15 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn('globalstorage.insert("efiSystemPartition", "/boot/efi")', module)
         self.assertIn('"fs": "fat32"', module)
 
-    def test_secure_boot_grub_installs_to_dedicated_vendor_directory(self):
+    def test_secure_boot_grub_uses_debian_prefix_and_zenova_firmware_label(self):
         grub = self.read("config/includes.chroot/etc/calamares/modules/bootloader.conf")
         wrapper = self.read("config/includes.chroot/usr/local/sbin/zenova-grub-install")
         self.assertIn('efiBootLoader: "grub"', grub)
         self.assertIn('grubInstall: "/usr/local/sbin/zenova-grub-install"', grub)
-        self.assertIn('efiBootloaderId: "Zenova"', grub)
+        self.assertIn('efiBootloaderId: "debian"', grub)
         self.assertIn("installEFIFallback: false", grub)
         self.assertIn("--uefi-secure-boot", wrapper)
-        self.assertIn("EFI/Zenova", wrapper)
+        self.assertIn("EFI/debian", wrapper)
         self.assertIn("efibootmgr", wrapper)
         self.assertIn("Zenova", wrapper)
 
@@ -151,7 +151,7 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
                 'from pathlib import Path\n'
                 'Path(os.environ["ZENOVA_GRUB_ARGS"]).write_text("\\n".join(sys.argv[1:]))\n'
                 'esp=Path(next(a.split("=",1)[1] for a in sys.argv[1:] if a.startswith("--efi-directory=")))\n'
-                '(esp/"EFI"/"Zenova").mkdir(parents=True, exist_ok=True)\n'
+                '(esp/"EFI"/"debian").mkdir(parents=True, exist_ok=True)\n'
                 'p=Path(os.environ["ZENOVA_EFI_STATE"])\n'
                 'slash=chr(92)\n'
                 'p.write_text(p.read_text()+"Boot0001* Zenova HD(1,GPT,abc)/File("+slash+"EFI"+slash+"Zenova"+slash+"shimx64.efi)\\n")\n'
@@ -165,7 +165,7 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
             env["ZENOVA_GRUB_ARGS"] = str(grub_args)
             subprocess.run(
                 ["bash", str(wrapper), "--target=x86_64-efi", f"--efi-directory={esp}",
-                 "--bootloader-id=Zenova", "--force"],
+                 "--bootloader-id=debian", "--force"],
                 check=True, env=env, capture_output=True, text=True,
             )
             args = grub_args.read_text().splitlines()
