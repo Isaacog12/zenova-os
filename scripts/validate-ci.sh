@@ -28,7 +28,12 @@ python3 -c 'import yaml' || fail "PyYAML dependency" "install python3-yaml"
 [[ -s config/package-lists/zenova-desktop.list.chroot ]] || fail "desktop package manifest" "config/package-lists/zenova-desktop.list.chroot"
 
 bash scripts/validate-desktop.sh || fail "GNOME desktop static validation" "scripts/validate-desktop.sh"
-bash scripts/validate-security.sh || fail "security baseline validation" "scripts/validate-security.sh"
+
+# Preserve and expose every security check result in the CI log and artifacts.
+if ! bash scripts/validate-security.sh 2>&1 | tee artifacts/security-validation.log; then
+  fail "security baseline validation (see artifacts/security-validation.log)" "scripts/validate-security.sh"
+fi
+
 bash scripts/validate-installer.sh || fail "Calamares/UEFI/free-space validation" "scripts/validate-installer.sh"
 python3 -m py_compile scripts/audit-icons.py tests/qemu-acceptance/zenova-qemu-acceptance.py || fail "icon or QEMU acceptance Python syntax" "scripts/audit-icons.py and tests/qemu-acceptance/zenova-qemu-acceptance.py"
 python3 -c 'import yaml; [yaml.safe_load(open(p, encoding="utf-8")) for p in ("tests/qemu-acceptance/settings.conf", "tests/qemu-acceptance/shellprocess-acceptance-user.conf", "tests/qemu-acceptance/shellprocess-acceptance-cleanup.conf")]' || fail "QEMU Calamares YAML configuration" "tests/qemu-acceptance/*.conf"
