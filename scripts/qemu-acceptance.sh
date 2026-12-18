@@ -205,7 +205,7 @@ LOOP="$(losetup --find --show --partscan "$DISK")"
 udevadm settle
 NTFS="${LOOP}p2"
 ESP="${LOOP}p1"
-sha256sum -c "$ART/ntfs.before.sha256"
+[[ "$(sha256sum "$NTFS" | awk '{print $1}')" == "$(cat "$ART/ntfs.before.digest")" ]] || fail "NTFS partition checksum changed after the QEMU boot matrix."
 mount_esp "$ESP" "$ESP_MNT"
 verify_manifest "$ESP_MNT" "$ART/esp.before.sha256" "$ART/esp.after-qemu.sha256"
 unmount_esp "$ESP_MNT"
