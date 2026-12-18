@@ -46,11 +46,15 @@ jobs:
           sudo lb build 2>&1 | tee artifacts/live-build.log
           ISO="$(find "$GITHUB_WORKSPACE" -maxdepth 2 -type f -name '*.iso' -print -quit)"
           test -n "$ISO" && test -s "$ISO"
+          sudo bash scripts/audit-iso-icons.sh "$ISO" 2>&1 | tee artifacts/icon-audit.log
+          ACCEPTANCE_ISO="$GITHUB_WORKSPACE/artifacts/zenova-qemu-acceptance.iso"
+          sudo bash scripts/prepare-qemu-acceptance-iso.sh "$ISO" "$ACCEPTANCE_ISO" 2>&1 | tee artifacts/acceptance-iso-build.log
           echo "ZENOVA_ISO=$ISO" >> "$GITHUB_ENV"
+          echo "ZENOVA_ACCEPTANCE_ISO=$ACCEPTANCE_ISO" >> "$GITHUB_ENV"
 
       - name: Run 500 GB QEMU preservation and Secure Boot acceptance
         run: |
-          sudo bash scripts/qemu-acceptance.sh "$ZENOVA_ISO"
+          sudo bash scripts/qemu-acceptance.sh "$ZENOVA_ISO" "$ZENOVA_ACCEPTANCE_ISO"
 
       - name: Upload logs, checksums and QEMU screenshots
         if: always()
