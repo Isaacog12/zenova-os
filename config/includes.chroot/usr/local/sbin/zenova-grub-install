@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install signed Debian GRUB into its vendor directory and brand only the
+# Install signed Debian GRUB into Debian's required vendor directory and brand only the
 # newly-created firmware entry as Zenova. Used by Calamares inside the target.
 set -Eeuo pipefail
 
@@ -44,8 +44,8 @@ if grep -Fq "$shim_path" <<< "$before" && grep -Fq "Zenova" <<< "$before"; then
 elif grep -Fq "$grub_path" <<< "$before" && grep -Fq "Zenova" <<< "$before"; then
   existing_zenova=true
 fi
-if [[ -e "$efi_dir/EFI/Zenova" && "$existing_zenova" != true ]]; then
-  echo "Zenova installer: refusing to overwrite an existing EFI/Zenova directory not registered as Zenova." >&2
+if [[ -e "$efi_dir/EFI/debian" && "$existing_zenova" != true ]]; then
+  echo "Zenova installer: refusing to overwrite an existing EFI/debian directory is not registered as a Zenova-owned installation." >&2
   exit 4
 fi
 
@@ -82,8 +82,8 @@ done <<< "$after"
 final="$("$real_efi" -v)"
 if ! { grep -F "$shim_path" <<< "$final" | grep -Fq "Zenova"; } &&
    ! { grep -F "$grub_path" <<< "$final" | grep -Fq "Zenova"; }; then
-  echo "Zenova installer: grub-install did not leave a Zenova firmware entry pointing into EFI/Zenova." >&2
+  echo "Zenova installer: grub-install did not leave a Zenova firmware entry pointing into EFI/debian." >&2
   exit 6
 fi
 
-echo "Zenova installer: signed GRUB installed in EFI/Zenova; firmware entry is Zenova."
+echo "Zenova installer: signed GRUB installed in EFI/debian; firmware entry is Zenova."
