@@ -113,6 +113,12 @@ from pathlib import Path
 sys.path.insert(0, sys.argv[1])
 from installer.zenova_storage import inspect_disks, prepare_free_space
 disk = next(d for d in inspect_disks() if d["path"] == sys.argv[2])
+if not 95 * 1024**2 <= disk["partitions"][0]["size"] <= 105 * 1024**2:
+    raise SystemExit("The EFI System Partition is not approximately 100 MiB.")
+if not 199_000_000_000 <= disk["partitions"][1]["size"] <= 201_000_000_000:
+    raise SystemExit("The Windows NTFS partition is not approximately 200 GB.")
+if not disk["free"] or max(item["size_bytes"] for item in disk["free"]) < 250_000_000_000:
+    raise SystemExit("The disk does not retain the expected large unallocated area.")
 extent = max(disk["free"], key=lambda item: item["size_bytes"])
 prepare_free_space(sys.argv[2], extent["start"], extent["end"])
 PY
