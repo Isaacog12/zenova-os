@@ -29,14 +29,14 @@ fi
   exit 2
 }
 
-shim_path='File(\EFI\debian\shimx64.efi)'
-grub_path='File(\EFI\debian\grubx64.efi)'
+shim_path='File(\EFI\Zenova\shimx64.efi)'
+grub_path='File(\EFI\Zenova\grubx64.efi)'
 before="$("$real_efi" -v)" || {
   echo "Zenova installer: cannot read UEFI variables; efivarfs may not be mounted." >&2
   exit 3
 }
 
-# Never overwrite another Linux distribution's EFI/debian directory.
+# Never overwrite another Linux distribution's EFI/Zenova directory.
 # Reinstallation is allowed only when that path already belongs to Zenova.
 existing_zenova=false
 if grep -Fq "$shim_path" <<< "$before" && grep -Fq "Zenova" <<< "$before"; then
@@ -44,8 +44,8 @@ if grep -Fq "$shim_path" <<< "$before" && grep -Fq "Zenova" <<< "$before"; then
 elif grep -Fq "$grub_path" <<< "$before" && grep -Fq "Zenova" <<< "$before"; then
   existing_zenova=true
 fi
-if [[ -e "$efi_dir/EFI/debian" && "$existing_zenova" != true ]]; then
-  echo "Zenova installer: refusing to overwrite an existing EFI/debian directory unless its existing firmware entry is already labelled Zenova." >&2
+if [[ -e "$efi_dir/EFI/Zenova" && "$existing_zenova" != true ]]; then
+  echo "Zenova installer: refusing to overwrite an existing EFI/Zenova directory unless its existing firmware entry is already labelled Zenova." >&2
   exit 4
 fi
 
@@ -67,6 +67,14 @@ if [[ "$has_secure_boot" != true ]]; then
   args+=("--uefi-secure-boot")
 fi
 "$real_grub" "${args[@]}"
+
+# Debian GRUB first looks for grub.cfg beside the EFI image ($fw_path).
+# Require that local config so the compiled /EFI/debian prefix is only fallback.
+zenova_cfg="$efi_dir/EFI/Zenova/grub.cfg"
+if [[ ! -s "$zenova_cfg" ]]; then
+  echo "Zenova installer: signed GRUB did not create EFI/Zenova/grub.cfg beside its EFI image; refusing an incomplete Secure Boot setup." >&2
+  exit 9
+fi
 
 after="$("$real_efi" -v)" || {
   echo "Zenova installer: could not read UEFI entries after grub-install." >&2
@@ -96,8 +104,8 @@ done <<< "$after"
 final="$("$real_efi" -v)"
 if ! { grep -F "$shim_path" <<< "$final" | grep -Fq "Zenova"; } &&
    ! { grep -F "$grub_path" <<< "$final" | grep -Fq "Zenova"; }; then
-  echo "Zenova installer: grub-install did not leave a Zenova firmware entry pointing into EFI/debian." >&2
+  echo "Zenova installer: grub-install did not leave a Zenova firmware entry pointing into EFI/Zenova." >&2
   exit 6
 fi
 
-echo "Zenova installer: signed GRUB installed in EFI/debian; firmware entry is Zenova."
+echo "Zenova installer: signed GRUB installed in EFI/Zenova with its local grub.cfg; firmware entry is Zenova."
