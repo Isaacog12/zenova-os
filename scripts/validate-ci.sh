@@ -15,7 +15,7 @@ if [[ -n "$CURRENT_BRANCH" && "$CURRENT_BRANCH" != "$ZENOVA_BRANCH" ]]; then
 fi
 
 mkdir -p artifacts
-for script in scripts/check-build-host.sh scripts/verify-checksum.sh scripts/validate-desktop.sh scripts/validate-security.sh scripts/validate-installer.sh scripts/install-windows-compat.sh scripts/install-android-compat.sh scripts/zenova-hardware-report.sh scripts/diagnose-live-build-runner.sh scripts/collect-failure.sh scripts/validate-ci.sh scripts/qemu-acceptance.sh scripts/install-whitesur-icons.sh scripts/prepare-qemu-acceptance-iso.sh; do
+for script in scripts/check-build-host.sh scripts/verify-checksum.sh scripts/validate-desktop.sh scripts/validate-security.sh scripts/validate-installer.sh scripts/install-windows-compat.sh scripts/install-android-compat.sh scripts/zenova-hardware-report.sh scripts/diagnose-live-build-runner.sh scripts/collect-failure.sh scripts/validate-ci.sh scripts/qemu-acceptance.sh scripts/qemu-installed-acceptance.sh scripts/install-whitesur-icons.sh scripts/prepare-qemu-acceptance-iso.sh scripts/audit-iso-icons.sh scripts/validate-icons.sh; do
   [[ -s "$script" ]] || fail "required script $script" "$script"
   bash -n "$script" || fail "shell syntax in $script" "$script"
 done
@@ -31,6 +31,7 @@ bash scripts/validate-desktop.sh || fail "GNOME desktop static validation" "scri
 bash scripts/validate-security.sh || fail "security baseline validation" "scripts/validate-security.sh"
 bash scripts/validate-installer.sh || fail "Calamares/UEFI/free-space validation" "scripts/validate-installer.sh"
 python3 -m py_compile scripts/audit-icons.py tests/qemu-acceptance/zenova-qemu-acceptance.py || fail "icon or QEMU acceptance Python syntax" "scripts/audit-icons.py and tests/qemu-acceptance/zenova-qemu-acceptance.py"
+python3 -c 'import yaml; [yaml.safe_load(open(p, encoding="utf-8")) for p in ("tests/qemu-acceptance/settings.conf", "tests/qemu-acceptance/shellprocess-acceptance-user.conf", "tests/qemu-acceptance/shellprocess-acceptance-cleanup.conf")]' || fail "QEMU Calamares YAML configuration" "tests/qemu-acceptance/*.conf"
 python3 -m compileall -q installer scripts config/includes.chroot/usr/lib/zenova config/includes.chroot/usr/local/share/zenova tests || fail "Python syntax validation" "installer/, scripts/, config/includes.chroot/usr/lib/zenova/, tests/"
 python3 -m py_compile installer/zenova-partition-prepare || fail "partition helper Python syntax" "installer/zenova-partition-prepare"
 cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py || fail "installer storage source parity" "installer/storage.py and installed storage.py"
