@@ -49,7 +49,7 @@ The required runtime acceptance remains a disposable QEMU VM, never a developer'
 - Capture the Windows partition and EFI file checksums before installation.
 - Install Zenova by selecting only the displayed Free space segment.
 - Verify the new root partition occupies only that free extent.
-- Verify the EFI partition is mounted at `/boot/efi`, remains unformatted, and receives a separate Zenova firmware entry.
+- Verify the existing EFI partition is mounted at `/boot/efi`, remains unformatted, and receives a separate Zenova firmware entry under `EFI/Zenova`.
 - Verify the Windows partition and `EFI/Microsoft` files are byte-for-byte unchanged.
 - Boot both Zenova and Windows from their own firmware entries.
 

@@ -133,9 +133,9 @@ need("UEFI installation uses GRUB",
 need("Calamares calls the Zenova signed-GRUB wrapper",
      bootloader.get("grubInstall") == "/usr/local/sbin/zenova-grub-install",
      f"set grubInstall to the Zenova wrapper in {bootloader_path}")
-need("Debian signed GRUB vendor directory is preserved",
-     bootloader.get("efiBootloaderId") == "debian",
-     f"keep efiBootloaderId: debian in {bootloader_path}; Debian's signed GRUB expects EFI/debian")
+need("Zenova has its own signed GRUB vendor directory",
+     bootloader.get("efiBootloaderId") == "Zenova",
+     f"set efiBootloaderId: Zenova in {bootloader_path}")
 need("EFI fallback loader overwrite is disabled",
      bootloader.get("installEFIFallback") is False,
      f"set installEFIFallback: false in {bootloader_path}")
@@ -189,13 +189,13 @@ wrapper = text(wrapper_path)
 need("Zenova wrapper enables Debian's signed UEFI GRUB",
      "--uefi-secure-boot" in wrapper and "/usr/sbin/grub-install" in wrapper,
      f"call grub-install with --uefi-secure-boot in {wrapper_path}")
-need("Zenova wrapper renames only a new EFI/debian boot entry",
+need("Zenova wrapper renames only a new EFI/Zenova boot entry",
      "efibootmgr" in wrapper and "Zenova" in wrapper
-     and r"File(\EFI\debian\shimx64.efi)" in wrapper,
+     and r"File(\EFI\Zenova\shimx64.efi)" in wrapper,
      f"rename the new Debian vendor entry without touching Windows in {wrapper_path}")
-need("Zenova wrapper refuses to overwrite an unrelated EFI/debian directory",
-     "refusing to overwrite an existing EFI/debian directory" in wrapper,
-     f"fail safely when EFI/debian is already owned by another OS in {wrapper_path}")
+need("Zenova wrapper refuses to overwrite an unrelated EFI/Zenova directory",
+     "refusing to overwrite an existing EFI/Zenova directory" in wrapper,
+     f"fail safely when EFI/Zenova is already owned by another OS in {wrapper_path}")
 
 hook_path = "config/hooks/normal/010-enable-gdm.hook.chroot"
 hook = text(hook_path)
