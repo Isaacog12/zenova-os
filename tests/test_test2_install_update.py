@@ -76,7 +76,7 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn("EFI/Zenova", wrapper)
         self.assertIn("EFI/Zenova/grub.cfg", wrapper)
         self.assertIn("df -PB1 --output=avail", wrapper)
-        self.assertIn("free_bytes < 16777216", wrapper)
+        self.assertIn("free_bytes < 33554432", wrapper)
         self.assertIn("efibootmgr", wrapper)
         self.assertIn("Zenova", wrapper)
 
