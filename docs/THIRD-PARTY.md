@@ -18,7 +18,7 @@ The theme is installed with its alternative and KDE-neutral start-here options. 
 ## WhiteSur cursor theme
 
 - Project: https://github.com/vinceliuice/WhiteSur-cursors
-- Pinned upstream commit: e190baf.
+- Pinned upstream commit: e190baf618ed95ee217d2fd45589bd309b37672b.
 - Licence: GNU General Public License, version 3 (GPL-3.0).
 - Upstream licence is installed at /usr/share/doc/whitesur-cursors/copyright.
 - The installer checks out the exact immutable commit before copying the compiled cursor assets into /usr/share/icons/WhiteSur-cursors.
