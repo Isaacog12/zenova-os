@@ -125,7 +125,11 @@ jobs:
         run: |
           set -Eeuo pipefail
           mkdir -p artifacts/iso
-          sudo lb config
+          # Use the repository's actual config/auto/config entry point.
+          # Bare "lb config" would fall back to Debian testing.
+          sudo sh config/auto/config
+          grep -Eq 'LB_DISTRIBUTION="?trixie"?([[:space:]]|$)' config/common
+          grep -Fq 'non-free-firmware' config/common
           sudo lb build 2>&1 | tee artifacts/iso/live-build.log
           ISO="$(find "$GITHUB_WORKSPACE" -maxdepth 3 -type f -name '*.iso' ! -path '*/artifacts/*' -print -quit)"
           test -n "$ISO" && test -s "$ISO"
@@ -134,7 +138,7 @@ jobs:
           sudo chown "$(id -u):$(id -g)" artifacts/iso/zenova-production.iso artifacts/iso/*.log
           sha256sum artifacts/iso/zenova-production.iso | tee artifacts/iso/SHA256SUMS
           {
-            echo "# Zenova production ISO build"
+            echo "# Zenova production ISO"
             echo
             echo "- Source branch: `$GITHUB_REF_NAME`"
             echo "- Source commit: `$GITHUB_SHA`"
