@@ -52,7 +52,7 @@ fi
 # Final guard immediately before grub-install copies signed EFI files.
 # The live-installer preflight runs before partition creation; this second
 # check protects against ESP space being consumed in the meantime.
-free_bytes="$(df -PB1 --output=avail "$efi_dir" | tail -n 1 | tr -d '[:space:]')"
+free_bytes="$(df -B1 --output=avail "$efi_dir" | tail -n 1 | tr -d '[:space:]')"
 if [[ ! "$free_bytes" =~ ^[0-9]+$ ]]; then
   echo "Zenova installer: could not determine free space on the EFI System Partition; refusing to copy boot files." >&2
   exit 7
