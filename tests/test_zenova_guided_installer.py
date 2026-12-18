@@ -86,6 +86,11 @@ class GuidedStorageTests(unittest.TestCase):
                 storage.prepare_free_space(self.disk, 210000001, self.extent["end"])
         run.assert_not_called()
 
+    def test_insufficient_efi_space_aborts_before_partition_creation(self):
+        with patch.object(storage, "_get_disk", return_value=self.node), patch.object(storage, "_assert_safe_disk", return_value=("gpt", self.before, [self.extent], self.esp, 512)), patch.object(storage, "_require_esp_capacity", side_effect=storage.StorageError("EFI System Partition has only 2.0 MiB free")), patch.object(storage, "command") as run:
+            with self.assertRaisesRegex(storage.StorageError, "only 2.0 MiB free"):
+                storage.prepare_free_space(self.disk, self.extent["start"], self.extent["end"])
+        run.assert_not_called()
     def test_existing_partition_overlap_aborts_before_any_write(self):
         overlap = {"start": 2000000, "end": 3000000,
                    "size_bytes": 1000001 * 512, "kind": "free"}
@@ -108,7 +113,7 @@ class GuidedStorageTests(unittest.TestCase):
             with patch.object(storage, "_get_disk", return_value=self.node), \
                  patch.object(storage, "_assert_safe_disk",
                               return_value=("gpt", self.before, [self.extent], self.esp, 512)), \
-                 patch.object(storage, "_snapshot", side_effect=snapshots), \
+                 patch.object(storage, "_require_esp_capacity", return_value=20 * 1024**2), patch.object(storage, "_snapshot", side_effect=snapshots), \
                  patch.object(storage, "command") as run, \
                  patch.object(storage.time, "sleep"), \
                  patch.object(storage, "PLAN_PATH", Path(temp) / "plan.json"):
@@ -129,7 +134,7 @@ class GuidedStorageTests(unittest.TestCase):
         with patch.object(storage, "_get_disk", return_value=self.node), \
              patch.object(storage, "_assert_safe_disk",
                           return_value=("gpt", self.before, [self.extent], self.esp, 512)), \
-             patch.object(storage, "_snapshot", return_value=[self.esp, changed_windows, root_blank]), \
+             patch.object(storage, "_require_esp_capacity", return_value=20 * 1024**2), patch.object(storage, "_snapshot", return_value=[self.esp, changed_windows, root_blank]), \
              patch.object(storage, "command") as run, \
              patch.object(storage.time, "sleep"):
             with self.assertRaisesRegex(storage.StorageError, "existing partition metadata changed"):
