@@ -1,58 +1,68 @@
 # Feature and evidence status — test-2-copy
 
-This inventory is reconciled against branch commit
-`dabc781534cef4ef1944a98092241cb3bdc12253` (18 December 2026).
+This source inventory was reviewed at branch head
+`208d4c8549b47ae54ef131fc0bbb923504838666` (18 December 2026).
 
 ## Meaning of the labels
 
-- **IN SOURCE** — implementation, package manifest, script or configuration
-  exists in the repository. It has not necessarily run successfully.
-- **PROVEN BY CI** — the named CI configuration check or unit test passed.
-  This label is limited to the scope of that check; it is not proof of a
-  working booted desktop, successful disk write or installed OS.
+- **IN SOURCE** — code, package manifest, script or configuration exists at
+  the audited branch head. This does not prove that it executes successfully.
+- **PROVEN BY CI** — the specific static validator or unit test named in the
+  evidence column passed. The current audited head has not yet completed CI;
+  historical results are identified by their exact commit below.
 
 ## Inventory
 
-| Feature | Status | Evidence and limits |
+| Area / feature | Status | Evidence and limitations |
 |---|---|---|
-| Debian 13 Trixie amd64 image configuration | **PROVEN BY CI** | The build log reports `debian/trixie/amd64`; the build then failed in a separate verification check. No ISO was created. |
-| GNOME Shell, Mutter, GDM and Wayland foundation | **PROVEN BY CI** | Static desktop validator passed. No visual/runtime acceptance. |
-| Dash to Dock, Blur My Shell and AppIndicator configuration | **IN SOURCE** | Desktop package/configuration is present; not verified in a booted ISO. |
-| WhiteSur icon theme and WhiteSur cursors | **PROVEN BY CI** | Pinned installer, GTK/GNOME defaults, hook wiring and Papirus-removal checks passed. Actual ISO artwork audit has not run because no ISO exists. |
-| Original Zenova icons and wallpapers | **IN SOURCE** | Assets and generation/configuration scripts are present; not visually accepted in QEMU. |
-| Zenova Control Centre | **IN SOURCE** | Application source and desktop entry are present; UI runtime not tested. |
-| Searchable Zenova Launchpad | **IN SOURCE** | Application source, launcher and desktop entry are present; UI runtime not tested. |
-| Time-aware wallpaper service | **IN SOURCE** | Service and autostart configuration are present; runtime behaviour not tested. |
-| GTK4 APT Update Manager | **PROVEN BY CI** | Static/unit checks passed for guarded APT upgrade logic; no installed-VM update transaction tested. |
-| Guided free-space disk picker | **PROVEN BY CI** | Static installer validator and unit tests passed; no QEMU disk-write acceptance yet. |
-| Storage helper and root-only ext4 formatting guard | **PROVEN BY CI** | Unit tests cover stale extents, overlaps, changed partition metadata, EFI capacity and formatting target; not runtime disk proof. |
-| Calamares custom partition job and EFI handoff | **PROVEN BY CI** | 74 static Calamares/UEFI/free-space checks passed; no completed installation. |
-| Advanced manual partitioning | **PROVEN BY CI** | Static configuration checks confirm the separate Advanced configuration retains the manual partition step. |
-| AppArmor and firewalld baseline | **PROVEN BY CI** | Security validator passed 17 checks, including enabled services and default DROP policy. Runtime enforcement not tested. |
-| Debian security-only unattended updates | **PROVEN BY CI** | Static security checks passed; no long-running installed-system update test. |
-| APT and Flatpak application paths | **IN SOURCE** | Package profile and GNOME Software plugin configuration exist; runtime installation not tested. |
-| AppImage support foundation | **IN SOURCE** | FUSE and compatibility packages are in the package profile; AppImage execution not tested. |
-| Optional Wine/Winetricks support | **IN SOURCE** | Installation helper exists; application compatibility not tested. |
-| Optional Waydroid support | **IN SOURCE** | Installation helper exists; binder, graphics and APK compatibility not tested. |
-| Signed UEFI boot packages and Zenova GRUB wrapper | **PROVEN BY CI** | Package/configuration and static source checks passed; Secure Boot boot/install not runtime-proven. |
-| ISO generation | **IN SOURCE** | Live-build configuration and build pipeline exist; latest build stopped before `lb build`. |
-| QEMU boot and installed-disk acceptance | **IN SOURCE** | Acceptance scripts and fixtures exist; no successful ISO boot or installed-system boot has been recorded. |
+| Debian 13 Trixie amd64 Live-build configuration | **IN SOURCE** | Repository config invokes `config/auto/config` with Trixie and non-free-firmware. The former bad `config/common` check was replaced with effective `lb config --dump` inspection; this revised check has not yet run on a successful build. |
+| GNOME Shell, Mutter, GDM and Wayland foundation | **PROVEN BY CI** | Static desktop checks passed on historical commit `dabc781534cef4ef1944a98092241cb3bdc12253`. No booted ISO or visual result. |
+| Dash2Dock Lite, Blur My Shell and AppIndicator configuration | **IN SOURCE** | Download pin and config exist. The hook now validates Dash2Dock's GNOME Shell 48 metadata before installation; the new guard has not yet been executed in CI. |
+| WhiteSur icons and WhiteSur cursors | **PROVEN BY CI** | Static WhiteSur checksum/config/parity checks passed on `dabc781...`. The actual ISO icon audit has not run. SourceForge archive bytes were not downloaded during this audit. |
+| Original Zenova artwork and wallpapers | **IN SOURCE** | SVG assets and installer script are present; not visually inspected from a booted ISO. |
+| Zenova Control Centre and quick actions | **IN SOURCE** | AUD-MAJ-01 wires its desktop entry to the GTK4 application and replaces missing commands with applications in the package manifests. The added regression test has not run on the current head. |
+| Zenova Launchpad and searchable application launcher | **IN SOURCE** | Python source and desktop entry are present; not runtime tested. |
+| Time-aware wallpaper service | **IN SOURCE** | Service and autostart configuration are present; not runtime tested. |
+| GTK4 APT Update Manager | **PROVEN BY CI** | Source/unit checks passed on historical `dabc781...`; no installed-VM package transaction tested. |
+| Guided free-space disk picker | **PROVEN BY CI** | 74 static installer checks and 36 unit tests passed on `dabc781...`. AUD-MAJ-02 added a logical-sector-size race guard and regression test after that run; the new test is not yet executed. |
+| Root-only ext4 formatting guard and existing-partition preservation checks | **PROVEN BY CI** | Existing mocked unit coverage passed on `dabc781...`; no actual QEMU disk-write proof. |
+| Calamares custom partition job and EFI handoff | **PROVEN BY CI** | Static configuration checks passed on `dabc781...`; full Calamares execution and installed boot remain unproven. |
+| Advanced manual partitioning | **PROVEN BY CI** | Static checks confirm a separate Advanced Calamares configuration; not runtime tested. |
+| AppArmor and firewalld baseline | **PROVEN BY CI** | 17 static security checks passed on `dabc781...`; kernel/service enforcement after boot is untested. |
+| Debian security-only unattended updates | **PROVEN BY CI** | Static security configuration checks passed on `dabc781...`; no installed-system update cycle tested. |
+| APT and Flatpak application paths | **IN SOURCE** | Package profiles and GNOME Software plugin entries exist; package installation has not been tested in an ISO. |
+| AppImage support foundation | **IN SOURCE** | FUSE and compatibility packages are listed; no AppImage execution test. |
+| Optional Wine/Winetricks support | **IN SOURCE** | Installer script exists; compatibility is app-specific and untested. |
+| Optional Waydroid support | **IN SOURCE** | Installer script exists; binder, graphics and APK compatibility untested. |
+| Signed UEFI packages and Zenova GRUB wrapper | **PROVEN BY CI** | Static source checks passed on `dabc781...`; real shim/GRUB copy, NVRAM entry and Secure Boot boot have not been proven with Debian's real binaries. |
+| Production ISO build | **IN SOURCE** | Build workflow and scripts exist. The latest GitLab build never reached `lb build`. |
+| QEMU boot and installed-disk acceptance | **IN SOURCE** | Test scripts and acceptance-only ISO overlay are present. No passing ISO boot/install workflow exists. |
 
-## Latest CI evidence
+## Executed CI evidence (historical)
 
-Pipeline: [GitLab pipeline 3220316226](https://gitlab.com/tifebot/zenova-os/-/pipelines/3220316226)
+**GitLab pipeline 3220316226**, commit
+`dabc781534cef4ef1944a98092241cb3bdc12253`:
 
-- Commit: `dabc781534cef4ef1944a98092241cb3bdc12253`
 - `lint-and-validate`: passed.
-- Security validator: 17 checks, 0 failures.
+- Security validator: 17 checks, zero failures.
 - Installer validator: 74 checks passed.
 - WhiteSur icon validator: passed.
 - Python unit tests: 36 passed.
-- `build-iso`: failed during generated-configuration verification.
-- `lb build`: was not reached.
-- ISO artifact: not produced.
-- QEMU boot: not run.
+- `build-iso`: failed before `lb build`, because the old verifier searched
+  only `config/common` for Trixie even though Live-build reported a
+  `debian/trixie/amd64` config tree.
 
-The next milestone is deliberately narrow: fix the configuration verification,
-produce the first ISO, then boot that exact ISO in QEMU. No feature expansion
-is in scope before those gates pass.
+## CI state for the audited head
+
+- Audited GitHub head: `208d4c8549b47ae54ef131fc0bbb923504838666`.
+- Latest GitLab pipeline still checks out `dabc781...`; the GitLab mirror has
+  not been synced to the current GitHub head.
+- GitHub Actions run #380 was created for the audited head, but its validation
+  job had no steps and no downloadable job log. It failed before job execution.
+- No current-head static validation result is available.
+- No ISO artifact exists from a successful build.
+- No QEMU boot, installer transaction or installed-system boot has passed.
+
+The next gate is to sync this exact branch head to GitLab, get current-head
+source validation to pass, and run the ISO build. Do not add features or test
+against a physical disk before the ISO boots in QEMU.

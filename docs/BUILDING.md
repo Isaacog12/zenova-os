@@ -38,23 +38,19 @@ configuration files; do not assume `LB_DISTRIBUTION` must be in
 
 On commit `dabc781534cef4ef1944a98092241cb3bdc12253`, GitLab pipeline
 `3220316226` passed `lint-and-validate` but failed `build-iso` before
-`lb build`. Live-build itself reported
-`P: Updating config tree for a debian/trixie/amd64 system`; the subsequent
-check incorrectly searched only `config/common` for
-`LB_DISTRIBUTION`. The effective value is stored in Live-build's
-stage-specific configuration, so the check must inspect `lb config --dump`
-rather than one assumed file.
+`lb build`. Live-build reported
+`P: Updating config tree for a debian/trixie/amd64 system`; the then-current
+verifier incorrectly searched only `config/common` for `LB_DISTRIBUTION`.
 
-The pipeline correction is to:
-- remove stale generated stage configuration files before configuring;
-- invoke `sh config/auto/config`;
-- capture `lb config --dump` as an artifact;
-- verify Trixie and `non-free-firmware` in that effective report;
-- then proceed to `lb build`.
+Commit `047ebf36cd9cd1675b0e42ad098aefc0b266fbdb` replaced that check with
+effective `lb config --dump` inspection and cleans stale stage config before
+reconfiguration. This is a source correction, **not a verified successful
+build**: GitLab has not been synced beyond `dabc781...`, and the GitHub
+Actions run for the current audit head failed before a runner step started.
 
-The source-validation job passed 17 security checks, 74 installer checks,
-the WhiteSur icon validator and 36 unit tests. These are static/source-level
-results, not proof that an ISO boots or that the installer safely writes a disk.
+The historical source-validation result at `dabc781...` was 17 security
+checks, 74 installer checks, WhiteSur validation and 36 Python unit tests.
+Those results do not cover later audit commits.
 
 ## QEMU gate
 

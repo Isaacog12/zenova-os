@@ -7,12 +7,14 @@ laptops. The active development branch is `test-2-copy`, built around
 GNOME Shell and Mutter with original Zenova branding and a macOS-inspired
 desktop direction.
 
-> **Pre-alpha / build status:** The source-validation job passed on commit
-> `dabc781534cef4ef1944a98092241cb3bdc12253`, including static desktop,
-> security, installer and icon checks plus 36 unit tests. The ISO job stopped
-> in its generated-configuration verification before `lb build`; no ISO has
-> yet been produced or booted in QEMU. Nothing here should be treated as
-> runtime-proven or safe for installation on a physical disk.
+> **Pre-alpha / build status:** the current audited GitHub branch head is
+> `208d4c8549b47ae54ef131fc0bbb923504838666`. The last completed source
+> validation is historical: it passed on commit
+> `dabc781534cef4ef1944a98092241cb3bdc12253` with 17 security checks, 74
+> installer checks and 36 unit tests. The current audit commits have not yet
+> completed CI. GitLab still points at the older `dabc781…` commit, and
+> GitHub run #380 for the audited head failed before any job steps started.
+> No ISO has been produced or booted in QEMU.
 
 ## Current branch inventory
 
@@ -34,7 +36,7 @@ desktop direction.
 | QEMU boot/install | QEMU acceptance scripts and fixtures | **IN SOURCE** — no successful ISO boot or install acceptance result yet |
 
 **Evidence labels:** “PROVEN BY CI” means the exact static checks or unit tests named in
-the evidence column passed. It does not mean the feature has been booted,
+the evidence column passed on the historical commit identified above. It does not mean the feature has been booted,
 visually inspected, or exercised against real virtual disks. “IN SOURCE” means
 the implementation/configuration exists in this branch but has not passed the
 listed CI proof.
