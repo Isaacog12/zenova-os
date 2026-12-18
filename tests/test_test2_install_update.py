@@ -154,8 +154,8 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
                 'from pathlib import Path\n'
                 'Path(os.environ["ZENOVA_GRUB_ARGS"]).write_text("\\n".join(sys.argv[1:]))\n'
                 'esp=Path(next(a.split("=",1)[1] for a in sys.argv[1:] if a.startswith("--efi-directory=")))\n'
-                '(esp/"EFI"/"Zenova").mkdir(parents=True, exist_ok=True)
-                (esp/"EFI"/"Zenova"/"grub.cfg").write_text("search --fs-uuid\\n")\n'
+                '(esp/"EFI"/"Zenova").mkdir(parents=True, exist_ok=True)\n'
+                '(esp/"EFI"/"Zenova"/"grub.cfg").write_text("search --fs-uuid\\\\n")\n'
                 'p=Path(os.environ["ZENOVA_EFI_STATE"])\n'
                 'slash=chr(92)\n'
                 'p.write_text(p.read_text()+"Boot0001* Zenova HD(1,GPT,abc)/File("+slash+"EFI"+slash+"Zenova"+slash+"shimx64.efi)\\n")\n'
