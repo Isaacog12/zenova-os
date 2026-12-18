@@ -80,6 +80,7 @@ need("hard safety guard compares existing partition metadata before and after",
      "old_after != before" in storage and "verify_old != before" in storage
      and "existing partition changed" in storage,
      f"abort if any pre-existing partition metadata changes in {storage_path}")
+need("EFI free space is checked before partition creation", "_require_esp_capacity(esp[\"path\"])" in storage and "No partition has been created" in storage, f"measure read-only ESP free space before parted mkpart in {storage_path}")
 need("existing EFI partition is preserved and never formatted",
      "esp_final != esp" in storage and "EFI partition" in storage
      and '"/boot/efi"' in module and '"fs": "fat32"' in module,
@@ -133,8 +134,8 @@ need("UEFI installation uses GRUB",
 need("Calamares calls the Zenova signed-GRUB wrapper",
      bootloader.get("grubInstall") == "/usr/local/sbin/zenova-grub-install",
      f"set grubInstall to the Zenova wrapper in {bootloader_path}")
-need("Zenova has its own signed GRUB vendor directory",
-     bootloader.get("efiBootloaderId") == "Zenova",
+need("signed GRUB uses Debian vendor directory",
+     bootloader.get("efiBootloaderId") == "debian",
      f"set efiBootloaderId: Zenova in {bootloader_path}")
 need("EFI fallback loader overwrite is disabled",
      bootloader.get("installEFIFallback") is False,
@@ -189,12 +190,12 @@ wrapper = text(wrapper_path)
 need("Zenova wrapper enables Debian's signed UEFI GRUB",
      "--uefi-secure-boot" in wrapper and "/usr/sbin/grub-install" in wrapper,
      f"call grub-install with --uefi-secure-boot in {wrapper_path}")
-need("Zenova wrapper renames only a new EFI/Zenova boot entry",
+need("Zenova wrapper renames only a new EFI/debian boot entry",
      "efibootmgr" in wrapper and "Zenova" in wrapper
      and r"File(\EFI\Zenova\shimx64.efi)" in wrapper,
      f"rename the new Debian vendor entry without touching Windows in {wrapper_path}")
 need("Zenova wrapper refuses to overwrite an unrelated EFI/Zenova directory",
-     "refusing to overwrite an existing EFI/Zenova directory" in wrapper,
+     "refusing to overwrite an existing EFI/debian directory" in wrapper,
      f"fail safely when EFI/Zenova is already owned by another OS in {wrapper_path}")
 
 hook_path = "config/hooks/normal/010-enable-gdm.hook.chroot"
