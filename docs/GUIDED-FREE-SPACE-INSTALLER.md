@@ -49,7 +49,7 @@ The required runtime acceptance remains a disposable QEMU VM, never a developer'
 - Capture the Windows partition and EFI file checksums before installation.
 - Install Zenova by selecting only the displayed Free space segment.
 - Verify the new root partition occupies only that free extent.
-- Verify the existing EFI partition is mounted at `/boot/efi`, remains unformatted, and receives a separate UEFI firmware entry labelled **Zenova**, while Debian's signed GRUB files and initial `grub.cfg` remain under `EFI/debian`.
+- Verify the existing EFI partition is mounted at `/boot/efi`, remains unformatted, and receives a separate UEFI firmware entry labelled **Zenova**, while Debian's signed GRUB image and its initial `grub.cfg` are kept together under `EFI/Zenova`; current GRUB checks the image directory (`$fw_path`) before falling back to its compiled `/EFI/debian` prefix.
 - Verify the Windows partition and `EFI/Microsoft` files are byte-for-byte unchanged.
 - Boot both Zenova and Windows from their own firmware entries.\n\nThe automated QEMU workflow builds the live ISO, tests a 500 GB virtual disk with a 100 MiB ESP, 200 GB NTFS partition and remaining free space, verifies that a low-space ESP aborts before partition creation, hashes the NTFS partition and all existing ESP files before/after the guided partition transaction, and boots the live ISO with OVMF Secure Boot enabled and disabled. It does not yet count as a full Calamares installation or installed-OS boot acceptance.
 
