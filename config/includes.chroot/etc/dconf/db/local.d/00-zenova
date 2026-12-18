@@ -2,7 +2,8 @@
 font-name='Inter 10'
 document-font-name='Inter 10'
 monospace-font-name='Monospace 10'
-icon-theme='Papirus-Dark'
+icon-theme='WhiteSur-dark'
+cursor-theme='WhiteSur-cursors'
 color-scheme='prefer-dark'
 enable-animations=true
 
@@ -11,6 +12,7 @@ button-layout='close,minimize,maximize:'
 
 [org/gnome/shell]
 enabled-extensions=['dash2dock-lite@icedman.github.com', 'blur-my-shell@aunetx', 'ubuntu-appindicators@ubuntu.com']
+favorite-apps=['org.gnome.Nautilus.desktop', 'firefox-esr.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.Settings.desktop', 'org.gnome.Software.desktop', 'zenova-launchpad.desktop']
 
 [org/gnome/shell/extensions/dash2dock-lite]
 animate-icons=true
