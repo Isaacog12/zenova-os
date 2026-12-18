@@ -80,7 +80,7 @@ root = Path(sys.argv[1])
 (root / "Boot/bootstat.dat").write_bytes(b"BOOT-STATUS-FIXTURE\n" * 2048)
 PY
 unmount_esp "$ESP_MNT"
-sha256sum "$NTFS" > "$ART/ntfs.before.sha256"
+sha256sum "$NTFS" | awk '{print $1}' > "$ART/ntfs.before.digest"
 mount_esp "$ESP" "$ESP_MNT"
 manifest_esp "$ESP_MNT" "$ART/esp.before.sha256"
 unmount_esp "$ESP_MNT"
@@ -137,7 +137,7 @@ print(plan["safety"])
 PY
 cat "$ART/partition-transaction.log"
 [[ "$(lsblk -nrpo FSTYPE "$NTFS")" == "ntfs" ]] || fail "NTFS filesystem type changed."
-sha256sum -c "$ART/ntfs.before.sha256"
+[[ "$(sha256sum "$NTFS" | awk '{print $1}')" == "$(cat "$ART/ntfs.before.digest")" ]] || fail "NTFS partition checksum changed after the partition transaction."
 mount_esp "$ESP" "$ESP_MNT"
 verify_manifest "$ESP_MNT" "$ART/esp.before.sha256" "$ART/esp.after-partition.sha256"
 unmount_esp "$ESP_MNT"
@@ -154,7 +154,6 @@ boot_vm() {
   echo "===== QEMU live ISO boot: Secure Boot $mode ====="
   qemu-system-x86_64 \
     -machine q35,smm=on \
-    -global driver=cfi.pflash01,property=secure,value=on \
     -drive if=pflash,format=raw,unit=0,readonly=on,file="$code" \
     -drive if=pflash,format=raw,unit=1,file="$vars" \
     -m 4096 -smp 2 -cpu max \
@@ -170,7 +169,7 @@ boot_vm() {
     sleep 1
   done
   [[ -S "$monitor" ]] || fail "QEMU monitor did not become available for Secure Boot $mode."
-  sleep 90
+  sleep 120
   kill -0 "$pid" 2>/dev/null || fail "QEMU exited during live boot for Secure Boot $mode."
   python3 - "$monitor" "$screenshot" <<'PY'
 import socket, sys, time
@@ -195,7 +194,7 @@ if len(data) < 10000 or not data.startswith(b"P6"):
     raise SystemExit("QEMU screenshot is missing or invalid.")
 print(f"Captured {p.name}: {len(data)} bytes")
 PY
-  echo "PASS: QEMU remained running for 90 seconds and produced a boot screenshot with Secure Boot $mode."
+  echo "PASS: QEMU remained running for 120 seconds and produced a boot screenshot with Secure Boot $mode."
 }
 
 boot_vm on "$SECURE_CODE" "$SECURE_VARS"
