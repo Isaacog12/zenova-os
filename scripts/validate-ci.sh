@@ -39,7 +39,7 @@ cmp installer/zenova_storage.py config/includes.chroot/usr/local/share/zenova/ze
 cmp installer/zenova_disk_picker.py config/includes.chroot/usr/local/share/zenova/zenova_disk_picker.py || fail "disk picker source parity" "installer/zenova_disk_picker.py and live image copy"
 cmp scripts/install-whitesur-icons.sh config/includes.chroot/usr/local/bin/zenova-install-icon-theme || fail "WhiteSur installer source parity" "scripts/install-whitesur-icons.sh and live image copy"
 bash scripts/validate-icons.sh || fail "WhiteSur icon theme static validation" "scripts/validate-icons.sh"
-for test_file in tests/qemu-acceptance/settings.conf tests/qemu-acceptance/shellprocess-acceptance-user.conf tests/qemu-acceptance/shellprocess-acceptance-cleanup.conf tests/qemu-acceptance/zenova-qemu-acceptance.desktop; do
+for test_file in tests/qemu-acceptance/settings.conf tests/qemu-acceptance/shellprocess-acceptance-user.conf tests/qemu-acceptance/shellprocess-acceptance-cleanup.conf tests/qemu-acceptance/zenova-qemu-acceptance.desktop tests/qemu-acceptance/60-zenova-qemu-acceptance.rules; do
   [[ -s "$test_file" ]] || fail "QEMU-only Calamares acceptance fixture $test_file" "$test_file"
 done
 ! grep -Rql 'zenova-qemu-acceptance' config/includes.chroot config/hooks || fail "production chroot must not contain the test-only Calamares automation hook" "keep all unattended-install fixtures under tests/qemu-acceptance/"
