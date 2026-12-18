@@ -49,6 +49,20 @@ if [[ -e "$efi_dir/EFI/debian" && "$existing_zenova" != true ]]; then
   exit 4
 fi
 
+# Final guard immediately before grub-install copies signed EFI files.
+# The live-installer preflight runs before partition creation; this second
+# check protects against ESP space being consumed in the meantime.
+free_bytes="$(df -PB1 --output=avail "$efi_dir" | tail -n 1 | tr -d '[:space:]')"
+if [[ ! "$free_bytes" =~ ^[0-9]+$ ]]; then
+  echo "Zenova installer: could not determine free space on the EFI System Partition; refusing to copy boot files." >&2
+  exit 7
+fi
+if (( free_bytes < 16777216 )); then
+  free_mib="$(awk -v bytes="$free_bytes" 'BEGIN { printf "%.1f", bytes / 1048576 }')"
+  echo "Zenova installer: the EFI System Partition has only $free_mib MiB free; at least 16 MiB is required. Free space on it and restart. No boot files were copied." >&2
+  exit 8
+fi
+
 if [[ "$has_secure_boot" != true ]]; then
   args+=("--uefi-secure-boot")
 fi
