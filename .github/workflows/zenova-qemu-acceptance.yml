@@ -41,11 +41,13 @@ jobs:
           RUN_STATUS="$(jq -r '.status' <<<"$RUN_JSON")"
           RUN_CONCLUSION="$(jq -r '.conclusion // ""' <<<"$RUN_JSON")"
           RUN_BRANCH="$(jq -r '.head_branch' <<<"$RUN_JSON")"
+          RUN_SHA="$(jq -r '.head_sha' <<<"$RUN_JSON")"
           RUN_REPO="$(jq -r '.repository.full_name' <<<"$RUN_JSON")"
           RUN_WORKFLOW_ID="$(jq -r '.workflow_id' <<<"$RUN_JSON")"
           [[ "$RUN_EVENT" == "workflow_dispatch" ]] || { echo "::error::The supplied run was not a manual ISO build."; exit 1; }
           [[ "$RUN_STATUS" == "completed" && "$RUN_CONCLUSION" == "success" ]] || { echo "::error::The supplied ISO build has not completed successfully."; exit 1; }
           [[ "$RUN_BRANCH" == "$GITHUB_REF_NAME" ]] || { echo "::error::ISO build branch ($RUN_BRANCH) does not match QEMU branch ($GITHUB_REF_NAME)."; exit 1; }
+          [[ "$RUN_SHA" == "$GITHUB_SHA" ]] || { echo "::error::ISO build commit ($RUN_SHA) does not match QEMU commit ($GITHUB_SHA). Rebuild the ISO for this exact commit."; exit 1; }
           [[ "$RUN_REPO" == "$GITHUB_REPOSITORY" ]] || { echo "::error::ISO build belongs to a different repository."; exit 1; }
           WORKFLOW_JSON="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-live-image.yml")"
           EXPECTED_WORKFLOW_ID="$(jq -r '.id' <<<"$WORKFLOW_JSON")"
@@ -82,6 +84,9 @@ jobs:
           sudo bash scripts/qemu-acceptance.sh \
             "${{ steps.iso.outputs.iso_path }}" \
             "$GITHUB_WORKSPACE/artifacts/zenova-qemu-acceptance.iso"
+      - name: Make generated artifacts readable by the upload runner
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" artifacts || true
       - name: Upload logs, checksums and QEMU screenshots
         if: always()
         uses: actions/upload-artifact@v4
