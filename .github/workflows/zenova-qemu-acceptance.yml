@@ -32,7 +32,7 @@ jobs:
             live-build debootstrap squashfs-tools xorriso git \
             qemu-system-x86 qemu-utils ovmf \
             dosfstools ntfs-3g parted util-linux \
-            python3-yaml python3-pil
+            python3-yaml tesseract-ocr
 
       - name: Run fast source validation
         run: |
