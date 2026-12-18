@@ -64,32 +64,48 @@ for theme in /usr/share/icons/WhiteSur /usr/share/icons/WhiteSur-dark /usr/share
   ensure_alias "$theme" zenova-installer zenova-settings
   ln -sfn zenova-launchpad.svg "$theme/apps/scalable/start-here.svg"
   ln -sfn zenova-launchpad.svg "$theme/apps/scalable/start-here-symbolic.svg"
-  ln -sfn zenova-trash-empty.svg "$theme/places/scalable/user-trash.svg"
-  ln -sfn zenova-trash-full.svg "$theme/places/scalable/user-trash-full.svg"
-  cat > "$theme/status/symbolic/network-wireless-signal-excellent-symbolic.svg" <<'SVG'
+  [[ -e "$theme/places/scalable/user-trash.svg" ]] || ln -sfn zenova-trash-empty.svg "$theme/places/scalable/user-trash.svg"
+  [[ -e "$theme/places/scalable/user-trash-full.svg" ]] || ln -sfn zenova-trash-full.svg "$theme/places/scalable/user-trash-full.svg"
+  if [[ ! -s "$theme/status/symbolic/network-wireless-signal-excellent-symbolic.svg" <<'SVG' ]]; then
+    cat > "$theme/status/symbolic/network-wireless-signal-excellent-symbolic.svg" <<'SVG'
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M1 9.2C7.1 3.8 16.9 3.8 23 9.2L21.2 11C16.1 6.5 7.9 6.5 2.8 11zM5 13.2c4-3.5 10-3.5 14 0l-1.8 1.8c-3-2.6-7.4-2.6-10.4 0zM9 17.1c1.7-1.4 4.3-1.4 6 0L12 21z"/></svg>
 SVG
-  cat > "$theme/status/symbolic/battery-level-100-symbolic.svg" <<'SVG'
+  fi
+  if [[ ! -s "$theme/status/symbolic/battery-level-100-symbolic.svg" <<'SVG' ]]; then
+    cat > "$theme/status/symbolic/battery-level-100-symbolic.svg" <<'SVG'
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M16 4V2h-8v2H4v18h16V4zm2 16H6V6h12z"/><path fill="currentColor" d="M8 8h8v12H8z"/></svg>
 SVG
-  cat > "$theme/status/symbolic/audio-volume-high-symbolic.svg" <<'SVG'
+  fi
+  if [[ ! -s "$theme/status/symbolic/audio-volume-high-symbolic.svg" <<'SVG' ]]; then
+    cat > "$theme/status/symbolic/audio-volume-high-symbolic.svg" <<'SVG'
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9zm12-1.5v9a5.5 5.5 0 0 0 0-9zm0-4v2a9 9 0 0 1 0 13v2a11 11 0 0 0 0-17z"/></svg>
 SVG
-  cat > "$theme/status/symbolic/audio-volume-muted-symbolic.svg" <<'SVG'
+  fi
+  if [[ ! -s "$theme/status/symbolic/audio-volume-muted-symbolic.svg" <<'SVG' ]]; then
+    cat > "$theme/status/symbolic/audio-volume-muted-symbolic.svg" <<'SVG'
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9zm13.6 0L15.2 10.4 17.8 13l-2.6 2.6 1.4 1.4 2.6-2.6 2.6 2.6 1.4-1.4-2.6-2.6 2.6-2.6-1.4-1.4-2.6 2.6z"/></svg>
 SVG
-  cat > "$theme/status/symbolic/settings-symbolic.svg" <<'SVG'
+  fi
+  if [[ ! -s "$theme/status/symbolic/settings-symbolic.svg" <<'SVG' ]]; then
+    cat > "$theme/status/symbolic/settings-symbolic.svg" <<'SVG'
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M19.4 13a7.8 7.8 0 0 0 0-2l2-1.5-2-3.4-2.4 1a7.8 7.8 0 0 0-1.7-1L15 3h-4l-.4 3.1a7.8 7.8 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.5a7.8 7.8 0 0 0 0 2l-2 1.5 2 3.4 2.4-1a7.8 7.8 0 0 0 1.7 1L11 21h4l.4-3.1a7.8 7.8 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7"/></svg>
 SVG
-  cat > "$theme/status/symbolic/bluetooth-active-symbolic.svg" <<'SVG'
+  fi
+  if [[ ! -s "$theme/status/symbolic/bluetooth-active-symbolic.svg" <<'SVG' ]]; then
+    cat > "$theme/status/symbolic/bluetooth-active-symbolic.svg" <<'SVG'
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M17.7 7.7 12 2v8L7.7 5.7 6.3 7.1 11.2 12l-4.9 4.9 1.4 1.4L12 14v8l5.7-5.7-4.3-4.3zm-3.7-.9 1.6 1.6L14 10zm1.6 8.8L14 17.2V14z"/></svg>
 SVG
-  cat > "$theme/status/symbolic/airplane-mode-symbolic.svg" <<'SVG'
+  fi
+  if [[ ! -s "$theme/status/symbolic/airplane-mode-symbolic.svg" <<'SVG' ]]; then
+    cat > "$theme/status/symbolic/airplane-mode-symbolic.svg" <<'SVG'
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V20l-2 1.5V23l3.5-1 3.5 1v-1.5L13 20v-6.5z"/></svg>
 SVG
-  cat > "$theme/status/symbolic/night-light-symbolic.svg" <<'SVG'
+  fi
+  if [[ ! -s "$theme/status/symbolic/night-light-symbolic.svg" <<'SVG' ]]; then
+    cat > "$theme/status/symbolic/night-light-symbolic.svg" <<'SVG'
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a9 9 0 1 0 10 12A8 8 0 0 1 12 2zm-1 4a6 6 0 0 0 7 10 7 7 0 1 1-7-10z"/></svg>
 SVG
+  fi
   find "$theme" \( -type f -o -type l \) \( -iname '*apple*' -o -iname '*safari*' -o -iname '*facetime*' -o -iname '*imessage*' -o -iname '*itunes*' -o -iname '*keynote*' -o -iname '*garageband*' -o -iname '*imovie*' -o -iname '*photobooth*' \) -delete
   while IFS= read -r -d '' file; do
     if grep -Eiq 'Apple Inc\.|Apple Computer|Safari Browser|FaceTime|iMessage' "$file"; then rm -f "$file"; fi
