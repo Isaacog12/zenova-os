@@ -39,7 +39,7 @@ jobs:
           mkdir -p artifacts
           bash scripts/validate-ci.sh 2>&1 | tee artifacts/source-validation.log
 
-      - name: Build signed Zenova live ISO
+      - name: Build Zenova live ISO
         run: |
           set -o pipefail
           sudo lb config
@@ -64,6 +64,5 @@ jobs:
           if-no-files-found: warn
           path: |
             artifacts/**
-            live-build.log
-            binary*.iso
-            *.hybrid.iso
+            !artifacts/zenova-qemu-acceptance.iso
+            !artifacts/*.iso
