@@ -1,0 +1,216 @@
+#!/usr/bin/env bash
+# QEMU/loop-device acceptance for the guided free-space transaction.
+# This validates the 500 GiB disk layout, ESP preflight, preservation checks,
+# and live ISO boot with OVMF Secure Boot both enabled and disabled.
+set -Eeuo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ISO="${1:-}"
+ART="$ROOT/artifacts/qemu-acceptance"
+mkdir -p "$ART"
+exec > >(tee "$ART/acceptance.log") 2>&1
+fail() { echo "FAIL: $*" >&2; exit 1; }
+[[ -s "$ISO" ]] || fail "Pass the built Zenova ISO as the first argument."
+for cmd in qemu-system-x86_64 qemu-img losetup parted mkfs.fat mkfs.ntfs sha256sum python3 mount umount; do
+  command -v "$cmd" >/dev/null 2>&1 || fail "Missing required command: $cmd"
+done
+[[ "$(id -u)" -eq 0 ]] || fail "Run this acceptance script as root."
+OVMF_DIR=/usr/share/OVMF
+find_ovmf() {
+  local name="$1"
+  for candidate in "$OVMF_DIR/$name" "$OVMF_DIR/OVMF_$name"; do
+    [[ -s "$candidate" ]] && { echo "$candidate"; return 0; }
+  done
+  find "$OVMF_DIR" -maxdepth 1 -type f -iname "*$name*" -print -quit
+}
+SECURE_CODE="$(find_ovmf CODE_4M.secboot.fd)"
+SECURE_VARS="$(find_ovmf VARS_4M.ms.fd)"
+PLAIN_CODE="$(find_ovmf CODE_4M.fd)"
+PLAIN_VARS="$(find_ovmf VARS_4M.fd)"
+[[ -s "$SECURE_CODE" && -s "$SECURE_VARS" && -s "$PLAIN_CODE" && -s "$PLAIN_VARS" ]] || fail "Could not locate OVMF 4 MiB Secure Boot and non-Secure-Boot firmware templates."
+echo "ISO=$ISO"
+echo "Secure Boot firmware=$SECURE_CODE"
+echo "Non-Secure-Boot firmware=$PLAIN_CODE"
+
+make_disk() {
+  local image="$1" loop
+  truncate -s 500G "$image"
+  loop="$(losetup --find --show --partscan "$image")"
+  parted --script "$loop" mklabel gpt
+  parted --script "$loop" mkpart ESP fat32 1MiB 101MiB
+  parted --script "$loop" set 1 esp on
+  parted --script "$loop" mkpart Windows ntfs 101MiB 204901MiB
+  partprobe "$loop"
+  udevadm settle
+  mkfs.fat -F 32 -n SYSTEM "${loop}p1" >/dev/null
+  mkfs.ntfs -F -Q -L Windows "${loop}p2" >/dev/null
+  echo "$loop"
+}
+manifest_esp() {
+  local mountpoint="$1" output="$2"
+  find "$mountpoint" -type f -print0 | sort -z | xargs -0 -r sha256sum > "$output"
+}
+verify_manifest() {
+  local mountpoint="$1" expected="$2" actual="$3"
+  manifest_esp "$mountpoint" "$actual"
+  diff -u "$expected" "$actual"
+}
+mount_esp() {
+  local device="$1" mountpoint="$2"
+  mkdir -p "$mountpoint"
+  mount -t vfat "$device" "$mountpoint"
+}
+unmount_esp() { umount "$1"; }
+
+echo "===== Build 500 GiB disk: 100 MiB ESP + 200 GiB NTFS + free space ====="
+DISK="$ART/zenova-500g.raw"
+LOOP="$(make_disk "$DISK")"
+ESP="${LOOP}p1"
+NTFS="${LOOP}p2"
+ESP_MNT="$ART/esp"
+mount_esp "$ESP" "$ESP_MNT"
+mkdir -p "$ESP_MNT/EFI/Microsoft/Boot" "$ESP_MNT/EFI/OEM" "$ESP_MNT/Boot"
+# Deterministic fixture files stand in for pre-existing Windows EFI files.
+python3 - "$ESP_MNT" <<'PY'
+from pathlib import Path
+import sys
+root = Path(sys.argv[1])
+(root / "EFI/Microsoft/Boot/bootmgfw.efi").write_bytes(b"WINDOWS-BOOT-FIXTURE\n" + bytes(range(256)) * 4096)
+(root / "EFI/Microsoft/Boot/BCD").write_bytes(b"WINDOWS-BCD-FIXTURE\n" + bytes(range(255, -1, -1)) * 2048)
+(root / "EFI/OEM/vendor.dat").write_bytes(b"OTHER-ESP-FILE\n" * 4096)
+(root / "Boot/bootstat.dat").write_bytes(b"BOOT-STATUS-FIXTURE\n" * 2048)
+PY
+unmount_esp "$ESP_MNT"
+sha256sum "$NTFS" > "$ART/ntfs.before.sha256"
+mount_esp "$ESP" "$ESP_MNT"
+manifest_esp "$ESP_MNT" "$ART/esp.before.sha256"
+unmount_esp "$ESP_MNT"
+echo "NTFS partition checksum captured before transaction."
+echo "EFI/Microsoft and all pre-existing ESP file checksums captured before transaction."
+
+echo "===== Test insufficient ESP capacity: must abort before creating root ====="
+# Fill a temporary copy of the ESP with an extra file, preserving the main disk.
+SMALL_DISK="$ART/zenova-500g-small-esp.raw"
+cp --sparse=always "$DISK" "$SMALL_DISK"
+SMALL_LOOP="$(losetup --find --show --partscan "$SMALL_DISK")"
+SMALL_ESP="${SMALL_LOOP}p1"
+SMALL_MNT="$ART/esp-small"
+mount_esp "$SMALL_ESP" "$SMALL_MNT"
+dd if=/dev/zero of="$SMALL_MNT/esp-capacity-test.bin" bs=1M count=90 status=none
+sync
+unmount_esp "$SMALL_MNT"
+SMALL_BEFORE="$(lsblk -nrpo NAME,TYPE "$SMALL_LOOP" | awk '$2=="part"{n++} END{print n+0}')"
+set +e
+python3 - "$ROOT" "$SMALL_LOOP" >"$ART/esp-too-small.log" 2>&1 <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from installer.zenova_storage import inspect_disks, prepare_free_space
+disk = next(d for d in inspect_disks() if d["path"] == sys.argv[2])
+extent = max(disk["free"], key=lambda item: item["size_bytes"])
+prepare_free_space(sys.argv[2], extent["start"], extent["end"])
+PY
+SMALL_RC=$?
+set -e
+[[ "$SMALL_RC" -ne 0 ]] || fail "Insufficient ESP space was incorrectly accepted."
+grep -Eqi "only .* MiB free|needs at least" "$ART/esp-too-small.log" || fail "Insufficient-ESP abort did not explain the reason."
+SMALL_AFTER="$(lsblk -nrpo NAME,TYPE "$SMALL_LOOP" | awk '$2=="part"{n++} END{print n+0}')"
+[[ "$SMALL_BEFORE" -eq "$SMALL_AFTER" ]] || fail "A partition was created despite insufficient ESP capacity."
+losetup -d "$SMALL_LOOP"
+echo "PASS: low-space ESP aborts before any partition is created."
+
+echo "===== Run guided free-space partition transaction on the 500 GiB disk ====="
+python3 - "$ROOT" "$LOOP" >"$ART/partition-transaction.log" 2>&1 <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+from installer.zenova_storage import inspect_disks, prepare_free_space
+disk = next(d for d in inspect_disks() if d["path"] == sys.argv[2])
+if disk["size_bytes"] < 490 * 1024**3:
+    raise SystemExit("Disk is not approximately 500 GiB.")
+if len(disk["partitions"]) != 2 or disk["partitions"][1]["fstype"] != "ntfs":
+    raise SystemExit("Expected exactly the ESP and the pre-existing NTFS partition.")
+extent = max(disk["free"], key=lambda item: item["size_bytes"])
+plan = prepare_free_space(sys.argv[2], extent["start"], extent["end"])
+print("ROOT_DEVICE=" + plan["root"]["device"])
+print("EFI_DEVICE=" + plan["efi"]["device"])
+print("EFI_MOUNTPOINT=" + plan["efi"]["mountPoint"])
+print(plan["safety"])
+PY
+cat "$ART/partition-transaction.log"
+[[ "$(lsblk -nrpo FSTYPE "$NTFS")" == "ntfs" ]] || fail "NTFS filesystem type changed."
+sha256sum -c "$ART/ntfs.before.sha256"
+mount_esp "$ESP" "$ESP_MNT"
+verify_manifest "$ESP_MNT" "$ART/esp.before.sha256" "$ART/esp.after-partition.sha256"
+unmount_esp "$ESP_MNT"
+echo "PASS: NTFS partition and every pre-existing ESP file are byte-for-byte unchanged after partition creation."
+
+losetup -d "$LOOP"
+udevadm settle
+
+boot_vm() {
+  local mode="$1" code="$2" vars_template="$3" vars="$ART/ovmf-$mode-vars.fd"
+  local monitor="$ART/monitor-$mode.sock" screenshot="$ART/boot-$mode.ppm" serial="$ART/serial-$mode.log"
+  cp "$vars_template" "$vars"
+  rm -f "$monitor" "$screenshot" "$serial"
+  echo "===== QEMU live ISO boot: Secure Boot $mode ====="
+  qemu-system-x86_64 \
+    -machine q35,smm=on \
+    -global driver=cfi.pflash01,property=secure,value=on \
+    -drive if=pflash,format=raw,unit=0,readonly=on,file="$code" \
+    -drive if=pflash,format=raw,unit=1,file="$vars" \
+    -m 4096 -smp 2 -cpu max \
+    -cdrom "$ISO" \
+    -drive file="$DISK",format=raw,if=virtio,readonly=on \
+    -boot order=d,menu=off -display none -serial "file:$serial" \
+    -monitor "unix:$monitor,server,nowait" \
+    -no-reboot -no-shutdown >"$ART/qemu-$mode.stdout.log" 2>&1 &
+  local pid=$!
+  for _ in $(seq 1 120); do
+    kill -0 "$pid" 2>/dev/null || { cat "$ART/qemu-$mode.stdout.log"; fail "QEMU exited before the boot screenshot for Secure Boot $mode."; }
+    [[ -S "$monitor" ]] && break
+    sleep 1
+  done
+  [[ -S "$monitor" ]] || fail "QEMU monitor did not become available for Secure Boot $mode."
+  sleep 90
+  kill -0 "$pid" 2>/dev/null || fail "QEMU exited during live boot for Secure Boot $mode."
+  python3 - "$monitor" "$screenshot" <<'PY'
+import socket, sys, time
+sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+sock.settimeout(5)
+sock.connect(sys.argv[1])
+time.sleep(.5)
+sock.recv(65536)
+sock.sendall(("screendump " + sys.argv[2] + "\n").encode())
+time.sleep(3)
+sock.sendall(b"quit\n")
+sock.close()
+PY
+  wait "$pid" || true
+  [[ -s "$screenshot" ]] || fail "No VM screenshot captured for Secure Boot $mode."
+  python3 - "$screenshot" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+data = p.read_bytes()
+if len(data) < 10000 or not data.startswith(b"P6"):
+    raise SystemExit("QEMU screenshot is missing or invalid.")
+print(f"Captured {p.name}: {len(data)} bytes")
+PY
+  echo "PASS: QEMU remained running for 90 seconds and produced a boot screenshot with Secure Boot $mode."
+}
+
+boot_vm on "$SECURE_CODE" "$SECURE_VARS"
+boot_vm off "$PLAIN_CODE" "$PLAIN_VARS"
+
+echo "===== Re-check preservation after both QEMU boots ====="
+LOOP="$(losetup --find --show --partscan "$DISK")"
+udevadm settle
+NTFS="${LOOP}p2"
+ESP="${LOOP}p1"
+sha256sum -c "$ART/ntfs.before.sha256"
+mount_esp "$ESP" "$ESP_MNT"
+verify_manifest "$ESP_MNT" "$ART/esp.before.sha256" "$ART/esp.after-qemu.sha256"
+unmount_esp "$ESP_MNT"
+losetup -d "$LOOP"
+echo "PASS: NTFS and pre-existing EFI files remain unchanged after both QEMU boot modes."
+echo "ACCEPTANCE_RESULT=PASS"
+echo "NOTE: This job tests the guided partition transaction and live-ISO Secure Boot boot matrix. It does not claim a completed Calamares OS installation or prove the installed GRUB handoff; that remains a separate end-to-end test."
