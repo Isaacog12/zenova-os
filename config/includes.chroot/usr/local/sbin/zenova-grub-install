@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Install signed Debian GRUB into its vendor directory and brand only the
+# newly-created firmware entry as Zenova. Used by Calamares inside the target.
+set -Eeuo pipefail
+
+real_grub="${ZENOVA_GRUB_INSTALL_BIN:-/usr/sbin/grub-install}"
+real_efi="${ZENOVA_EFIBOOTMGR_BIN:-/usr/sbin/efibootmgr}"
+[[ -x "$real_grub" ]] || { echo "Zenova installer: grub-install missing at $real_grub" >&2; exit 127; }
+
+args=("$@")
+efi_target=false
+efi_dir=""
+has_secure_boot=false
+for arg in "$@"; do
+  case "$arg" in
+    --target=*-efi) efi_target=true ;;
+    --efi-directory=*) efi_dir="${arg#*=}" ;;
+    --uefi-secure-boot) has_secure_boot=true ;;
+  esac
+done
+
+if [[ "$efi_target" != true ]]; then
+  exec "$real_grub" "${args[@]}"
+fi
+
+[[ -x "$real_efi" ]] || { echo "Zenova installer: efibootmgr missing at $real_efi" >&2; exit 127; }
+[[ -n "$efi_dir" && -d "$efi_dir" ]] || {
+  echo "Zenova installer: EFI directory is not mounted: $efi_dir" >&2
+  exit 2
+}
+
+shim_path='File(\EFI\debian\shimx64.efi)'
+grub_path='File(\EFI\debian\grubx64.efi)'
+before="$("$real_efi" -v)" || {
+  echo "Zenova installer: cannot read UEFI variables; efivarfs may not be mounted." >&2
+  exit 3
+}
+
+# Never overwrite another Linux distribution's EFI/debian directory.
+# Reinstallation is allowed only when that path already belongs to Zenova.
+existing_zenova=false
+if grep -Fq "$shim_path" <<< "$before" && grep -Fq "Zenova" <<< "$before"; then
+  existing_zenova=true
+elif grep -Fq "$grub_path" <<< "$before" && grep -Fq "Zenova" <<< "$before"; then
+  existing_zenova=true
+fi
+if [[ -e "$efi_dir/EFI/debian" && "$existing_zenova" != true ]]; then
+  echo "Zenova installer: refusing to overwrite an existing EFI/debian directory not registered as Zenova." >&2
+  exit 4
+fi
+
+if [[ "$has_secure_boot" != true ]]; then
+  args+=("--uefi-secure-boot")
+fi
+"$real_grub" "${args[@]}"
+
+after="$("$real_efi" -v)" || {
+  echo "Zenova installer: could not read UEFI entries after grub-install." >&2
+  exit 5
+}
+
+entry_re='^Boot([[:xdigit:]]{4})\*?[[:space:]]'
+before_ids=""
+while IFS= read -r line; do
+  if [[ "$line" =~ $entry_re ]]; then
+    before_ids+=$'\n'${BASH_REMATCH[1]}
+  fi
+done <<< "$before"
+
+while IFS= read -r line; do
+  if [[ "$line" =~ $entry_re ]]; then
+    id="${BASH_REMATCH[1]}"
+    if grep -Fxq "$id" <<< "$before_ids"; then
+      continue
+    fi
+    if [[ "$line" == *"$shim_path"* || "$line" == *"$grub_path"* ]]; then
+      "$real_efi" -b "$id" -L Zenova
+    fi
+  fi
+done <<< "$after"
+
+final="$("$real_efi" -v)"
+if ! { grep -F "$shim_path" <<< "$final" | grep -Fq "Zenova"; } &&
+   ! { grep -F "$grub_path" <<< "$final" | grep -Fq "Zenova"; }; then
+  echo "Zenova installer: grub-install did not leave a Zenova firmware entry pointing into EFI/debian." >&2
+  exit 6
+fi
+
+echo "Zenova installer: signed GRUB installed in EFI/debian; firmware entry is Zenova."

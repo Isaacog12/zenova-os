@@ -79,15 +79,15 @@ efi_restriction = any(
 need("EFI mountpoint is restricted to FAT32", efi_restriction,
      f"restrict the efi mountpoint to fat32 in {partition_path}")
 
-need("UEFI installation uses the signed Shim path",
-     bootloader.get("efiBootLoader") == "sb-shim",
-     f"set efiBootLoader: sb-shim in {bootloader_path}")
+need("UEFI installation uses GRUB",
+     bootloader.get("efiBootLoader") == "grub",
+     f"set efiBootLoader: grub in {bootloader_path}")
+need("Calamares calls the Zenova signed-GRUB wrapper",
+     bootloader.get("grubInstall") == "/usr/local/sbin/zenova-grub-install",
+     f"set grubInstall to the Zenova wrapper in {bootloader_path}")
 need("Debian signed GRUB vendor directory is preserved",
      bootloader.get("efiBootloaderId") == "debian",
      f"keep efiBootloaderId: debian in {bootloader_path}; Debian's signed GRUB expects EFI/debian")
-need("Calamares registers a Zenova-labelled UEFI entry through the wrapper",
-     bootloader.get("efiBootMgr") == "/usr/local/sbin/zenova-efibootmgr",
-     f"set efiBootMgr to the Zenova efibootmgr wrapper in {bootloader_path}")
 need("EFI fallback loader overwrite is disabled",
      bootloader.get("installEFIFallback") is False,
      f"set installEFIFallback: false in {bootloader_path}")
@@ -126,32 +126,34 @@ need("Calamares cleanup runs inside the installed target",
      f"set dontChroot: false in {cleanup_path}")
 for path in ("/etc/xdg/autostart/zenova-installer.desktop",
              "/etc/polkit-1/rules.d/49-zenova-live-installer.rules",
-             "/usr/local/sbin/zenova-efibootmgr"):
+             "/usr/local/sbin/zenova-grub-install"):
     need(f"installed target removes live-only file {path}",
          path in cleanup_text, f"remove {path} in {cleanup_path}")
 need("installed target removes live-session GDM autologin",
      "AutomaticLoginEnable=True" in cleanup_text and "AutomaticLogin=zenova" in cleanup_text,
      f"remove the live autologin settings in {cleanup_path}")
 
-wrapper_path = "config/includes.chroot/usr/local/sbin/zenova-efibootmgr"
+wrapper_path = "config/includes.chroot/usr/local/sbin/zenova-grub-install"
 wrapper = text(wrapper_path)
-need("EFI wrapper copies the signed Shim and GRUB binaries after Calamares chooses its path",
-     "/usr/lib/shim/shimx64.efi.signed" in wrapper
-     and "/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed" in wrapper
-     and "*/EFI/debian/shimx64.efi)" in wrapper,
-     f"copy signed binaries only after the EFI vendor directory is selected in {wrapper_path}")
-need("Zenova EFI wrapper renames only the NVRAM label",
-     'args+=("Zenova")' in wrapper and '== "debian"' in wrapper,
-     f"preserve EFI/debian but label the firmware entry Zenova in {wrapper_path}")
+need("Zenova wrapper enables Debian's signed UEFI GRUB",
+     "--uefi-secure-boot" in wrapper and "/usr/sbin/grub-install" in wrapper,
+     f"call grub-install with --uefi-secure-boot in {wrapper_path}")
+need("Zenova wrapper renames only a new EFI/debian boot entry",
+     "efibootmgr" in wrapper and "Zenova" in wrapper
+     and r"File(\EFI\debian\shimx64.efi)" in wrapper,
+     f"rename the new Debian vendor entry without touching Windows in {wrapper_path}")
+need("Zenova wrapper refuses to overwrite an unrelated EFI/debian directory",
+     "refusing to overwrite an existing EFI/debian directory" in wrapper,
+     f"fail safely when EFI/debian is already owned by another OS in {wrapper_path}")
 
 hook_path = "config/hooks/normal/010-enable-gdm.hook.chroot"
 hook = text(hook_path)
 need("live image enables GDM autologin for the live user",
      "AutomaticLoginEnable=True" in hook and "AutomaticLogin=zenova" in hook,
      f"configure live-only GDM autologin in {hook_path}")
-need("live image makes the EFI wrapper executable",
-     "chmod 0755 /usr/local/sbin/zenova-efibootmgr" in hook,
-     f"chmod the EFI wrapper in {hook_path}")
+need("live image makes the GRUB wrapper executable",
+     "chmod 0755 /usr/local/sbin/zenova-grub-install" in hook,
+     f"chmod the GRUB wrapper in {hook_path}")
 
 autostart_path = "config/includes.chroot/etc/xdg/autostart/zenova-installer.desktop"
 autostart = text(autostart_path)

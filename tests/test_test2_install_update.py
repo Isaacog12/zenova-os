@@ -56,16 +56,17 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn("allowedFilesystemTypes: [fat32]", partition)
         self.assertIn("minimumSize: 32MiB", partition)
 
-    def test_secure_boot_shim_uses_debian_directory_and_zenova_entry_label(self):
+    def test_secure_boot_grub_installs_to_dedicated_vendor_directory(self):
         grub = self.read("config/includes.chroot/etc/calamares/modules/bootloader.conf")
-        wrapper = self.read("config/includes.chroot/usr/local/sbin/zenova-efibootmgr")
-        self.assertIn('efiBootLoader: "sb-shim"', grub)
+        wrapper = self.read("config/includes.chroot/usr/local/sbin/zenova-grub-install")
+        self.assertIn('efiBootLoader: "grub"', grub)
+        self.assertIn('grubInstall: "/usr/local/sbin/zenova-grub-install"', grub)
         self.assertIn('efiBootloaderId: "debian"', grub)
-        self.assertIn('efiBootMgr: "/usr/local/sbin/zenova-efibootmgr"', grub)
         self.assertIn("installEFIFallback: false", grub)
-        self.assertIn('args+=("Zenova")', wrapper)
-        self.assertIn("/usr/lib/shim/shimx64.efi.signed", wrapper)
-        self.assertIn("/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed", wrapper)
+        self.assertIn("--uefi-secure-boot", wrapper)
+        self.assertIn("EFI/debian", wrapper)
+        self.assertIn("efibootmgr", wrapper)
+        self.assertIn("Zenova", wrapper)
 
     def test_windows_boot_discovery_is_enabled(self):
         grub = self.read("config/includes.chroot/etc/default/grub.d/zenova-os-prober.cfg")
@@ -80,7 +81,7 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn('subject.user === "zenova"', polkit)
         self.assertIn("AutomaticLoginEnable=True", hook)
         self.assertIn("AutomaticLogin=zenova", hook)
-        self.assertIn("chmod 0755 /usr/local/sbin/zenova-efibootmgr", hook)
+        self.assertIn("chmod 0755 /usr/local/sbin/zenova-grub-install", hook)
         self.assertIn("/etc/xdg/autostart/zenova-installer.desktop", cleanup)
         self.assertIn("/etc/polkit-1/rules.d/49-zenova-live-installer.rules", cleanup)
         self.assertIn("AutomaticLoginEnable=True", cleanup)
@@ -96,23 +97,72 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn("timeout 1", syslinux)
         self.assertIn("LINUX_LIVE", grub)
 
-    def test_efi_wrapper_relabels_entry_without_touching_a_disk(self):
-        wrapper = ROOT / "config/includes.chroot/usr/local/sbin/zenova-efibootmgr"
+    def test_grub_wrapper_installs_securely_and_renames_only_new_entry(self):
+        wrapper = ROOT / "config/includes.chroot/usr/local/sbin/zenova-grub-install"
         with tempfile.TemporaryDirectory() as temp:
             temp = Path(temp)
-            fake = temp / "efibootmgr"
-            args_out = temp / "args.txt"
-            fake.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$ARGS_OUT"\n')
-            fake.chmod(0o755)
+            esp = temp / "esp"
+            esp.mkdir()
+            microsoft = esp / "EFI" / "Microsoft" / "Boot"
+            microsoft.mkdir(parents=True)
+            windows_file = microsoft / "bootmgfw.efi"
+            windows_file.write_bytes(b"unchanged Windows boot file")
+            slash = chr(92)
+            state = temp / "efi-state.txt"
+            state.write_text(
+                "Boot0000* Windows Boot Manager HD(1,GPT,abc)/File("
+                + slash + "EFI" + slash + "Microsoft" + slash + "Boot" + slash
+                + "bootmgfw.efi)\n"
+            )
+            grub_args = temp / "grub-args.txt"
+            fake_efi = temp / "efibootmgr"
+            fake_efi.write_text(
+                '#!/usr/bin/env python3\n'
+                'import os,sys\n'
+                'from pathlib import Path\n'
+                'p=Path(os.environ["ZENOVA_EFI_STATE"])\n'
+                'args=sys.argv[1:]\n'
+                'if args == ["-v"]:\n'
+                ' print(p.read_text(), end=""); sys.exit(0)\n'
+                'if len(args) >= 4 and args[0] == "-b" and args[2] == "-L":\n'
+                ' lines=p.read_text().splitlines()\n'
+                ' boot="Boot"+args[1]\n'
+                ' lines=[(line.replace("debian", args[3], 1) if line.startswith(boot) else line) for line in lines]\n'
+                ' p.write_text("\\n".join(lines)+"\\n"); sys.exit(0)\n'
+                'sys.exit(2)\n'
+            )
+            fake_grub = temp / "grub-install"
+            fake_grub.write_text(
+                '#!/usr/bin/env python3\n'
+                'import os,sys\n'
+                'from pathlib import Path\n'
+                'Path(os.environ["ZENOVA_GRUB_ARGS"]).write_text("\\n".join(sys.argv[1:]))\n'
+                'esp=Path(next(a.split("=",1)[1] for a in sys.argv[1:] if a.startswith("--efi-directory=")))\n'
+                '(esp/"EFI"/"debian").mkdir(parents=True, exist_ok=True)\n'
+                'p=Path(os.environ["ZENOVA_EFI_STATE"])\n'
+                'slash=chr(92)\n'
+                'p.write_text(p.read_text()+"Boot0001* debian HD(1,GPT,abc)/File("+slash+"EFI"+slash+"debian"+slash+"shimx64.efi)\\n")\n'
+            )
+            fake_efi.chmod(0o755)
+            fake_grub.chmod(0o755)
             env = os.environ.copy()
-            env["ZENOVA_EFIBOOTMGR_REAL"] = str(fake)
-            env["ARGS_OUT"] = str(args_out)
+            env["ZENOVA_GRUB_INSTALL_BIN"] = str(fake_grub)
+            env["ZENOVA_EFIBOOTMGR_BIN"] = str(fake_efi)
+            env["ZENOVA_EFI_STATE"] = str(state)
+            env["ZENOVA_GRUB_ARGS"] = str(grub_args)
             subprocess.run(
-                ["bash", str(wrapper), "-c", "-w", "-L", "debian", "-d", "/dev/vda", "-p", "1"],
+                ["bash", str(wrapper), "--target=x86_64-efi", f"--efi-directory={esp}",
+                 "--bootloader-id=debian", "--force"],
                 check=True, env=env, capture_output=True, text=True,
             )
-            args = args_out.read_text().splitlines()
-            self.assertEqual(args[args.index("-L") + 1], "Zenova")
+            args = grub_args.read_text().splitlines()
+            self.assertIn("--uefi-secure-boot", args)
+            self.assertTrue((esp / "EFI" / "debian").is_dir())
+            final_state = state.read_text()
+            self.assertIn("Windows Boot Manager", final_state)
+            self.assertIn("Zenova", final_state)
+            self.assertIn("File(" + slash + "EFI" + slash + "debian" + slash + "shimx64.efi)", final_state)
+            self.assertEqual(windows_file.read_bytes(), b"unchanged Windows boot file")
 
     def test_installer_validator_is_wired_into_ci(self):
         ci = self.read("scripts/validate-ci.sh")

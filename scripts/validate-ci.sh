@@ -22,7 +22,7 @@ done
 sh -n config/auto/config || fail "live-build config shell syntax" "config/auto/config"
 sh -n config/hooks/normal/010-enable-gdm.hook.chroot || fail "GDM hook shell syntax" "config/hooks/normal/010-enable-gdm.hook.chroot"
 sh -n config/includes.chroot/usr/local/bin/zenova-wallpaper || fail "wallpaper service shell syntax" "config/includes.chroot/usr/local/bin/zenova-wallpaper"
-bash -n config/includes.chroot/usr/local/sbin/zenova-efibootmgr || fail "EFI entry wrapper shell syntax" "config/includes.chroot/usr/local/sbin/zenova-efibootmgr"
+bash -n config/includes.chroot/usr/local/sbin/zenova-grub-install || fail "signed GRUB installer wrapper syntax" "config/includes.chroot/usr/local/sbin/zenova-grub-install"
 python3 -c 'import yaml' || fail "PyYAML dependency" "install python3-yaml"
 [[ -s config/package-lists/zenova-base.list.chroot ]] || fail "base package manifest" "config/package-lists/zenova-base.list.chroot"
 [[ -s config/package-lists/zenova-desktop.list.chroot ]] || fail "desktop package manifest" "config/package-lists/zenova-desktop.list.chroot"

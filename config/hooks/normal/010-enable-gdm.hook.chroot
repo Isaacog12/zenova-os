@@ -33,4 +33,4 @@ fi
 sed -i -e '/^[[:space:]#]*AutomaticLoginEnable[[:space:]]*=/d' \
        -e '/^[[:space:]#]*AutomaticLogin[[:space:]]*=/d' "$GDM_CONF"
 sed -i '/^\[daemon\]$/a AutomaticLoginEnable=True\nAutomaticLogin=zenova' "$GDM_CONF"
-chmod 0755 /usr/local/sbin/zenova-efibootmgr
+chmod 0755 /usr/local/sbin/zenova-grub-install
