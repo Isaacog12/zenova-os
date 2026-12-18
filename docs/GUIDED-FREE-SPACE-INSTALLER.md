@@ -50,7 +50,6 @@ The required runtime acceptance remains a disposable QEMU VM, never a developer'
 - 500 GB GPT disk.
 - Existing EFI System Partition.
 - 200 GB NTFS Windows partition and the remaining unallocated space.
-- Remaining unallocated space.
 - Capture the Windows partition and EFI file checksums before installation.
 - Install Zenova by selecting only the displayed Free space segment.
 - Verify the new root partition occupies only that free extent.
