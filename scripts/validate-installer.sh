@@ -42,14 +42,12 @@ partition_path = "config/includes.chroot/etc/calamares/modules/partition.conf"
 mount_path = "config/includes.chroot/etc/calamares/modules/mount.conf"
 bootloader_path = "config/includes.chroot/etc/calamares/modules/bootloader.conf"
 branding_path = "config/includes.chroot/etc/calamares/branding/zenova/branding.desc"
-prepare_path = "config/includes.chroot/etc/calamares/modules/shellprocess-prepare-efi.conf"
 cleanup_path = "config/includes.chroot/etc/calamares/modules/shellprocess-cleanup.conf"
 settings = config(settings_path)
 partition = config(partition_path)
 mount = config(mount_path)
 bootloader = config(bootloader_path)
 branding = config(branding_path)
-prepare = config(prepare_path)
 cleanup = config(cleanup_path)
 
 packages_raw = text("config/package-lists/zenova-desktop.list.chroot")
@@ -100,16 +98,14 @@ for stage in sequence:
     if isinstance(stage, dict) and isinstance(stage.get("exec"), list):
         exec_steps.extend(stage["exec"])
 required = ["partition", "mount", "unpackfs", "fstab", "initramfs",
-            "shellprocess@prepare-efi", "bootloader", "shellprocess@cleanup", "umount"]
+            "bootloader", "shellprocess@cleanup", "umount"]
 positions = {name: exec_steps.index(name) for name in required if name in exec_steps}
 for name in required:
     need(f"Calamares execution includes {name}", name in positions,
          f"include {name} in the exec sequence in {settings_path}")
 for before, after in (("partition", "mount"), ("mount", "unpackfs"),
                       ("unpackfs", "fstab"), ("fstab", "initramfs"),
-                      ("initramfs", "shellprocess@prepare-efi"),
-                      ("shellprocess@prepare-efi", "bootloader"),
-                      ("bootloader", "shellprocess@cleanup"),
+                      ("initramfs", "bootloader"), ("bootloader", "shellprocess@cleanup"),
                       ("shellprocess@cleanup", "umount")):
     need(f"Calamares runs {before} before {after}",
          before in positions and after in positions and positions[before] < positions[after],
@@ -120,18 +116,6 @@ efivars = any(isinstance(item, dict) and item.get("mountPoint") == "/sys/firmwar
               and item.get("efi") is True for item in extra_mounts)
 need("efivarfs is mounted for UEFI bootloader registration", efivars,
      f"add the efi-only efivarfs extraMount in {mount_path}")
-
-prepare_script = prepare.get("script", [])
-if isinstance(prepare_script, str):
-    prepare_script = [prepare_script]
-prepare_text = "\n".join(str(item) for item in prepare_script)
-need("EFI preparation runs inside the installed target",
-     prepare.get("dontChroot", False) is False,
-     f"set dontChroot: false in {prepare_path}")
-for expected in ("/boot/efi/EFI/debian", "/usr/lib/shim/shimx64.efi.signed",
-                 "/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed"):
-    need(f"EFI preparation handles {expected}", expected in prepare_text,
-         f"copy the signed EFI binary to /boot/efi/EFI/debian in {prepare_path}")
 
 cleanup_script = cleanup.get("script", [])
 if isinstance(cleanup_script, str):
@@ -151,9 +135,15 @@ need("installed target removes live-session GDM autologin",
 
 wrapper_path = "config/includes.chroot/usr/local/sbin/zenova-efibootmgr"
 wrapper = text(wrapper_path)
-need("Zenova efibootmgr wrapper renames only the firmware label",
+need("EFI wrapper copies the signed Shim and GRUB binaries after Calamares chooses its path",
+     "/usr/lib/shim/shimx64.efi.signed" in wrapper
+     and "/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed" in wrapper
+     and "*/EFI/debian/shimx64.efi)" in wrapper,
+     f"copy signed binaries only after the EFI vendor directory is selected in {wrapper_path}")
+need("Zenova EFI wrapper renames only the NVRAM label",
      'args+=("Zenova")' in wrapper and '== "debian"' in wrapper,
-     f"preserve the debian EFI directory but set the NVRAM label to Zenova in {wrapper_path}")
+     f"preserve EFI/debian but label the firmware entry Zenova in {wrapper_path}")
+
 hook_path = "config/hooks/normal/010-enable-gdm.hook.chroot"
 hook = text(hook_path)
 need("live image enables GDM autologin for the live user",

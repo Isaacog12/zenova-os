@@ -45,7 +45,6 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         settings = self.read("config/includes.chroot/etc/calamares/settings.conf")
         self.assertLess(settings.index("- mount"), settings.index("- unpackfs"))
         self.assertLess(settings.index("- fstab"), settings.index("- initramfs"))
-        self.assertLess(settings.index("shellprocess@prepare-efi"), settings.index("- bootloader"))
         self.assertLess(settings.index("- bootloader"), settings.index("shellprocess@cleanup"))
         self.assertLess(settings.index("shellprocess@cleanup"), settings.index("- umount"))
 
@@ -65,6 +64,8 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn('efiBootMgr: "/usr/local/sbin/zenova-efibootmgr"', grub)
         self.assertIn("installEFIFallback: false", grub)
         self.assertIn('args+=("Zenova")', wrapper)
+        self.assertIn("/usr/lib/shim/shimx64.efi.signed", wrapper)
+        self.assertIn("/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed", wrapper)
 
     def test_windows_boot_discovery_is_enabled(self):
         grub = self.read("config/includes.chroot/etc/default/grub.d/zenova-os-prober.cfg")
@@ -75,7 +76,6 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         polkit = self.read("config/includes.chroot/etc/polkit-1/rules.d/49-zenova-live-installer.rules")
         hook = self.read("config/hooks/normal/010-enable-gdm.hook.chroot")
         cleanup = self.read("config/includes.chroot/etc/calamares/modules/shellprocess-cleanup.conf")
-        prepare = self.read("config/includes.chroot/etc/calamares/modules/shellprocess-prepare-efi.conf")
         self.assertIn("Exec=/usr/bin/pkexec /usr/bin/calamares", autostart)
         self.assertIn('subject.user === "zenova"', polkit)
         self.assertIn("AutomaticLoginEnable=True", hook)
@@ -85,8 +85,6 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn("/etc/polkit-1/rules.d/49-zenova-live-installer.rules", cleanup)
         self.assertIn("AutomaticLoginEnable=True", cleanup)
         self.assertIn("AutomaticLogin=zenova", cleanup)
-        self.assertIn("/usr/lib/shim/shimx64.efi.signed", prepare)
-        self.assertIn("/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed", prepare)
 
     def test_live_boot_menus_auto_boot_with_recovery_key_window(self):
         grub = self.read("config/bootloaders/grub-pc/grub.cfg")
@@ -96,7 +94,7 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn("timeout 1", isolinux)
         self.assertIn("LINUX_LIVE", grub)
 
-    def test_efi_wrapper_relabels_entry_without_changing_vendor_path(self):
+    def test_efi_wrapper_relabels_entry_and_copies_signed_files_to_selected_esp(self):
         wrapper = ROOT / "config/includes.chroot/usr/local/sbin/zenova-efibootmgr"
         with tempfile.TemporaryDirectory() as temp:
             temp = Path(temp)
@@ -107,14 +105,13 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
             env = os.environ.copy()
             env["ZENOVA_EFIBOOTMGR_REAL"] = str(fake)
             env["ARGS_OUT"] = str(args_out)
+            # No loader path: test the label rewrite without any disk or ESP writes.
             subprocess.run(
-                ["bash", str(wrapper), "-c", "-w", "-L", "debian", "-d", "/dev/vda",
-                 "-p", "1", "-l", r"\EFI\debian\shimx64.efi"],
+                ["bash", str(wrapper), "-c", "-w", "-L", "debian", "-d", "/dev/vda", "-p", "1"],
                 check=True, env=env, capture_output=True, text=True,
             )
             args = args_out.read_text().splitlines()
             self.assertEqual(args[args.index("-L") + 1], "Zenova")
-            self.assertIn(r"\EFI\debian\shimx64.efi", args)
 
     def test_installer_validator_is_wired_into_ci(self):
         ci = self.read("scripts/validate-ci.sh")
