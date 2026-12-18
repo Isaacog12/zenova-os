@@ -23,7 +23,8 @@ lint-and-validate:
     - . .zenova-ci.env
     - 'test "$CI_COMMIT_REF_NAME" = "$ZENOVA_BRANCH" || { echo "ERROR: expected $ZENOVA_BRANCH; got $CI_COMMIT_REF_NAME"; exit 1; }'
     - mkdir -p artifacts
-    - bash scripts/validate-ci.sh 2>&1 | tee artifacts/validation.log
+    - 'bash scripts/validate-ci.sh > artifacts/validation.log 2>&1 || { cat artifacts/validation.log; exit 1; }'
+    - cat artifacts/validation.log
   artifacts:
     when: always
     expire_in: 14 days
