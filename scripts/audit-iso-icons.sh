@@ -8,7 +8,7 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$ART"
 xorriso -osirrox on -indev "$ISO" -extract /live/filesystem.squashfs "$WORK/filesystem.squashfs" >/dev/null 2>&1
 unsquashfs -no-progress -d "$WORK/rootfs" "$WORK/filesystem.squashfs" >/dev/null
-ZENOVA_ICON_ROOT="$WORK/rootfs/usr/share/icons" ZENOVA_APP_ROOT="$WORK/rootfs/usr/share/applications" ZENOVA_ICON_REPORT="$ART/icon-audit.txt" python3 "$ROOT/scripts/audit-icons.py"
+ZENOVA_ICON_ROOT="$WORK/rootfs/usr/share/icons" ZENOVA_APP_ROOT="$WORK/rootfs/usr/share/applications" ZENOVA_EXTRA_APP_ROOTS="$WORK/rootfs/usr/local/share/applications:$WORK/rootfs/var/lib/flatpak/exports/share/applications:$WORK/rootfs/var/lib/snapd/desktop/applications:$WORK/rootfs/usr/share/gnome/applications" ZENOVA_ICON_REPORT="$ART/icon-audit.txt" python3 "$ROOT/scripts/audit-icons.py"
 for theme in WhiteSur WhiteSur-dark WhiteSur-light; do
   dir="$WORK/rootfs/usr/share/icons/$theme"
   [[ -d "$dir" ]] || continue
