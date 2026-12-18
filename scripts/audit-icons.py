@@ -34,6 +34,7 @@ def parse(path):
 
 def main():
     failures, fallback, themed = [], [], []
+    checked = 0
     for icon in REQUIRED:
         if not has_icon(PRIMARY, icon): failures.append("Missing required Zenova artwork: " + icon)
     for root in PRIMARY:
@@ -41,6 +42,7 @@ def main():
         if index.exists() and "Inherits=Adwaita,hicolor" not in index.read_text(errors="replace"):
             failures.append(root.name + " must inherit only Adwaita,hicolor")
     for desktop in sorted(APP_ROOT.rglob("*.desktop")):
+        checked += 1
         icon, name = parse(desktop)
         if not icon:
             failures.append(desktop.name + ": missing Icon= entry")
@@ -50,7 +52,7 @@ def main():
             fallback.append((desktop.name, name, icon))
         else:
             failures.append(f"{desktop.name}: '{icon}' missing from WhiteSur and Adwaita")
-    report = ["Zenova icon audit", f"Desktop entries checked: {len(themed)+len(fallback)+len(failures)}",
+    report = ["Zenova icon audit", f"Desktop entries checked: {checked}",
               f"WhiteSur: {len(themed)}", f"Adwaita fallbacks: {len(fallback)}", "",
               "[WHITE SUR]"] + ["\t".join(x) for x in themed] + ["", "[ADWAITA FALLBACK - THIRD-PARTY REVIEW]"] + ["\t".join(x) for x in fallback] + ["", "[FAILURES]"] + failures
     out = Path(os.environ.get("ZENOVA_ICON_REPORT", "artifacts/icon-audit.txt"))
