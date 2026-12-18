@@ -158,7 +158,7 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
                 (esp/"EFI"/"Zenova"/"grub.cfg").write_text("search --fs-uuid\\n")\n'
                 'p=Path(os.environ["ZENOVA_EFI_STATE"])\n'
                 'slash=chr(92)\n'
-                'p.write_text(p.read_text()+"Boot0001* Zenova HD(1,GPT,abc)/File("+slash+"EFI"+slash+"debian"+slash+"shimx64.efi)\\n")\n'
+                'p.write_text(p.read_text()+"Boot0001* Zenova HD(1,GPT,abc)/File("+slash+"EFI"+slash+"Zenova"+slash+"shimx64.efi)\\n")\n'
             )
             fake_efi.chmod(0o755)
             fake_grub.chmod(0o755)
