@@ -50,6 +50,14 @@ grep -Fq "dash2dock-lite@icedman.github.com" "$dconf"
 grep -Fq "blur-my-shell@aunetx" "$dconf"
 grep -Fq "system-db:local" "$profile"
 grep -Fq "40df45f7da7672031227b0ea70ab94495c603ab92e373c09a3a1328ad31cfa64" "$hook"
+grep -Fq 'GNOME_SHELL_VERSION="48"' "$hook" || {
+  echo "Dash2Dock hook must enforce the target GNOME Shell 48 compatibility metadata." >&2
+  exit 1
+}
+grep -Fq 'metadata.get("shell-version", [])' "$hook" || {
+  echo "Dash2Dock hook must reject releases without declared GNOME Shell compatibility." >&2
+  exit 1
+}
 
 bash -n "$wallpaper"
 sh -n "$hook"

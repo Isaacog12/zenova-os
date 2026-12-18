@@ -3,6 +3,7 @@
 set -eu
 
 EXTENSION_UUID="dash2dock-lite@icedman.github.com"
+GNOME_SHELL_VERSION="48"
 EXTENSION_URL="https://github.com/icedman/dash2dock-lite/releases/download/v50.1/dash2dock-lite%40icedman.github.com.zip"
 EXTENSION_SHA256="40df45f7da7672031227b0ea70ab94495c603ab92e373c09a3a1328ad31cfa64"
 tmp="$(mktemp -d)"
@@ -14,6 +15,17 @@ unzip -q "$tmp/dash2dock.zip" -d "$tmp/unpacked"
 extension_source="$(find "$tmp/unpacked" -mindepth 1 -maxdepth 3 -type f -name metadata.json -printf '%h\n' | head -n 1)"
 test -n "$extension_source"
 test "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["uuid"])' "$extension_source/metadata.json")" = "$EXTENSION_UUID"
+python3 - "$extension_source/metadata.json" "$GNOME_SHELL_VERSION" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+metadata = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+if sys.argv[2] not in metadata.get("shell-version", []):
+    raise SystemExit(
+        f"Dash2Dock release does not declare GNOME Shell {sys.argv[2]} support."
+    )
+PY
 install -d "/usr/share/gnome-shell/extensions/$EXTENSION_UUID"
 cp -a "$extension_source"/. "/usr/share/gnome-shell/extensions/$EXTENSION_UUID/"
 glib-compile-schemas "/usr/share/gnome-shell/extensions/$EXTENSION_UUID/schemas"

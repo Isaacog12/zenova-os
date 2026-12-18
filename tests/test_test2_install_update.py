@@ -51,6 +51,13 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertNotIn("labwc", source)
         self.assertNotIn("Waybar", source)
 
+    def test_dash2dock_download_is_pinned_and_requires_gnome_48_metadata(self):
+        hook = self.read("config/hooks/normal/010-enable-gdm.hook.chroot")
+        self.assertIn('GNOME_SHELL_VERSION="48"', hook)
+        self.assertIn('metadata.get("shell-version", [])', hook)
+        self.assertIn('EXTENSION_UUID="dash2dock-lite@icedman.github.com"', hook)
+        self.assertIn("40df45f7da7672031227b0ea70ab94495c603ab92e373c09a3a1328ad31cfa64", hook)
+
     def test_live_image_contains_signed_uefi_boot_stack(self):
         packages = self.read("config/package-lists/zenova-desktop.list.chroot")
         for package in ("calamares", "grub-efi-amd64", "grub-efi-amd64-bin",
