@@ -6,6 +6,7 @@ gnome-session-bin
 gnome-session-common
 mutter
 gdm3
+sudo
 gnome-control-center
 gnome-settings-daemon
 gnome-terminal
