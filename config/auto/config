@@ -13,7 +13,7 @@ lb config noauto \
   --iso-application "Zenova OS" \
   --iso-publisher "Zenova Project" \
   --iso-volume "ZENOVA_01" \
-  --debian-installer false \
+  --debian-installer none \
   --archive-areas "main contrib non-free non-free-firmware" \
   --firmware-chroot true \
   --apt-secure true \

@@ -2,105 +2,108 @@
 
 ## Scope and safety
 
-This checklist applies only to `test-2-copy`. Never run installer or disk-write
-tests on the user's HP laptop or any physical disk. Use disposable QEMU VMs.
+This checklist applies only to `test-2-copy`. Use disposable QEMU virtual
+disks only. Never run installer or disk-write tests on the user's laptop or
+another physical disk.
 
-The current design uses Calamares manual partitioning. The installer must not
-automatically shrink, format, or replace an existing Windows partition.
+The normal installer path is the Zenova guided free-space picker. The
+**Advanced partitioning** button opens the separate Calamares manual editor.
+The guided path must not shrink, format, move or replace existing Windows
+partitions. It creates one new ext4 root partition only inside the selected
+unallocated extent and reuses the existing FAT EFI System Partition without
+formatting it.
 
-## Static validation
+## Current CI evidence
 
-Run:
+On commit `dabc781534cef4ef1944a98092241cb3bdc12253`, GitLab
+`lint-and-validate` passed:
+- 17 static security checks;
+- 74 static Calamares/UEFI/free-space checks;
+- WhiteSur icon-theme validation;
+- 36 Python unit tests, including stale free extents, partition overlap,
+  existing-partition changes, EFI capacity and root-only formatting.
 
-```bash
-bash scripts/validate-security.sh
-bash scripts/validate-installer.sh
-bash scripts/validate-desktop.sh
-python3 -m unittest discover -s tests -v
-```
+These checks validate source/configuration and test doubles. They do not
+prove the installer has safely written a real virtual disk or booted an
+installed system.
 
-## Boot-straight-to-setup test
+## First ISO boot gate
 
-1. Build the ISO only after the fast source validation passes.
-2. Boot it in QEMU once with BIOS/Syslinux and once with UEFI/OVMF.
-3. Confirm the default live entry starts automatically without a visible menu.
-4. Confirm holding Shift or pressing Esc during the boot window exposes the
-   fallback menu.
-5. Confirm the live user `zenova` logs into GNOME automatically.
-6. Confirm Calamares launches automatically and is authorized only for that
-   live user.
-7. Cancel the installer and reboot the VM. Confirm the live session starts
-   normally again.
+1. Produce the ISO and retain its SHA-256 checksum and full build log.
+2. Boot that exact ISO in QEMU with UEFI/OVMF.
+3. Confirm the default live entry starts and GNOME reaches the live desktop.
+4. Confirm the Zenova installer opens and lists the virtual disk.
+5. Inspect the disk/free-space view and cancel before writes for the first
+   smoke test.
+6. Capture screenshots and the QEMU serial log.
 
-## Free-space dual-boot acceptance test
+Do not start the disk-write acceptance until this smoke test passes.
 
-Create a disposable 500 GB QEMU disk. Install Windows into a 200 GB NTFS
-partition, leave the remaining space unallocated, and create a Windows EFI
-System Partition. Snapshot the VM before testing.
+## Guided free-space disk-write acceptance
 
-Before installing Zenova:
+Create a disposable 500 GB GPT QEMU disk with:
+- a 100 MiB FAT32 EFI System Partition;
+- a 200 GB NTFS partition;
+- the remaining capacity unallocated;
+- deterministic placeholder files under `EFI/Microsoft`.
 
-- Record the Windows NTFS partition start, size, and SHA-256 checksum.
-- Record the files and checksums under `EFI/Microsoft`.
-- Record the existing EFI fallback file, if present.
-- Record `efibootmgr -v` output.
+This fixture checks preservation; it is not a bootable Windows installation.
 
-In Calamares:
+Before installation:
+- Record the NTFS partition start, size and SHA-256 checksum.
+- Record every file and checksum under `EFI/Microsoft`.
+- Record all existing EFI files and `efibootmgr -v`.
+- Take a VM snapshot.
 
-1. Choose manual partitioning. Do not choose Erase or Alongside.
-2. Select only the unallocated/free-space region and create Zenova's root
-   partition there.
-3. Select the existing FAT32 EFI System Partition and set its mount point to
-   `/boot/efi`.
-4. Leave the EFI partition's Format option unchecked.
-5. Do not select, resize, format, or delete any Windows NTFS, MSR, or Recovery
-   partition.
-6. Review the final operation summary. Cancel if any Windows partition or the
-   existing EFI partition is scheduled for formatting.
+In the normal Zenova installer:
+1. Select the target disk.
+2. Select only the displayed **Free space** extent.
+3. Review the confirmation naming the disk and free-space capacity.
+4. Confirm that the new ext4 root will be created only in that extent.
+5. Confirm the existing EFI partition will be mounted at `/boot/efi` and
+   will not be formatted, resized or replaced.
+6. Proceed only if the plan contains no operation against existing NTFS,
+   MSR, Recovery or EFI partitions.
 
 After installation:
-
-- Verify `/etc/fstab` contains the root and EFI mounts, with the EFI mount at
-  `/boot/efi`.
-- Verify `findmnt /boot/efi` identifies the existing ESP.
-- Verify the Windows NTFS partition's start, size, and SHA-256 checksum are
+- Verify the new root partition occupies only the selected free extent.
+- Verify the existing EFI partition is mounted at `/boot/efi` and remains
+  unformatted.
+- Verify NTFS partition geometry and SHA-256 are unchanged.
+- Verify `EFI/Microsoft` and all pre-existing EFI files are byte-for-byte
   unchanged.
-- Verify every file under `EFI/Microsoft` has the same checksum as before.
-- Verify the existing fallback EFI file is unchanged.
-- Verify `efibootmgr -v` contains a separate **Zenova** entry pointing to
-  `\\EFI\\debian\\shimx64.efi`, while Windows Boot Manager remains.
-- Verify the signed Debian GRUB files exist under `EFI/debian`. This vendor
-  directory is required by Debian's signed GRUB binary; it is separate from
-  `EFI/Microsoft`.
-- Boot both Zenova and Windows independently.
+- Verify a separate firmware entry labelled **Zenova** exists and points to
+  the Zenova EFI loader path.
+- Remove the ISO and boot the installed Zenova disk.
+- Repeat the installed-disk boot with Secure Boot enabled and disabled where
+  supported by the test VM.
 
-The installer must not use `EFI/BOOT/BOOTX64.EFI` as an installation target.
-The fallback path is left untouched.
+The fixture does not prove that Windows itself boots. It proves only that the
+NTFS partition and its placeholder EFI files were preserved.
 
-## Cancellation and failure tests
+## Advanced partitioning
 
-1. Cancel before final confirmation and verify no partition-table changes.
-2. Test a missing or invalid ESP; the installer must stop with a clear error.
-3. Test UEFI firmware variables unavailable; the installer must report that it
-   cannot register a firmware boot entry.
-4. Test a disk without enough free space; the installer must not select or
-   resize Windows partitions automatically.
+1. Open **Advanced partitioning**.
+2. Confirm it launches the separate Calamares configuration.
+3. Verify the manual partition editor is available.
+4. Cancel and confirm no disk changes were made.
 
-## Updater tests
+## Updater tests — deferred until after first ISO/QEMU boot
 
-1. Open Zenova Update Manager and verify it starts without Python or GTK errors.
-2. Check for updates and verify the package plan and versions are displayed.
-3. Confirm installation requires administrator authentication.
-4. In a disposable installed VM, use a local signed APT test repository with a
-   newer test package. Verify only reviewed packages are upgraded.
-5. Verify unsigned or invalid repository metadata is rejected.
-6. Change the simulated package plan after review; require a fresh review.
-7. Verify transactions that would remove packages are blocked.
+1. Open Zenova Update Manager in an installed disposable VM.
+2. Verify it starts without Python or GTK errors.
+3. Check for updates and inspect the package plan and versions.
+4. Confirm installation requires administrator authentication.
+5. Use a local signed APT test repository and verify only reviewed upgrades
+   are installed.
+6. Verify unsigned or invalid repository metadata is rejected.
+7. Change the simulated package plan after review and require a fresh review.
+8. Verify transactions that would remove packages are blocked.
 
 ## Release gate
 
-Do not distribute an ISO as a production installer until source validation,
-BIOS/UEFI boot, clean install, free-space dual boot, Windows partition checksum,
-EFI preservation, cancellation, updater, live-media integrity, and screenshot
-acceptance tests all pass. Record the exact source commit and logs alongside
-the ISO. Static checks are not a substitute for VM installation tests.
+No production release or physical-disk installation is allowed until ISO
+boot, guided installation, cancellation, partition preservation, EFI handling,
+installed-system boot, updater, live-media integrity and desktop acceptance
+have passed on the same commit. Record logs, screenshots, checksums and the
+exact source commit.

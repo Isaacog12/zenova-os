@@ -1,57 +1,81 @@
 # Building Zenova development images
 
-The active redesign branch is declared once in `.zenova-ci.env`. The
-repository is portable across GitHub owners and repository names. Do not push
-this work to `main` or the original `test-2` branch.
+The active development branch is `test-2-copy`. Keep work off `main` and
+the original `test-2` branch. The current target is Debian 13 (Trixie),
+amd64, with GNOME Shell + Mutter.
 
-The current image is experimental. It is not a production installer or stable
-OS release. The selected desktop architecture is GNOME Shell + Mutter.
+## First milestone: produce an ISO
 
-## Stage-a validation
+Use a disposable Debian 13 x86-64 build VM with at least 8 GB RAM and 40 GB
+free storage. Do not build on, partition, or install onto the user's physical
+laptop.
 
-Run:
+Install the build tools:
 
-    bash scripts/validate-ci.sh
+```bash
+sudo apt update
+sudo apt install live-build debootstrap squashfs-tools xorriso
+```
 
-The GitHub Actions workflow performs the same checks on the branch declared in
-`.zenova-ci.env`, caches APT archives, frees removable preinstalled runner
-space and always uploads diagnostics. Static validation is not runtime proof.
+The repository keeps the Live-build entry point at `config/auto/config`.
+Always invoke it explicitly:
 
-## CI stages and release gate
+```bash
+sudo lb clean --purge
+sudo rm -f config/all config/common config/bootstrap config/chroot config/binary config/source
+sudo sh config/auto/config
+sudo lb config --dump
+sudo lb build
+```
 
-The pipeline is being built in acceptance order: source validation, boot-to-
-installer, free-space installation and dual boot, GNOME desktop, custom shell
-components, update/app-update, then full acceptance. ISO production must remain
-gated until the runtime acceptance suite has passed on the same commit.
+Do **not** use bare `sudo lb config` for this repository. It can fall back to
+Live-build's default distribution instead of applying Zenova's Trixie options.
+The generated options are split across Live-build's stage-specific
+configuration files; do not assume `LB_DISTRIBUTION` must be in
+`config/common`. Inspect the effective configuration with `lb config --dump`.
 
-A runner failure before job steps start is infrastructure/startup failure, not
-a passing test and not evidence that source validation ran.
+## CI evidence and current failure
 
-## Safe test policy
+On commit `dabc781534cef4ef1944a98092241cb3bdc12253`, GitLab pipeline
+`3220316226` passed `lint-and-validate` but failed `build-iso` before
+`lb build`. Live-build itself reported
+`P: Updating config tree for a debian/trixie/amd64 system`; the subsequent
+check incorrectly searched only `config/common` for
+`LB_DISTRIBUTION`. The effective value is stored in Live-build's
+stage-specific configuration, so the check must inspect `lb config --dump`
+rather than one assumed file.
 
-- Use disposable QEMU disks only; never test experimental partitioning against
-  a physical laptop disk.
-- The required dual-boot fixture is a 500 GB virtual disk with a 200 GB NTFS
-  Windows partition and the remainder unallocated.
-- Record pre-install and post-install hashes of the Windows partition.
-- Record EFI System Partition contents before/after and verify it was not
-  reformatted.
-- Capture each installer step and desktop acceptance surface.
-- Do not describe a feature as complete without evidence from the same commit.
+The pipeline correction is to:
+- remove stale generated stage configuration files before configuring;
+- invoke `sh config/auto/config`;
+- capture `lb config --dump` as an artifact;
+- verify Trixie and `non-free-firmware` in that effective report;
+- then proceed to `lb build`.
 
-## Current installer limitation
+The source-validation job passed 17 security checks, 74 installer checks,
+the WhiteSur icon validator and 36 unit tests. These are static/source-level
+results, not proof that an ISO boots or that the installer safely writes a disk.
 
-Calamares is retained as the installer framework, but its complete install and
-dual-boot flows have not passed QEMU validation. The Python storage planner is
-read-only; it does not partition, format, copy the OS or install GRUB. Do not
-install this pre-alpha image on a physical disk.
+## QEMU gate
+
+Once the first ISO exists:
+1. Verify the ISO file and SHA-256 checksum.
+2. Boot the exact artifact in QEMU with UEFI/OVMF.
+3. Confirm the live desktop starts and the installer opens.
+4. Inspect the guided free-space screen without committing a disk write.
+5. Run the disposable-disk acceptance suite only after the basic boot works.
+
+Do not install this pre-alpha image on a physical disk. QEMU acceptance is
+required before physical-hardware testing.
+
+## Scope freeze
+
+Until the first ISO has built and booted in QEMU, work is limited to fixing
+build blockers, correcting CI, and keeping documentation accurate. Do not add
+features or begin updater/desktop expansion.
 
 ## Failure handoff
 
-When a job fails, download its job log and test report, then run:
-
-    bash scripts/collect-failure.sh failed-job.log test-report.txt
-
-Paste the output (last 200 log lines plus the full test report), job name, run
-URL, branch and commit SHA into the project conversation. Diagnostics are
-uploaded even when a CI step fails.
+For a failed job, retain its complete trace and artifacts. Record the job name,
+pipeline URL, branch, commit SHA, and final 200 log lines. Do not infer a
+successful build from a passing source-validation stage.

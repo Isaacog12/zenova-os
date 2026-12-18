@@ -26,7 +26,7 @@ This is a foundation decision, **not a claim that the current desktop already ma
 - File manager: Nautilus.
 - Settings and application installation: GNOME Control Center and GNOME Software.
 - Typography: Inter.
-- Open icon foundation: Papirus, with Zenova-owned application artwork and a separately licensed icon pack where required.
+- Open icon foundation: pinned WhiteSur icons and WhiteSur cursors, with original Zenova application artwork and Adwaita/hicolor as secondary fallback only.
 - Theme: Zenova-owned GTK/GNOME Shell theme; no Apple assets or fonts.
 - Wallpapers: original Zenova assets; existing time-aware wallpaper selection is retained and migrated to GNOME's wallpaper settings.
 
@@ -80,13 +80,13 @@ Calamares remains the installer framework for now. The read-only Zenova storage 
 
 ## Current known gaps
 
-This document records the target architecture only. The following are not yet proven:
+This document records the target architecture and the implementation boundary. The following are not yet proven at runtime:
 - Custom Zenova GNOME shell extensions and final macOS-like visual acceptance.
 - Global menu coverage for all applications.
 - QEMU visual screenshots and measured animation frame pacing.
 - USB boot directly into Zenova Setup with a hidden recovery menu.
 - Full-screen first-run installer autostart and setup flow.
-- Safe unallocated-space partition creation and Windows byte-for-byte preservation.
+- QEMU runtime proof of guided unallocated-space partition creation and Windows/EFI byte-for-byte preservation.
 - UEFI and legacy BIOS dual-boot installation.
 - Secure Boot signing/enrollment.
 - Signed Zenova APT repository publishing and key rotation.

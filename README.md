@@ -2,84 +2,116 @@
 
 **A New Era of Computing.**
 
-Zenova is an experimental Debian-based operating system for x86-64 laptops.
-The current Test 2 development branch uses GNOME Shell and Mutter, with a
-macOS-inspired desktop configuration.
+Zenova is an experimental Debian 13 (Trixie) operating system for x86-64
+laptops. The active development branch is `test-2-copy`, built around
+GNOME Shell and Mutter with original Zenova branding and a macOS-inspired
+desktop direction.
 
-> **Development status:** pre-alpha. The `test-2-copy` branch contains an
-> experimental Debian 13 live image, GNOME desktop configuration, Calamares
-> installer configuration, and a guarded APT update manager. Automated
-> installation, dual-boot preservation, and updater acceptance tests are still
-> required before physical-hardware use.
+> **Pre-alpha / build status:** The source-validation job passed on commit
+> `dabc781534cef4ef1944a98092241cb3bdc12253`, including static desktop,
+> security, installer and icon checks plus 36 unit tests. The ISO job stopped
+> in its generated-configuration verification before `lb build`; no ISO has
+> yet been produced or booted in QEMU. Nothing here should be treated as
+> runtime-proven or safe for installation on a physical disk.
 
-## Product goals
+## Current branch inventory
 
-- Polished GNOME/Mutter desktop with a 4 GB RAM target profile.
-- Guided installer that protects existing operating systems and user data.
-- Linux applications through native packages and Flatpak.
-- Optional Windows compatibility through Wine/Proton; not every application
-  works.
-- Optional Android runtime where hardware and kernel support permit.
-- Signed updates, disk encryption, sandboxing, firewall defaults and Secure
-  Boot where supported.
+| Area | Current implementation | Evidence |
+|---|---|---|
+| Debian platform | Debian 13 Trixie, amd64 Live-build configuration | **PROVEN BY CI** — Live-build reported Trixie during configuration; ISO build has not completed |
+| Desktop | GNOME Shell, Mutter, GDM, Wayland, GNOME settings and core apps | **PROVEN BY CI** — static desktop configuration validation only |
+| Icon and cursor theme | Pinned WhiteSur theme/cursors, Zenova app artwork, WhiteSur GTK/GNOME defaults; Papirus removed | **PROVEN BY CI** — icon validator passed; not yet inspected in a built ISO |
+| Guided installer | Zenova disk picker selects an unallocated free-space extent, validates disk/ESP state, prepares one new ext4 root partition, then hands off to Calamares | **PROVEN BY CI** — 74 static installer checks and unit tests passed; no QEMU disk-write test yet |
+| Advanced installer | Separate Calamares configuration exposes manual partitioning | **PROVEN BY CI** — configuration checks only |
+| Security baseline | AppArmor, firewalld, Debian security updates, signed APT verification and no automatic reboot | **PROVEN BY CI** — 17 static security checks passed |
+| Update Manager | GTK4 APT update preview and guarded upgrade flow | **PROVEN BY CI** — source/unit checks only; no installed-VM update test |
+| Zenova utilities | Control Centre, Launchpad, wallpaper service and update manager | **IN SOURCE** — runtime UI has not been tested from an ISO |
+| Linux applications | Debian packages/APT and Flatpak integration | **IN SOURCE** — package configuration exists; no ISO runtime test |
+| AppImage | FUSE support and compatibility library in the package profile | **IN SOURCE** — not runtime-tested |
+| Windows applications | Optional Wine/Winetricks installation helper | **IN SOURCE** — optional; compatibility is application-specific |
+| Android applications | Optional Waydroid installation helper | **IN SOURCE** — optional; hardware/kernel compatibility is not proven |
+| ISO creation | Live-build configuration, package profiles, hooks and ISO audit scripts | **IN SOURCE** — current GitLab build has not reached `lb build` |
+| QEMU boot/install | QEMU acceptance scripts and fixtures | **IN SOURCE** — no successful ISO boot or install acceptance result yet |
 
-## Current platform
+**Evidence labels:** “PROVEN BY CI” means the exact static checks or unit tests named in
+the evidence column passed. It does not mean the feature has been booted,
+visually inspected, or exercised against real virtual disks. “IN SOURCE” means
+the implementation/configuration exists in this branch but has not passed the
+listed CI proof.
 
-- Debian 13 (Trixie), amd64
-- GNOME Shell, Mutter and GDM
-- GNOME Control Center, Nautilus and GNOME Software
-- Calamares graphical installer with manual partitioning
-- Signed Shim/GRUB installation path for UEFI
-- GTK4 APT update manager using signature-verified configured repositories
-- Original Zenova wallpapers and GNOME dock/blur extensions
+## Desktop
 
-## Repository map
+- GNOME Shell and Mutter provide the desktop and Wayland session.
+- Dash to Dock is configured as a floating, autohiding dock with magnification.
+- Blur My Shell and AppIndicator provide shell effects and tray compatibility.
+- Nautilus is the file manager; GNOME Control Center and GNOME Software are included.
+- Inter is the selected font; WhiteSur is the selected icon/cursor foundation.
+- Original Zenova dawn/day/dusk/night wallpapers and the time-aware wallpaper
+  service are included.
 
-- `config/`: live-build configuration, package profiles, Calamares settings,
-  system defaults and branding
-- `installer/`: read-only disk discovery and installation-plan diagnostics
-- `docs/`: architecture, desktop, security, hardware, compatibility and
-  installer requirements
-- `scripts/`: validation and optional compatibility helpers
-- `tests/`: installer safety and update-delivery tests
-- `.github/workflows/`: fast source validation and later acceptance stages
+The finished macOS-equivalent shell is **not** complete. Custom menu bar,
+Notification Centre, traffic-light window chrome, global menu coverage,
+workspaces/overview polish and final visual acceptance remain unproven.
 
-## Build the development live image
+## Installer and disk safety
 
-Use a disposable Debian 13 x86-64 VM with at least 8 GB RAM and 40 GB free
-storage. Do not build on the user's installed Zenova laptop.
+The normal installer path is the Zenova guided free-space picker. It displays
+disks and unallocated extents, and its automatic path is restricted to
+supported GPT disks with one existing FAT EFI System Partition and no mounted
+partitions. It asks for explicit confirmation, revalidates the selected disk
+and free extent, and is designed to create only one new ext4 root partition
+inside the selected unallocated range. The existing EFI partition is reused
+at `/boot/efi` and must not be formatted.
+
+The **Advanced partitioning** action opens a separate Calamares configuration
+with the manual partition editor. The guided path does not resize Windows
+partitions. The complete installer has not yet passed QEMU runtime acceptance;
+do not use it on a physical disk.
+
+## Application compatibility
+
+- Native Debian packages through APT.
+- Flatpak through GNOME Software.
+- AppImage support foundation using FUSE.
+- Optional Wine/Winetricks for selected Windows applications.
+- Optional Waydroid for Android applications where binder and graphics support
+  are available.
+
+Compatibility is best-effort. Windows drivers, anti-cheat, DRM, ARM-only APKs
+and some other applications may not work.
+
+## Build
+
+Use a disposable Debian 13 x86-64 build VM. The repository's Live-build entry
+point is `config/auto/config`; do not run bare `lb config` because that can
+select the host Live-build default suite.
 
 ```bash
 sudo apt update
 sudo apt install live-build debootstrap squashfs-tools xorriso
-sudo lb config
+sudo sh config/auto/config
+sudo lb config --dump
 sudo lb build
 ```
 
-This produces an experimental image, not a production release. Test only in
-QEMU with disposable virtual disks.
+The first milestone is a successfully generated ISO. The next gate is booting
+that exact ISO in QEMU and checking the live desktop and installer before any
+physical-hardware installation.
 
-## Installer safety
+## Repository map
 
-The installer uses manual partitioning and does not enable automatic Windows
-partition shrinking. For dual boot, select only unallocated space for Zenova's
-root partition. Reuse the existing FAT32 EFI System Partition at
-`/boot/efi` with formatting disabled. Windows NTFS, MSR, Recovery, and
-`EFI/Microsoft` files must remain untouched.
+- `config/`: Live-build configuration, package profiles, Calamares settings,
+  system defaults, hooks and branding
+- `installer/`: guided disk picker, storage validation and Calamares integration
+- `docs/`: architecture, feature evidence, desktop, security, hardware and installer requirements
+- `scripts/`: build validation, ISO audit and optional compatibility helpers
+- `tests/`: storage, installer and updater tests
+- `.github/workflows/`: source validation and QEMU acceptance workflows
 
-Zenova's signed GRUB image and its initial `grub.cfg` are kept together under
-`EFI/Zenova`. Debian's current GRUB 2.12 searches beside the EFI image first
-(`$fw_path/grub.cfg`) and uses its compiled `/EFI/debian` prefix only as a
-fallback. Zenova registers a separate firmware entry labelled **Zenova** while
-leaving the Windows EFI directory and removable-media fallback path alone.
+## Documentation
 
-## Updater scope
-
-The GTK4 updater refreshes configured APT repositories, previews package
-upgrades, and installs only the reviewed upgrade set after explicit approval.
-APT signature verification remains enabled. A Zenova-specific signed package
-archive and rollback/snapshot integration still require end-to-end acceptance.
-
-## Test plan
-
-See [docs/TEST-2-INSTALLER-UPDATE-TESTING.md](docs/TEST-2-INSTALLER-UPDATE-TESTING.md).
+- [Feature and evidence status](docs/FEATURE-STATUS.md)
+- [Guided free-space installer](docs/GUIDED-FREE-SPACE-INSTALLER.md)
+- [Desktop icon theme](docs/DESKTOP-ICON-THEME.md)
+- [Build instructions](docs/BUILDING.md)
+- [Installer and updater test plan](docs/TEST-2-INSTALLER-UPDATE-TESTING.md)

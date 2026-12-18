@@ -85,23 +85,23 @@ build-iso:
       lb clean --purge || true
       rm -rf cache chroot binary
 
-      # The project keeps its Live-build entry point under config/auto.
-      # Invoke it explicitly; bare "lb config" defaults to Debian testing
-      # because Live-build only auto-discovers auto/config at repository root.
+      # Live-build stores options in stage-specific files, not necessarily
+      # config/common. Start clean and inspect the effective configuration.
+      rm -f config/all config/common config/bootstrap config/chroot config/binary config/source
       sh config/auto/config
 
-      echo "== Verify generated configuration =="
-      test -f config/common
+      echo "== Verify effective generated configuration =="
+      lb config --dump 2>&1 | tee artifacts/iso/live-build-config.txt
 
-      if ! grep -Eq 'LB_DISTRIBUTION="?trixie"?([[:space:]]|$)' config/common; then
-        echo "ERROR: Live-build did not select Debian trixie."
-        grep -n 'LB_DISTRIBUTION' config/common || true
+      if ! grep -Eq 'LB_DISTRIBUTION="?trixie"?([[:space:]]|$)' artifacts/iso/live-build-config.txt; then
+        echo "ERROR: Effective Live-build configuration does not contain LB_DISTRIBUTION=trixie."
+        grep -n 'LB_DISTRIBUTION' artifacts/iso/live-build-config.txt || true
         exit 1
       fi
 
-      if ! grep -Fq 'non-free-firmware' config/common; then
-        echo "ERROR: non-free-firmware repository component is missing."
-        grep -n 'LB_ARCHIVE_AREAS' config/common || true
+      if ! grep -Eq 'LB_ARCHIVE_AREAS=.*non-free-firmware' artifacts/iso/live-build-config.txt; then
+        echo "ERROR: Effective Live-build configuration is missing non-free-firmware."
+        grep -n 'LB_ARCHIVE_AREAS' artifacts/iso/live-build-config.txt || true
         exit 1
       fi
 

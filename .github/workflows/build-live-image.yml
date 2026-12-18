@@ -125,11 +125,13 @@ jobs:
         run: |
           set -Eeuo pipefail
           mkdir -p artifacts/iso
-          # Use the repository's actual config/auto/config entry point.
-          # Bare "lb config" would fall back to Debian testing.
+          # Start clean, then apply the repository's config entry point.
+          sudo lb clean --purge
+          sudo rm -f config/all config/common config/bootstrap config/chroot config/binary config/source
           sudo sh config/auto/config
-          grep -Eq 'LB_DISTRIBUTION="?trixie"?([[:space:]]|$)' config/common
-          grep -Fq 'non-free-firmware' config/common
+          sudo lb config --dump 2>&1 | tee artifacts/iso/live-build-config.txt
+          grep -Eq 'LB_DISTRIBUTION="?trixie"?([[:space:]]|$)' artifacts/iso/live-build-config.txt
+          grep -Eq 'LB_ARCHIVE_AREAS=.*non-free-firmware' artifacts/iso/live-build-config.txt
           sudo lb build 2>&1 | tee artifacts/iso/live-build.log
           ISO="$(find "$GITHUB_WORKSPACE" -maxdepth 3 -type f -name '*.iso' ! -path '*/artifacts/*' -print -quit)"
           test -n "$ISO" && test -s "$ISO"
