@@ -74,6 +74,8 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn("installEFIFallback: false", grub)
         self.assertIn("--uefi-secure-boot", wrapper)
         self.assertIn("EFI/debian", wrapper)
+        self.assertIn("df -PB1 --output=avail", wrapper)
+        self.assertIn("free_bytes < 16777216", wrapper)
         self.assertIn("efibootmgr", wrapper)
         self.assertIn("Zenova", wrapper)
 
