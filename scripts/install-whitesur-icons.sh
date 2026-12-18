@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 ICON_URL="https://sourceforge.net/projects/whitesur-icon-theme.mirror/files/2026-09-10/2026-09-10%20source%20code.tar.gz/download"
 ICON_SHA256="4138dbfcaed118b2d5550e22a24a2b36eca51ab3573bcf178449ebf9f4ce1f85"
-CURSOR_COMMIT="e190baf"
+CURSOR_COMMIT="e190baf618ed95ee217d2fd45589bd309b37672b"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 for cmd in curl sha256sum tar git gtk-update-icon-cache; do command -v "$cmd" >/dev/null; done
@@ -15,7 +15,7 @@ grep -q "GNU GENERAL PUBLIC LICENSE" "$ICON_ROOT/COPYING"
 bash "$ICON_ROOT/install.sh" --dest /usr/share/icons --name WhiteSur --theme default --alternative --kde-plasma
 git clone --quiet --filter=blob:none --no-checkout https://github.com/vinceliuice/WhiteSur-cursors.git "$WORK/cursors"
 git -C "$WORK/cursors" checkout --quiet "$CURSOR_COMMIT"
-test "$(git -C "$WORK/cursors" rev-parse HEAD)" = "e190baf"
+test "$(git -C "$WORK/cursors" rev-parse HEAD)" = "$CURSOR_COMMIT"
 test -d "$WORK/cursors/dist" && test -s "$WORK/cursors/LICENSE"
 install -d /usr/share/icons/WhiteSur-cursors
 cp -a "$WORK/cursors/dist/." /usr/share/icons/WhiteSur-cursors/
