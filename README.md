@@ -67,10 +67,11 @@ root partition. Reuse the existing FAT32 EFI System Partition at
 `/boot/efi` with formatting disabled. Windows NTFS, MSR, Recovery, and
 `EFI/Microsoft` files must remain untouched.
 
-Debian's signed GRUB uses the `EFI/debian` vendor directory. Zenova registers a
-separate firmware entry labelled **Zenova** while preserving that signed
-directory and leaving the Windows EFI directory and removable-media fallback
-path alone.
+Zenova's signed GRUB image and its initial `grub.cfg` are kept together under
+`EFI/Zenova`. Debian's current GRUB 2.12 searches beside the EFI image first
+(`$fw_path/grub.cfg`) and uses its compiled `/EFI/debian` prefix only as a
+fallback. Zenova registers a separate firmware entry labelled **Zenova** while
+leaving the Windows EFI directory and removable-media fallback path alone.
 
 ## Updater scope
 
