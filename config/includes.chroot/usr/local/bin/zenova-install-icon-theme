@@ -62,8 +62,11 @@ for theme in /usr/share/icons/WhiteSur /usr/share/icons/WhiteSur-dark /usr/share
   ensure_alias "$theme" zenova-launchpad zenova-launchpad
   ensure_alias "$theme" zenova-control-center zenova-control-center
   ensure_alias "$theme" zenova-installer zenova-settings
-  ln -sfn zenova-launchpad.svg "$theme/apps/scalable/start-here.svg"
-  ln -sfn zenova-launchpad.svg "$theme/apps/scalable/start-here-symbolic.svg"
+  for start_dir in "$theme/apps/scalable" "$theme/apps/symbolic" "$theme/places/scalable" "$theme/places/symbolic"; do
+    [[ -d "$start_dir" ]] || continue
+    ln -sfn "$theme/apps/scalable/zenova-launchpad.svg" "$start_dir/start-here.svg"
+    ln -sfn "$theme/apps/scalable/zenova-launchpad.svg" "$start_dir/start-here-symbolic.svg"
+  done
   [[ -e "$theme/places/scalable/user-trash.svg" ]] || ln -sfn zenova-trash-empty.svg "$theme/places/scalable/user-trash.svg"
   [[ -e "$theme/places/scalable/user-trash-full.svg" ]] || ln -sfn zenova-trash-full.svg "$theme/places/scalable/user-trash-full.svg"
   if [[ ! -s "$theme/status/symbolic/network-wireless-signal-excellent-symbolic.svg" <<'SVG' ]]; then
