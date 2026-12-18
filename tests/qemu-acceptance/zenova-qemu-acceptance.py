@@ -3,6 +3,7 @@
 from pathlib import Path
 import subprocess
 import sys
+import threading
 import time
 sys.path.insert(0, "/usr/local/lib/zenova")
 from zenova_storage import inspect_disks
@@ -45,14 +46,19 @@ try:
         raise RuntimeError("Safe partition preparation failed: " + str(prep.returncode))
     record("Starting unattended Calamares install.")
     result = subprocess.Popen(["pkexec", "/usr/bin/calamares", "-c", "/etc/calamares-acceptance"], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=1)
+    def stream_calamares():
+        for line in result.stdout:
+            record(line.rstrip())
+    log_thread = threading.Thread(target=stream_calamares, daemon=True)
+    log_thread.start()
     try:
-        output, _ = result.communicate(timeout=2400)
+        result.wait(timeout=2400)
     except subprocess.TimeoutExpired:
         result.kill()
-        output, _ = result.communicate()
-        record(output)
+        result.wait()
+        log_thread.join(timeout=10)
         raise RuntimeError("Calamares exceeded the 40-minute acceptance timeout.")
-    record(output)
+    log_thread.join(timeout=10)
     if result.returncode:
         raise RuntimeError("Calamares returned " + str(result.returncode))
     record("ZENOVA_QEMU_ACCEPTANCE_INSTALL_OK")
