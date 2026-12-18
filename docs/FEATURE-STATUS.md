@@ -54,7 +54,7 @@ This source inventory was reviewed at branch head
 
 ## CI state for the audited head
 
-- Audited GitHub head: `d1ab3a1838d3006318ee800b6fbf2af6f3a03f05`.
+- Source fixes now extend through commit `529068399118e44bc8c1be779093fa7eb48ae307`; the current report/evidence commit is documentation-only on top of that source snapshot.
 - GitLab project 90494143 is marked for deletion; its `test-2-copy` branch
   remains at `dabc781...` and the token cannot push to it.
 - GitHub Actions run #385 was created for the current audited head. Its
