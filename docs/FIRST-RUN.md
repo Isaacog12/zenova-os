@@ -59,7 +59,7 @@ Only after Stage 2 succeeds:
 4. Start the workflow.
 
 Before launching QEMU, the workflow verifies that the supplied run:
-- belongs to this repository and branch;
+- belongs to this repository and branch, and matches the exact QEMU source commit;
 - was manually dispatched from `build-live-image.yml`;
 - completed with a successful conclusion; and
 - contains the `zenova-production-iso` artifact with a valid SHA-256 file.
