@@ -53,13 +53,63 @@ cleanup = config(cleanup_path)
 packages_raw = text("config/package-lists/zenova-desktop.list.chroot")
 packages = {line.strip() for line in packages_raw.splitlines()
             if line.strip() and not line.lstrip().startswith("#")}
-for package in ("calamares", "grub-efi-amd64", "grub-efi-amd64-bin",
+
+picker_path = "installer/zenova_disk_picker.py"
+prepare_path = "installer/zenova-partition-prepare"
+storage_path = "installer/zenova_storage.py"
+picker = text(picker_path)
+prepare = text(prepare_path)
+storage = text(storage_path)
+module_path = "installer/calamares-zenova-partition/main.py"
+module = text(module_path)
+need("disk picker renders free-space choices", 'Free space\\n' in picker and 'Advanced partitioning' in picker,
+     f"render free-space buttons and an Advanced action in {picker_path}")
+need("Advanced button launches the separate manual Calamares configuration",
+     '"-c", "/etc/calamares-advanced"' in picker,
+     f"launch the advanced settings directory from {picker_path}")
+need("disk picker requires an explicit plain-English confirmation",
+     "Confirm Zenova installation" in picker and "will NOT be formatted" in picker,
+     f"show the preservation confirmation in {picker_path}")
+need("only new free-space partition is formatted",
+     '"mkfs.ext4", "-F", "-L", "ZenovaRoot", root["path"]' in storage,
+     f"format only the newly created root device in {storage_path}")
+need("partition helper revalidates selected free extent",
+     "selected free-space area changed" in storage or "selected free extent" in storage,
+     f"revalidate free extents before writing in {storage_path}")
+need("hard safety guard compares existing partition metadata before and after",
+     "old_after != before" in storage and "verify_old != before" in storage
+     and "existing partition changed" in storage,
+     f"abort if any pre-existing partition metadata changes in {storage_path}")
+need("existing EFI partition is preserved and never formatted",
+     "esp_final != esp" in storage and "EFI partition" in storage
+     and '"/boot/efi"' in module and '"fs": "fat32"' in module,
+     f"verify and pass the existing FAT EFI partition through to Calamares in {storage_path} and {module_path}")
+need("Calamares module provides root and EFI to mount/fstab/bootloader",
+     'globalstorage.insert("partitions", partitions)' in module
+     and 'globalstorage.insert("efiSystemPartition", "/boot/efi")' in module
+     and 'globalstorage.insert("firmwareType", "efi")' in module,
+     f"populate Calamares global storage in {module_path}")
+need("guided installer package contains partitioning and GTK dependencies",
+     "parted" in packages and "e2fsprogs" in packages and "python3-gi" in packages
+     and "gir1.2-gtk-4.0" in packages,
+     "add parted, e2fsprogs and GTK4 Python bindings to the desktop package list")
+need("default installer runs the Zenova disk job before mount",
+     "zenova-partition" in exec_steps and exec_steps.index("zenova-partition") < exec_steps.index("mount"),
+     f"run zenova-partition before mount in {settings_path}")
+\nfor package in ("calamares", "grub-efi-amd64", "grub-efi-amd64-bin",
                 "grub-efi-amd64-signed", "shim-signed", "efibootmgr", "os-prober"):
     need(f"installer image contains {package}", package in packages,
          f"add {package} to config/package-lists/zenova-desktop.list.chroot")
 
-need("manual partitioning is available", partition.get("allowManualPartitioning") is True,
-     f"set allowManualPartitioning: true in {partition_path}")
+show_steps = [step for stage in settings.get("sequence", []) if isinstance(stage, dict)
+              for step in (stage.get("show") or [])]
+need("default guided flow hides Calamares manual partitioning",
+     "partition" not in show_steps,
+     f"remove partition from the show sequence in {settings_path}")
+need("Advanced configuration retains manual partitioning",
+     "partition" in [step for stage in config("config/includes.chroot/etc/calamares-advanced/settings.conf").get("sequence", [])
+                     if isinstance(stage, dict) for step in (stage.get("show") or [])],
+     "keep the manual partition view in config/includes.chroot/etc/calamares-advanced/settings.conf")
 need("no destructive partition choice is preselected",
      partition.get("initialPartitioningChoice") == "none",
      f"set initialPartitioningChoice: none in {partition_path}")
@@ -97,13 +147,13 @@ exec_steps = []
 for stage in sequence:
     if isinstance(stage, dict) and isinstance(stage.get("exec"), list):
         exec_steps.extend(stage["exec"])
-required = ["partition", "mount", "unpackfs", "fstab", "initramfs",
+required = ["zenova-partition", "mount", "unpackfs", "fstab", "initramfs",
             "bootloader", "shellprocess@cleanup", "umount"]
 positions = {name: exec_steps.index(name) for name in required if name in exec_steps}
 for name in required:
     need(f"Calamares execution includes {name}", name in positions,
          f"include {name} in the exec sequence in {settings_path}")
-for before, after in (("partition", "mount"), ("mount", "unpackfs"),
+for before, after in (("zenova-partition", "mount"), ("mount", "unpackfs"),
                       ("unpackfs", "fstab"), ("fstab", "initramfs"),
                       ("initramfs", "bootloader"), ("bootloader", "shellprocess@cleanup"),
                       ("shellprocess@cleanup", "umount")):
@@ -151,25 +201,32 @@ hook = text(hook_path)
 need("live image enables GDM autologin for the live user",
      "AutomaticLoginEnable=True" in hook and "AutomaticLogin=zenova" in hook,
      f"configure live-only GDM autologin in {hook_path}")
+need("live image installs the Zenova Calamares job in Debian multiarch module path",
+     'CALAMARES_MODULE_DIR="/usr/lib/$(python3 -c' in hook
+     and '/calamares/modules/zenova-partition"' in hook,
+     f"install the Python job in Debian multiarch Calamares modules from {hook_path}")
 need("live image makes the GRUB wrapper executable",
      "chmod 0755 /usr/local/sbin/zenova-grub-install" in hook,
      f"chmod the GRUB wrapper in {hook_path}")
 
 autostart_path = "config/includes.chroot/etc/xdg/autostart/zenova-installer.desktop"
 autostart = text(autostart_path)
-need("GNOME session automatically launches Calamares",
-     "Exec=/usr/bin/pkexec /usr/bin/calamares" in autostart,
-     f"set the Calamares Exec line in {autostart_path}")
+need("GNOME session automatically launches the guided disk picker",
+     "Exec=/usr/local/bin/zenova-disk-picker" in autostart,
+     f"set the Zenova picker Exec line in {autostart_path}")
 polkit_path = "config/includes.chroot/etc/polkit-1/rules.d/49-zenova-live-installer.rules"
 polkit = text(polkit_path)
-need("passwordless authorization is restricted to the live user's Calamares launch",
-     'subject.user === "zenova"' in polkit and '"/usr/bin/calamares"' in polkit,
-     f"restrict the polkit rule to the Zenova live user and Calamares in {polkit_path}")
+need("Polkit authorizes only the live user's Calamares and disk-preparation helper",
+     'subject.user === "zenova"' in polkit
+     and '"/usr/bin/calamares"' in polkit
+     and '"/usr/local/sbin/zenova-partition-prepare"' in polkit,
+     f"restrict Polkit to the Zenova live user, Calamares and partition helper in {polkit_path}")
 
 launcher_path = "config/includes.chroot/usr/share/applications/zenova-installer.desktop"
 launcher = text(launcher_path)
-need("manual installer launcher uses pkexec", "Exec=pkexec /usr/bin/calamares" in launcher,
-     f"set the installer desktop Exec in {launcher_path}")
+need("desktop installer launcher opens the guided disk picker",
+     "Exec=/usr/local/bin/zenova-disk-picker" in launcher,
+     f"set the guided picker Exec in {launcher_path}")
 need("Windows boot discovery remains enabled",
      "GRUB_DISABLE_OS_PROBER=false" in text("config/includes.chroot/etc/default/grub.d/zenova-os-prober.cfg"),
      "keep GRUB_DISABLE_OS_PROBER=false in the os-prober configuration")

@@ -22,8 +22,8 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
 
     def test_installer_launcher_runs_calamares_as_root(self):
         launcher = self.read("config/includes.chroot/usr/share/applications/zenova-installer.desktop")
-        self.assertIn("TryExec=/usr/bin/calamares", launcher)
-        self.assertIn("Exec=pkexec /usr/bin/calamares", launcher)
+        self.assertIn("TryExec=/usr/local/bin/zenova-disk-picker", launcher)
+        self.assertIn("Exec=/usr/local/bin/zenova-disk-picker", launcher)
         self.assertIn("DBusActivatable=false", launcher)
 
     def test_live_image_contains_signed_uefi_boot_stack(self):
@@ -43,6 +43,8 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
 
     def test_calamares_execution_order_is_safe(self):
         settings = self.read("config/includes.chroot/etc/calamares/settings.conf")
+        self.assertLess(settings.index("- zenova-partition"), settings.index("- mount"))
+        self.assertNotIn("- partition", settings)
         self.assertLess(settings.index("- mount"), settings.index("- unpackfs"))
         self.assertLess(settings.index("- fstab"), settings.index("- initramfs"))
         self.assertLess(settings.index("- bootloader"), settings.index("shellprocess@cleanup"))
@@ -55,6 +57,13 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn("mountPoint: /boot/efi", partition)
         self.assertIn("allowedFilesystemTypes: [fat32]", partition)
         self.assertIn("minimumSize: 32MiB", partition)
+        settings = self.read("config/includes.chroot/etc/calamares/settings.conf")
+        advanced = self.read("config/includes.chroot/etc/calamares-advanced/settings.conf")
+        self.assertNotIn("- partition", settings)
+        self.assertIn("- partition", advanced)
+        module = self.read("installer/calamares-zenova-partition/main.py")
+        self.assertIn('globalstorage.insert("efiSystemPartition", "/boot/efi")', module)
+        self.assertIn('"fs": "fat32"', module)
 
     def test_secure_boot_grub_installs_to_dedicated_vendor_directory(self):
         grub = self.read("config/includes.chroot/etc/calamares/modules/bootloader.conf")
@@ -77,15 +86,19 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         polkit = self.read("config/includes.chroot/etc/polkit-1/rules.d/49-zenova-live-installer.rules")
         hook = self.read("config/hooks/normal/010-enable-gdm.hook.chroot")
         cleanup = self.read("config/includes.chroot/etc/calamares/modules/shellprocess-cleanup.conf")
-        self.assertIn("Exec=/usr/bin/pkexec /usr/bin/calamares", autostart)
+        self.assertIn("Exec=/usr/local/bin/zenova-disk-picker", autostart)
         self.assertIn('subject.user === "zenova"', polkit)
+        self.assertIn('"/usr/local/sbin/zenova-partition-prepare"', polkit)
         self.assertIn("AutomaticLoginEnable=True", hook)
         self.assertIn("AutomaticLogin=zenova", hook)
         self.assertIn("chmod 0755 /usr/local/sbin/zenova-grub-install", hook)
+        self.assertIn("CALAMARES_MODULE_DIR=", hook)
         self.assertIn("/etc/xdg/autostart/zenova-installer.desktop", cleanup)
         self.assertIn("/etc/polkit-1/rules.d/49-zenova-live-installer.rules", cleanup)
         self.assertIn("AutomaticLoginEnable=True", cleanup)
         self.assertIn("AutomaticLogin=zenova", cleanup)
+        self.assertIn("/usr/local/bin/zenova-disk-picker", cleanup)
+        self.assertIn("/usr/local/sbin/zenova-partition-prepare", cleanup)
 
     def test_live_boot_menus_auto_boot_with_recovery_key_window(self):
         grub = self.read("config/bootloaders/grub-pc/grub.cfg")
@@ -218,6 +231,26 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_guided_partition_flow_revalidates_and_never_formats_existing_partitions(self):
+        storage = self.read("installer/zenova_storage.py")
+        picker = self.read("installer/zenova_disk_picker.py")
+        helper = self.read("installer/zenova-partition-prepare")
+        self.assertIn("selected free extent", storage)
+        self.assertIn("old_after != before", storage)
+        self.assertIn("verify_old != before", storage)
+        self.assertIn('"mkfs.ext4", "-F", "-L", "ZenovaRoot", root["path"]', storage)
+        self.assertIn("Confirm Zenova installation", picker)
+        self.assertIn("will NOT be formatted", picker)
+        self.assertIn("Advanced partitioning", picker)
+        self.assertIn("prepare_free_space", helper)
+
+    def test_calamares_custom_job_passes_only_root_and_existing_efi(self):
+        module = self.read("installer/calamares-zenova-partition/main.py")
+        self.assertIn('globalstorage.insert("partitions", partitions)', module)
+        self.assertIn('globalstorage.insert("efiSystemPartition", "/boot/efi")', module)
+        self.assertIn('globalstorage.insert("firmwareType", "efi")', module)
+        self.assertIn('"mountPoint": "/"', module)
+        self.assertIn('"mountPoint": "/boot/efi"', module)
     def test_updater_is_guarded_and_uses_apt(self):
         source = self.read("config/includes.chroot/usr/lib/zenova/update_manager.py")
         self.assertIn('"pkexec", "apt-get", "update"', source)

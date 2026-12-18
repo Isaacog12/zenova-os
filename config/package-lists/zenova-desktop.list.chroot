@@ -40,7 +40,8 @@ rsync
 squashfs-tools
 parted
 dosfstools
-xfsprogs
+e2fsprogs
+util-linux
 ntfs-3g
 grub2-common
 grub-efi-amd64

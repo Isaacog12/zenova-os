@@ -1,0 +1,108 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from installer import zenova_storage as storage
+
+
+def part(path, start, size, *, fstype="", uuid="", partuuid="", parttype=""):
+    return {
+        "path": path, "start": start, "size": size, "partuuid": partuuid,
+        "parttype": parttype, "fstype": fstype, "uuid": uuid, "mountpoints": [],
+    }
+
+
+class GuidedStorageTests(unittest.TestCase):
+    def setUp(self):
+        self.disk = "/dev/vda"
+        self.esp = part(
+            "/dev/vda1", 2048, 1024 * 1024 * 1024, fstype="vfat",
+            uuid="esp-uuid", partuuid="esp-partuuid", parttype=storage.ESP_GUID,
+        )
+        self.windows = part(
+            "/dev/vda2", 2099200, 100 * 1024**3, fstype="ntfs",
+            uuid="windows-uuid", partuuid="windows-partuuid",
+            parttype="e3c9e316-0b5c-4db8-817d-f92df00215ae",
+        )
+        self.before = [self.esp, self.windows]
+        self.extent = {"start": 220000000, "end": 270000000,
+                       "size_bytes": (50000001) * 512, "kind": "free"}
+        self.node = {"path": self.disk, "type": "disk", "wwn": "wwn-test",
+                     "serial": "serial-test", "model": "QEMU", "size": 500 * 1024**3}
+
+    def test_parted_machine_parser_reads_free_extent_and_sector_size(self):
+        output = (
+            "/dev/vda:536870912000B:scsi:512:4096:gpt:QEMU HARDDISK:;\n"
+            "1:2048s:2099199s:2097152s:fat32:EFI:boot, esp;\n"
+            ":2100000s:2600000s:500001s:free;\n"
+        )
+        with patch.object(storage, "command", return_value=output):
+            table, free, sector_size = storage._parted_layout(self.disk)
+        self.assertEqual(table, "gpt")
+        self.assertEqual(sector_size, 512)
+        self.assertEqual(free[0]["start"], 2100000)
+        self.assertEqual(free[0]["end"], 2600000)
+
+    def test_nonselected_or_stale_free_extent_aborts_before_any_write(self):
+        with patch.object(storage, "_get_disk", return_value=self.node), \
+             patch.object(storage, "_assert_safe_disk",
+                          return_value=("gpt", self.before, [self.extent], self.esp, 512)), \
+             patch.object(storage, "command") as run:
+            with self.assertRaises(storage.StorageError):
+                storage.prepare_free_space(self.disk, 210000001, self.extent["end"])
+        run.assert_not_called()
+
+    def test_existing_partition_overlap_aborts_before_any_write(self):
+        overlap = {"start": 2000000, "end": 3000000,
+                   "size_bytes": 1000001 * 512, "kind": "free"}
+        with patch.object(storage, "_get_disk", return_value=self.node), \
+             patch.object(storage, "_assert_safe_disk",
+                          return_value=("gpt", self.before, [overlap], self.esp, 512)), \
+             patch.object(storage, "command") as run:
+            with self.assertRaises(storage.StorageError):
+                storage.prepare_free_space(self.disk, overlap["start"], overlap["end"])
+        run.assert_not_called()
+
+    def test_success_formats_only_the_new_root_partition_and_preserves_efi(self):
+        root_blank = part("/dev/vda3", self.extent["start"],
+                          (self.extent["end"] - self.extent["start"] + 1) * 512,
+                          partuuid="new-root-partuuid")
+        root_ready = dict(root_blank, fstype="ext4", uuid="root-filesystem-uuid")
+        snapshots = [self.before + [root_blank], self.before + [root_blank],
+                     self.before + [root_ready]]
+        with tempfile.TemporaryDirectory() as temp:
+            with patch.object(storage, "_get_disk", return_value=self.node), \
+                 patch.object(storage, "_assert_safe_disk",
+                              return_value=("gpt", self.before, [self.extent], self.esp, 512)), \
+                 patch.object(storage, "_snapshot", side_effect=snapshots), \
+                 patch.object(storage, "command") as run, \
+                 patch.object(storage.time, "sleep"), \
+                 patch.object(storage, "PLAN_PATH", Path(temp) / "plan.json"):
+                plan = storage.prepare_free_space(self.disk, self.extent["start"], self.extent["end"])
+            mkfs = [call.args[0] for call in run.call_args_list
+                    if call.args[0][0] == "mkfs.ext4"]
+            self.assertEqual(len(mkfs), 1)
+            self.assertEqual(mkfs[0][-1], "/dev/vda3")
+            self.assertNotIn(self.esp["path"], mkfs[0])
+            self.assertEqual(plan["efi"]["device"], self.esp["path"])
+            self.assertEqual(plan["efi"]["uuid"], self.esp["uuid"])
+            self.assertTrue((Path(temp) / "plan.json").is_file())
+
+    def test_existing_partition_change_aborts_before_mkfs(self):
+        root_blank = part("/dev/vda3", self.extent["start"],
+                          (self.extent["end"] - self.extent["start"] + 1) * 512)
+        changed_windows = dict(self.windows, size=self.windows["size"] + 512)
+        with patch.object(storage, "_get_disk", return_value=self.node), \
+             patch.object(storage, "_assert_safe_disk",
+                          return_value=("gpt", self.before, [self.extent], self.esp, 512)), \
+             patch.object(storage, "_snapshot", return_value=[self.esp, changed_windows, root_blank]), \
+             patch.object(storage, "command") as run, \
+             patch.object(storage.time, "sleep"):
+            with self.assertRaisesRegex(storage.StorageError, "existing partition metadata changed"):
+                storage.prepare_free_space(self.disk, self.extent["start"], self.extent["end"])
+        self.assertFalse(any(call.args[0][0] == "mkfs.ext4" for call in run.call_args_list))
+
+
+if __name__ == "__main__":
+    unittest.main()
