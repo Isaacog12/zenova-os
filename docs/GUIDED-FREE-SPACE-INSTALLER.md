@@ -15,6 +15,10 @@ The live-session launcher starts `zenova-disk-picker`, not the Calamares partiti
 
 The EFI partition is not selectable in the normal flow. There is no EFI Format checkbox in the normal flow.
 
+## Secure Boot GRUB configuration lookup
+
+The Debian Trixie GRUB 2.12 source package includes the `network/add fw_path variable to detect config file on efi` patch. It sets the EFI image's directory as `fw_path`, and GRUB checks for `grub.cfg` beside the loaded EFI image before falling back to the compiled prefix. Therefore, when `grubx64.efi` is loaded from `EFI/Zenova`, its first configuration lookup is `EFI/Zenova/grub.cfg`; `/EFI/debian` is only the fallback prefix. The installer sets `efiBootloaderId: Zenova` and the GRUB wrapper refuses to report success unless `EFI/Zenova/grub.cfg` exists beside the signed image and the new firmware entry is labelled **Zenova**.
+
 ## Hard safety boundaries
 
 The automatic helper refuses to proceed when:
