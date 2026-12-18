@@ -61,7 +61,7 @@ mount_esp() {
 }
 unmount_esp() { umount "$1"; }
 
-echo "===== Build 500 GiB disk: 100 MiB ESP + 200 GB NTFS + free space ====="
+echo "===== Build 500 GB disk: 100 MiB ESP + 200 GB NTFS + free space ====="
 DISK="$ART/zenova-500g.raw"
 LOOP="$(make_disk "$DISK")"
 ESP="${LOOP}p1"
@@ -147,7 +147,8 @@ losetup -d "$LOOP"
 udevadm settle
 
 boot_vm() {
-  local mode="$1" code="$2" vars_template="$3" vars="$ART/ovmf-$mode-vars.fd"
+  local mode="$1" code="$2" vars_template="$3"
+  local vars="$ART/ovmf-$mode-vars.fd"
   local monitor="$ART/monitor-$mode.sock" screenshot="$ART/boot-$mode.ppm" serial="$ART/serial-$mode.log"
   cp "$vars_template" "$vars"
   rm -f "$monitor" "$screenshot" "$serial"
