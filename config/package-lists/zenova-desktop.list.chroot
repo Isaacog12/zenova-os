@@ -43,7 +43,10 @@ dosfstools
 xfsprogs
 ntfs-3g
 grub2-common
+grub-efi-amd64
 grub-efi-amd64-bin
+grub-efi-amd64-signed
+shim-signed
 grub-pc-bin
 efibootmgr
 os-prober
