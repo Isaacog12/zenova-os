@@ -15,7 +15,7 @@ grep -q '^gtk-icon-theme-name=WhiteSur-dark$' "$ROOT/config/includes.chroot/etc/
 grep -q '4138dbfcaed118b2d5550e22a24a2b36eca51ab3573bcf178449ebf9f4ce1f85' "$INSTALL" || fail "WhiteSur release SHA-256 is not pinned"
 grep -q '2026-09-10' "$INSTALL" || fail "WhiteSur release is not pinned to 2026-09-10"
 grep -q 'COPYING' "$INSTALL" || fail "WhiteSur GPL COPYING file is not preserved"
-grep -q 'CURSOR_COMMIT="e190baf"' "$INSTALL" || fail "WhiteSur cursor commit is not pinned"
+grep -q 'CURSOR_COMMIT="e190baf618ed95ee217d2fd45589bd309b37672b"' "$INSTALL" || fail "WhiteSur cursor commit is not pinned"
 grep -q 'zenova-install-icon-theme' "$HOOK" || fail "Live-build hook does not install WhiteSur"
 cmp -s "$INSTALL" "$COPY" || fail "Installed WhiteSur script differs from the source script"
 test -s "$ROOT/config/includes.chroot/usr/local/bin/zenova-launchpad" || fail "Zenova Launchpad command is missing"
