@@ -62,7 +62,15 @@ mount_esp() {
 unmount_esp() { umount "$1"; }
 
 echo "===== Build 500 GB disk: 100 MiB ESP + 200 GB NTFS + free space ====="
-DISK="$ART/zenova-500g.raw"
+DISK="$(mktemp /tmp/zenova-500g.XXXXXX)"
+SMALL_DISK="$DISK.small"
+cleanup_disks() {
+  for image in "$DISK" "$SMALL_DISK"; do
+    losetup -j "$image" 2>/dev/null | cut -d: -f1 | xargs -r losetup -d || true
+  done
+  rm -f "$DISK" "$SMALL_DISK"
+}
+trap cleanup_disks EXIT
 LOOP="$(make_disk "$DISK")"
 ESP="${LOOP}p1"
 NTFS="${LOOP}p2"
@@ -89,7 +97,6 @@ echo "EFI/Microsoft and all pre-existing ESP file checksums captured before tran
 
 echo "===== Test insufficient ESP capacity: must abort before creating root ====="
 # Fill a temporary copy of the ESP with an extra file, preserving the main disk.
-SMALL_DISK="$ART/zenova-500g-small-esp.raw"
 cp --sparse=always "$DISK" "$SMALL_DISK"
 SMALL_LOOP="$(losetup --find --show --partscan "$SMALL_DISK")"
 SMALL_ESP="${SMALL_LOOP}p1"
