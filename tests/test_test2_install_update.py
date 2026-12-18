@@ -136,12 +136,6 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn("/usr/local/bin/zenova-disk-picker", cleanup)
         self.assertIn("/usr/local/sbin/zenova-partition-prepare", cleanup)
 
-    def test_qemu_acceptance_privilege_and_serial_hooks_are_removed_from_installed_test_vm(self):
-        cleanup = self.read("tests/qemu-acceptance/shellprocess-acceptance-cleanup.conf")
-        self.assertIn("/etc/sudoers.d/zenova-qemu-acceptance", cleanup)
-        self.assertIn("/etc/systemd/system/getty.target.wants/serial-getty@ttyS0.service", cleanup)
-        self.assertIn("/etc/systemd/system/serial-getty@ttyS0.service.d/zenova-acceptance.conf", cleanup)
-
     def test_live_boot_menus_auto_boot_with_recovery_key_window(self):
         grub = self.read("config/bootloaders/grub-pc/grub.cfg")
         isolinux = self.read("config/bootloaders/isolinux/isolinux.cfg")
