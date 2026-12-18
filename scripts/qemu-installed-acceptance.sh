@@ -13,6 +13,7 @@ SECURE_VARS="$(find_ovmf VARS_4M.ms.fd)"
 PLAIN_CODE="$(find_ovmf CODE_4M.fd)"
 PLAIN_VARS="$(find_ovmf VARS_4M.fd)"
 [[ -s "$SECURE_CODE" && -s "$SECURE_VARS" && -s "$PLAIN_CODE" && -s "$PLAIN_VARS" ]] || fail "OVMF templates missing."
+ACTIVE_QEMU_PID=""
 BASE="$(mktemp /tmp/zenova-install-base.XXXXXX)"
 ON_DISK="$BASE.on"; OFF_DISK="$BASE.off"
 ESP_MNT="$ART/install-esp"; ROOT_MNT="$ART/install-root"
@@ -26,6 +27,10 @@ cleanup(){
       [[ -s "$ART/install-serial-$mode.log" ]] || echo "QEMU serial capture unavailable; inspect QEMU stdout log." > "$ART/install-serial-$mode.log"
       [[ -s "$ART/installed-serial-verify-$mode.log" ]] || echo "Installed guest serial verification did not complete." > "$ART/installed-serial-verify-$mode.log"
     done
+  fi
+  if [[ -n "$ACTIVE_QEMU_PID" ]] && kill -0 "$ACTIVE_QEMU_PID" 2>/dev/null; then
+    kill "$ACTIVE_QEMU_PID" 2>/dev/null || true
+    wait "$ACTIVE_QEMU_PID" 2>/dev/null || true
   fi
   for image in "$BASE" "$ON_DISK" "$OFF_DISK"; do
     [[ -n "$image" ]] || continue
@@ -82,6 +87,7 @@ install_vm(){
     -drive file="$disk",format=raw,if=virtio -boot order=d,menu=off -display none \
     -serial "file:$serial" -monitor "unix:$mon,server,nowait" -no-reboot >"$out" 2>&1 &
   local pid=$!
+  ACTIVE_QEMU_PID="$pid"
   for second in $(seq 1 2400); do
     if ! kill -0 "$pid" 2>/dev/null; then exited=1; break; fi
     if [[ "$second" -eq 180 && -S "$mon" ]]; then capture "$mon" "$shot" || true; fi
@@ -93,6 +99,7 @@ install_vm(){
     fail "Unattended Calamares did not power off within 40 minutes ($mode)."
   fi
   wait "$pid" || rc=$?
+  ACTIVE_QEMU_PID=""
   [[ "$rc" -eq 0 ]] || fail "QEMU install VM failed ($mode); see $serial and $out."
   echo "PASS: Calamares returned success and powered off ($mode)."
 }
@@ -125,6 +132,7 @@ boot_disk(){
     -boot order=c,menu=off -display none -serial "unix:$serial,server,nowait" \
     -monitor "unix:$mon,server,nowait" -no-reboot -no-shutdown >"$out" 2>&1 &
   local pid=$!
+  ACTIVE_QEMU_PID="$pid"
   for _ in $(seq 1 120); do
     kill -0 "$pid" 2>/dev/null || { cat "$out"; fail "Installed OS exited before login ($mode)."; }
     [[ -S "$mon" && -S "$serial" ]] && break
@@ -182,6 +190,7 @@ except TimeoutError: pass
 s.sendall(b"quit\n"); time.sleep(2); s.close()
 PY
   wait "$pid" 2>/dev/null || true
+  ACTIVE_QEMU_PID=""
 }
 run_mode(){
   local mode="$1" code="$2" vars="$3" disk="$4"
