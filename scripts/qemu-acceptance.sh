@@ -177,7 +177,7 @@ boot_vm() {
     sleep 1
   done
   [[ -S "$monitor" ]] || fail "QEMU monitor did not become available for Secure Boot $mode."
-  sleep 120
+  sleep 180
   kill -0 "$pid" 2>/dev/null || fail "QEMU exited during live boot for Secure Boot $mode."
   python3 - "$monitor" "$screenshot" <<'PY'
 import socket, sys, time
