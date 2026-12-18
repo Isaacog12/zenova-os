@@ -165,7 +165,7 @@ while time.time()<deadline:
 s.close(); text=data.decode(errors="replace"); open(out,"w").write(text)
 if "ZENOVA_SERIAL_CHECK_DONE" not in text: raise SystemExit("serial verification did not complete")
 import re
-if not re.search(r"Boot[0-9A-Fa-f]{4}\\* Zenova.*File\\(\\\\EFI\\\\Zenova\\\\shimx64\\.efi\\)", text, re.I):
+if not re.search(r"Boot[0-9A-Fa-f]{4}\* Zenova.*File\(\\EFI\\Zenova\\shimx64\.efi\)", text, re.I):
     raise SystemExit("firmware entry is not labelled Zenova and pointing to EFI/Zenova/shimx64.efi")
 if "/boot/efi" not in text or "grub.cfg" not in text: raise SystemExit("fstab/EFI files not visible from installed guest")
 PY
