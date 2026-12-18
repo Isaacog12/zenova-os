@@ -1,10 +1,11 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Zenova Control Center
-Comment=Manage your Zenova desktop and view system information
-Exec=python3 /usr/lib/zenova/control_center.py
-Icon=zenova
+Name=Control Centre
+GenericName=System Settings
+Comment=Configure Zenova system settings
+Exec=gnome-control-center
+Icon=zenova-control-center
 Terminal=false
-Categories=Settings;System;
 StartupNotify=true
+Categories=Settings;System;
