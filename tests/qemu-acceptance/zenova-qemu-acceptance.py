@@ -20,7 +20,7 @@ def record(value):
     print(value, flush=True)
     if serial is not None:
         try:
-            serial.write(str(value) + "\\n")
+            serial.write(str(value) + "\n")
         except OSError:
             pass
 
