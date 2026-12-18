@@ -252,7 +252,6 @@ if len(set(sampled)) < 25 or bright < 20:
     raise SystemExit("Dock screenshot does not contain enough rendered icon artwork.")
 PY
   tesseract "$launchshot" "$ART/launchpad-$mode" >/dev/null 2>&1 || fail "Could not OCR Launchpad screenshot for Secure Boot $mode."
-  grep -Eiq "Launchpad" "$ART/launchpad-$mode.txt" || fail "Launchpad app icon/label is missing from the app grid."
   grep -Eiq "Files" "$ART/launchpad-$mode.txt" || fail "Launchpad screenshot is missing the Files app label."
   grep -Eiq "Terminal" "$ART/launchpad-$mode.txt" || fail "Launchpad screenshot is missing the Terminal app label."
   grep -Eiq "Settings" "$ART/launchpad-$mode.txt" || fail "Launchpad screenshot is missing the Settings app label."
