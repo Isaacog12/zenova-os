@@ -1,7 +1,7 @@
 # Feature and evidence status — test-2-copy
 
 This source inventory was reviewed at branch head
-`208d4c8549b47ae54ef131fc0bbb923504838666` (18 December 2026).
+`d1ab3a1838d3006318ee800b6fbf2af6f3a03f05` (18 December 2026).
 
 ## Meaning of the labels
 
@@ -54,11 +54,12 @@ This source inventory was reviewed at branch head
 
 ## CI state for the audited head
 
-- Audited GitHub head: `208d4c8549b47ae54ef131fc0bbb923504838666`.
-- Latest GitLab pipeline still checks out `dabc781...`; the GitLab mirror has
-  not been synced to the current GitHub head.
-- GitHub Actions run #380 was created for the audited head, but its validation
-  job had no steps and no downloadable job log. It failed before job execution.
+- Audited GitHub head: `d1ab3a1838d3006318ee800b6fbf2af6f3a03f05`.
+- GitLab project 90494143 is marked for deletion; its `test-2-copy` branch
+  remains at `dabc781...` and the token cannot push to it.
+- GitHub Actions run #385 was created for the current audited head. Its
+  validation job has no steps, no assigned runner log and no downloadable log.
+  The ISO job was skipped. This is runner/startup failure, not source validation.
 - No current-head static validation result is available.
 - No ISO artifact exists from a successful build.
 - No QEMU boot, installer transaction or installed-system boot has passed.

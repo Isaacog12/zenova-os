@@ -7,14 +7,13 @@ laptops. The active development branch is `test-2-copy`, built around
 GNOME Shell and Mutter with original Zenova branding and a macOS-inspired
 desktop direction.
 
-> **Pre-alpha / build status:** the current audited GitHub branch head is
-> `208d4c8549b47ae54ef131fc0bbb923504838666`. The last completed source
-> validation is historical: it passed on commit
-> `dabc781534cef4ef1944a98092241cb3bdc12253` with 17 security checks, 74
-> installer checks and 36 unit tests. The current audit commits have not yet
-> completed CI. GitLab still points at the older `dabc781…` commit, and
-> GitHub run #380 for the audited head failed before any job steps started.
-> No ISO has been produced or booted in QEMU.
+> **Pre-alpha / build status:** the latest audited GitHub branch head is
+> `d1ab3a1838d3006318ee800b6fbf2af6f3a03f05`. The last completed source
+> validation is historical: commit `dabc781534cef4ef1944a98092241cb3bdc12253`
+> passed 17 security checks, 74 installer checks and 36 unit tests. GitHub
+> Actions run #385 for the current head failed before any steps started and
+> has no runner log. GitLab project `90494143` is marked for deletion and its
+> branch remains at `dabc781…`. No ISO has been produced or booted in QEMU.
 
 ## Current branch inventory
 
