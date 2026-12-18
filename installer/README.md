@@ -1,40 +1,46 @@
-# Zenova installer (test-2)
+# Zenova installer — test-2-copy
 
-The live image now includes **Calamares**, a graphical disk installer. The previous
-read-only Python storage planner remains available for diagnostics, but it is not
-the installation engine.
+## Normal guided free-space path
 
-## Intended installation workflow
+The live GNOME session launches the Zenova disk picker, not the Calamares
+manual partition editor.
 
-1. Boot the Zenova live ISO in UEFI mode and open **Install Zenova**.
-2. Select the installation language and keyboard layout.
-3. Choose manual partitioning.
-4. Select an existing free/unallocated region or a dedicated target disk.
-5. Create/select a Linux root partition (ext4 is the default supported choice).
-6. On a UEFI machine, select the existing EFI System Partition and mount it at
-   `/boot/efi`. **Do not format the Windows EFI partition** when dual-booting.
-7. Review the summary carefully, especially every partition marked for formatting.
-8. Confirm installation only after checking the target disk and partition list.
+1. The picker lists disks and their existing partitions as read-only segments.
+   Unallocated extents are selectable **Free space** areas.
+2. Automatic guided installation is limited to GPT disks with exactly one
+   readable FAT EFI System Partition and no mounted partitions.
+3. Select a free extent of at least 20 GiB. The picker explains the target disk,
+   capacity, new ext4 root partition and preservation of the existing EFI
+   partition before asking for explicit confirmation.
+4. The privileged helper re-discovers and revalidates the disk identity,
+   partition table, selected free extent, existing partition metadata and EFI
+   free capacity.
+5. It creates one new partition wholly inside the selected unallocated extent
+   and formats only that new partition as ext4. Existing partitions and the
+   EFI filesystem must remain unchanged.
+6. The helper writes a root-owned installation plan. The custom Calamares
+   `zenova-partition` job validates the plan and supplies the root and existing
+   EFI partition to Calamares for mount, OS deployment, fstab and bootloader
+   configuration.
 
-## Dual boot with Windows
+The guided path does **not** shrink Windows partitions or format the EFI
+System Partition.
 
-For the first test, shrink the Windows partition using Windows Disk Management
-before booting Zenova. Leave the resulting space unallocated. In Calamares, create
-the Zenova root partition in that free space and reuse the existing EFI System
-Partition without formatting it. Keep Windows partitions and recovery partitions
-unselected.
+## Advanced partitioning
 
-Do not use Calamares' automatic **Alongside**, **Replace** or **Erase** choices
-in this test build; those paths have not been validated and may resize or overwrite
-partitions. Use **Manual partitioning** only after shrinking Windows from Windows
-Disk Management and confirming the resulting unallocated space. Back up important
-files before any OS installation. Never choose erase-disk when Windows or other
-data must be preserved.
+The **Advanced partitioning** button launches a separate Calamares
+configuration which exposes the normal manual partition editor. Use it only
+when you understand and have reviewed every operation Calamares proposes.
+Do not use Alongside, Replace or Erase for the first test.
 
-## Test status and restrictions
+## Evidence and safety restrictions
 
-Calamares configuration and packages are now included, but the installer has not
-yet passed a full QEMU installation test. Treat this as an experimental installer.
-Do not use it on a physical disk until the QEMU tests in
-`docs/TEST-2-INSTALLER-UPDATE-TESTING.md` pass. The Python storage planner still
-reports preview-only and never writes to disks.
+The picker, partition-writing helper, custom Calamares module and source
+validators are present in the branch. Static validation and unit tests have
+passed on an earlier commit, but no built ISO has yet completed QEMU boot and
+installation acceptance. A unit test is not proof of real partition-table,
+filesystem or firmware behaviour.
+
+Use disposable QEMU disks only. Do not run the guided helper or Calamares
+against a physical disk until the ISO has booted and the complete QEMU
+installation/preservation matrix passes.

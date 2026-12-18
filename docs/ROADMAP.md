@@ -17,7 +17,7 @@ safety requirements require recorded QEMU evidence.
 
 ## M1 — Zenova macOS-class desktop
 - [x] GNOME Shell + Mutter base packages
-- [x] Inter font and Papirus open icon theme baseline
+- [x] Inter font and pinned WhiteSur icon/cursor theme baseline
 - [x] GNOME dconf profile and left-side window-button layout
 - [x] Dash2Dock Animated baseline with 64 px icons, hover magnification, launch animation and Trash setting
 - [x] Preserve original time-aware wallpaper service, migrated to GNOME settings
@@ -41,9 +41,9 @@ safety requirements require recorded QEMU evidence.
 ## M3 — Safe dual-boot installer
 - [x] Calamares framework and branding files retained
 - [x] Read-only disk inventory and plan preview retained
-- [ ] Visual free-space selection for the 500 GB / Windows 200 GB test disk
-- [ ] Transaction executor with stable device/partition identity revalidation
-- [ ] Create Zenova root/swap only inside the selected unallocated extent
+- [x] Zenova guided free-space picker source for the 500 GB / Windows 200 GB test fixture
+- [x] Partition transaction helper with disk/partition identity and free-extent revalidation
+- [x] Create one Zenova ext4 root partition only inside the selected unallocated extent
 - [ ] Windows NTFS partition hash unchanged after install
 - [ ] Reuse EFI System Partition without formatting
 - [ ] UEFI and legacy BIOS dual-boot entries verified
@@ -51,9 +51,13 @@ safety requirements require recorded QEMU evidence.
 - [ ] Secure Boot signed shim or clear unsupported-state guidance
 - [ ] QEMU install and reboot test with retained logs/screenshots
 
-**Safety status:** the current Python storage planner is read-only. It cannot
-partition, format, copy the operating system or install a bootloader. Do not
-use it as an installer or test it against a physical disk.
+**Safety status:** the guided Python helper is a real partition writer: it
+creates a new partition only in the selected free extent and formats only that
+new root partition. Calamares then performs OS deployment and bootloader
+installation. Static validators and mocked unit tests passed on commit
+`dabc781534cef4ef1944a98092241cb3bdc12253`; they do not prove the transaction
+against a real virtual disk. QEMU install, EFI/NTFS preservation and installed
+boot remain release gates. Do not test against a physical disk.
 
 ## M4 — Software Update and App Store
 - [ ] Zenova signed APT repository and release publishing CI

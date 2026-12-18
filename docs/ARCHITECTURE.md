@@ -70,13 +70,20 @@ GNOME does not provide a universal macOS-style global application menu for every
 
 ## Installer safety boundary
 
-Calamares remains the installer framework for now. The read-only Zenova storage planner is not an installer executor. Any automatic free-space installation path must:
-1. Identify the selected disk and free extent by stable device identity and exact byte ranges.
-2. Refuse to proceed if the partition table changes after preview.
-3. Never resize, format or overwrite a detected Windows partition.
-4. Reuse, never format, the existing EFI System Partition in dual-boot mode.
-5. Show a human-readable operation plan and obtain a separate confirmation before writes.
-6. Be exercised against disposable UEFI and BIOS virtual disks before hardware installation.
+Calamares is the installed-system deployment engine. The normal live-session
+path is the Zenova guided disk picker, privileged partition helper and custom
+Calamares job. The helper is **not read-only**: after explicit confirmation it
+revalidates the selected GPT disk, free extent, EFI partition and existing
+partition metadata; creates one new partition wholly inside the selected free
+extent; formats only that new partition as ext4; and writes a plan consumed by
+Calamares. The existing FAT EFI System Partition is reused at `/boot/efi`
+without formatting. Automatic Windows resizing is not implemented.
+
+The **Advanced partitioning** action opens a separate Calamares configuration
+that exposes the manual partition editor. The guided helper and its tests are
+present in source, but the first ISO and QEMU install flow have not yet been
+accepted. No physical-disk installation is permitted until that acceptance
+passes.
 
 ## Current known gaps
 

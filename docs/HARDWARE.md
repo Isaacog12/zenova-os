@@ -7,12 +7,12 @@
 - 20 GiB free disk space is the minimum development installation target; more is recommended.
 
 ## Graphics
-Zenova's initial desktop uses labwc on Wayland with Mesa. The live image includes
-open-source Mesa drivers and permits wlroots software-renderer fallback where
-hardware acceleration is unavailable. Software rendering is a compatibility
-fallback, not a performance guarantee. Some systems with broken firmware,
-unsupported display controllers or no usable DRM device may still need a
-separate X11 recovery session.
+Zenova's current desktop target is GNOME Shell + Mutter on Wayland, with
+Mesa userspace drivers and XWayland for legacy applications. The image
+configuration includes GNOME Shell, Mutter and GDM. The actual desktop,
+graphics acceleration, software-rendering fallback and display recovery
+behaviour have not yet been measured from a booted ISO. No performance or
+4 GiB support guarantee is made before the hardware matrix is run.
 
 ## Required test matrix
 - Intel integrated graphics, including older supported generations.
