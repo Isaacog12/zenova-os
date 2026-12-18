@@ -21,7 +21,9 @@ REQUIRED_STATUS = ("network-wireless-signal-excellent-symbolic", "battery-level-
 
 def has_icon(roots, name):
     if not name: return False
-    if Path(name).is_absolute(): return Path(name).is_file()
+    if Path(name).is_absolute():
+        absolute = Path(name)
+        return absolute.is_file() and any(root in absolute.parents for root in roots)
     for root in roots:
         if not root.is_dir(): continue
         for ext in EXTS:
