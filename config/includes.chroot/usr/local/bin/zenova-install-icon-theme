@@ -12,7 +12,7 @@ tar -xzf "$WORK/icons.tar.gz" -C "$WORK"
 ICON_ROOT="$(find "$WORK" -mindepth 1 -maxdepth 2 -type f -name install.sh -printf '%h\n' | head -n1)"
 test -n "$ICON_ROOT" && test -s "$ICON_ROOT/LICENSE"
 grep -q "GNU GENERAL PUBLIC LICENSE" "$ICON_ROOT/LICENSE"
-bash "$ICON_ROOT/install.sh" --dest /usr/share/icons --name WhiteSur --theme blue --alternative --kde-plasma
+bash "$ICON_ROOT/install.sh" --dest /usr/share/icons --name WhiteSur --theme default --alternative --kde-plasma
 git clone --quiet --filter=blob:none --no-checkout https://github.com/vinceliuice/WhiteSur-cursors.git "$WORK/cursors"
 git -C "$WORK/cursors" checkout --quiet "$CURSOR_COMMIT"
 test "$(git -C "$WORK/cursors" rev-parse HEAD)" = "e190baf"
