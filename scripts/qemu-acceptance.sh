@@ -10,7 +10,7 @@ mkdir -p "$ART"
 exec > >(tee "$ART/acceptance.log") 2>&1
 fail() { echo "FAIL: $*" >&2; exit 1; }
 [[ -s "$ISO" ]] || fail "Pass the built Zenova ISO as the first argument."
-for cmd in qemu-system-x86_64 qemu-img losetup parted mkfs.fat mkfs.ntfs sha256sum python3 mount umount; do
+for cmd in qemu-system-x86_64 qemu-img losetup parted mkfs.fat mkfs.ntfs sha256sum python3 mount umount tesseract; do
   command -v "$cmd" >/dev/null 2>&1 || fail "Missing required command: $cmd"
 done
 [[ "$(id -u)" -eq 0 ]] || fail "Run this acceptance script as root."
@@ -194,7 +194,9 @@ if len(data) < 10000 or not data.startswith(b"P6"):
     raise SystemExit("QEMU screenshot is missing or invalid.")
 print(f"Captured {p.name}: {len(data)} bytes")
 PY
-  echo "PASS: QEMU remained running for 120 seconds and produced a boot screenshot with Secure Boot $mode."
+  tesseract "$screenshot" "$ART/boot-$mode" >/dev/null 2>&1 || fail "Could not OCR the QEMU screen for Secure Boot $mode."
+  grep -Eiq "Install Zenova|Choose where Zenova should be installed|Free space" "$ART/boot-$mode.txt" || fail "The Zenova live installer UI was not visible in the Secure Boot $mode VM screenshot."
+  echo "PASS: Zenova live installer UI detected with Secure Boot $mode."
 }
 
 boot_vm on "$SECURE_CODE" "$SECURE_VARS"
