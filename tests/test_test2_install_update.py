@@ -26,6 +26,31 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn("Exec=/usr/local/bin/zenova-disk-picker", launcher)
         self.assertIn("DBusActivatable=false", launcher)
 
+    def test_custom_control_centre_launcher_and_quick_actions_use_shipped_apps(self):
+        desktop = self.read("config/includes.chroot/usr/share/applications/zenova-control-center.desktop")
+        source = self.read("config/includes.chroot/usr/lib/zenova/control_center.py")
+        packages = self.read("config/package-lists/zenova-base.list.chroot") + self.read(
+            "config/package-lists/zenova-desktop.list.chroot"
+        )
+        self.assertIn("Exec=python3 /usr/lib/zenova/control_center.py", desktop)
+        for command in (
+            "gnome-software", "nautilus", "gnome-text-editor", "mpv", "evince",
+            "gnome-terminal", "firefox-esr", "gnome-control-center",
+            "pavucontrol", "blueman-manager",
+        ):
+            with self.subTest(command=command):
+                self.assertIn(command, packages)
+                self.assertIn(command, source)
+        for missing_command in (
+            "thunar", "mousepad", "atril", "foot", "wdisplays",
+            "nm-connection-editor",
+        ):
+            with self.subTest(command=missing_command):
+                self.assertNotIn(missing_command, source)
+        self.assertIn("GNOME Shell, Mutter and Wayland", source)
+        self.assertNotIn("labwc", source)
+        self.assertNotIn("Waybar", source)
+
     def test_live_image_contains_signed_uefi_boot_stack(self):
         packages = self.read("config/package-lists/zenova-desktop.list.chroot")
         for package in ("calamares", "grub-efi-amd64", "grub-efi-amd64-bin",

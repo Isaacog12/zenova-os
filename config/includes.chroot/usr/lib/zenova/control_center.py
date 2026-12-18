@@ -172,7 +172,7 @@ class ControlCenter(Gtk.Application):
         box = self.page("Welcome to Zenova", "Your computer, your workspace. This development build is designed around a lightweight Wayland desktop.")
         grid = Gtk.Grid(column_spacing=12, row_spacing=12)
         grid.attach(self.card("Operating system", os_name()), 0, 0, 1, 1)
-        grid.attach(self.card("Desktop session", os.environ.get("XDG_CURRENT_DESKTOP", "labwc / Wayland")), 1, 0, 1, 1)
+        grid.attach(self.card("Desktop session", os.environ.get("XDG_CURRENT_DESKTOP", "GNOME / Wayland")), 1, 0, 1, 1)
         grid.attach(self.card("Memory", read_mem_gib()), 0, 1, 1, 1)
         grid.attach(self.card("Architecture", platform.machine()), 1, 1, 1, 1)
         box.append(grid)
@@ -186,15 +186,15 @@ class ControlCenter(Gtk.Application):
         actions.set_row_spacing(10)
         for text, command in [
             ("Software center", ["gnome-software"]),
-            ("Open files", ["thunar"]),
-            ("Text editor", ["mousepad"]),
+            ("Open files", ["nautilus"]),
+            ("Text editor", ["gnome-text-editor"]),
             ("Video player", ["mpv"]),
-            ("PDF viewer", ["atril"]),
-            ("Open terminal", ["foot"]),
+            ("PDF viewer", ["evince"]),
+            ("Open terminal", ["gnome-terminal"]),
             ("Open browser", ["firefox-esr"]),
-            ("Display settings", ["wdisplays"]),
+            ("Display settings", ["gnome-control-center", "display"]),
             ("Sound settings", ["pavucontrol"]),
-            ("Network settings", ["nm-connection-editor"]),
+            ("Network settings", ["gnome-control-center", "wifi"]),
             ("Bluetooth", ["blueman-manager"]),
         ]:
             actions.append(self.action_button(text, command))
@@ -275,8 +275,8 @@ class ControlCenter(Gtk.Application):
         return self.info_page("About Zenova", "Zenova OS — A New Era of Computing.", [
             ("Release channel", "Development / pre-alpha"),
             ("Base system", "Debian 13 (Trixie)"),
-            ("Desktop foundation", "labwc, Wayland and Waybar"),
-            ("Project", "https://github.com/Isaacog12/zenova-os"),
+            ("Desktop foundation", "GNOME Shell, Mutter and Wayland"),
+            ("Project", "Zenova OS"),
         ])
 
 
