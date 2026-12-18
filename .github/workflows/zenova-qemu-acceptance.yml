@@ -1,0 +1,60 @@
+name: Zenova QEMU acceptance
+
+on:
+  push:
+    branches:
+      - test-2-copy
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qemu-acceptance:
+    name: 500 GiB dual-boot disk and Secure Boot matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Check out isolated development branch
+        uses: actions/checkout@v4
+        with:
+          ref: test-2-copy
+
+      - name: Install live-build, filesystem and QEMU dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            live-build debootstrap squashfs-tools xorriso git \
+            qemu-system-x86 qemu-utils ovmf \
+            dosfstools ntfs-3g parted util-linux \
+            python3-yaml python3-pil
+
+      - name: Run fast source validation
+        run: |
+          mkdir -p artifacts
+          bash scripts/validate-ci.sh 2>&1 | tee artifacts/source-validation.log
+
+      - name: Build signed Zenova live ISO
+        run: |
+          set -o pipefail
+          sudo lb config
+          sudo lb build 2>&1 | tee artifacts/live-build.log
+          ISO="$(find "$GITHUB_WORKSPACE" -maxdepth 2 -type f -name '*.iso' -print -quit)"
+          test -n "$ISO" && test -s "$ISO"
+          echo "ZENOVA_ISO=$ISO" >> "$GITHUB_ENV"
+
+      - name: Run 500 GiB QEMU preservation and Secure Boot acceptance
+        run: |
+          sudo bash scripts/qemu-acceptance.sh "$ZENOVA_ISO"
+
+      - name: Upload logs, checksums and QEMU screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zenova-qemu-acceptance-${{ github.run_id }}
+          if-no-files-found: warn
+          path: |
+            artifacts/**
+            live-build.log
+            binary*.iso
+            *.hybrid.iso
