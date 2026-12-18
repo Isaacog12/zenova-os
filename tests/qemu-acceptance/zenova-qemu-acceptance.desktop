@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Zenova QEMU Acceptance Installer
+Comment=Test-only unattended Calamares installation
+Exec=/usr/local/sbin/zenova-qemu-acceptance
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
