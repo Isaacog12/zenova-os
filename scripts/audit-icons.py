@@ -11,6 +11,10 @@ EXTS = (".svg", ".png", ".xpm")
 REQUIRED = ("zenova-files","zenova-browser","zenova-terminal","zenova-settings",
             "zenova-software","zenova-launchpad","zenova-control-center",
             "zenova-trash-empty","zenova-trash-full")
+REQUIRED_STATUS = ("network-wireless-signal-excellent-symbolic", "battery-level-100-symbolic",
+                   "audio-volume-high-symbolic", "audio-volume-muted-symbolic",
+                   "settings-symbolic", "bluetooth-active-symbolic",
+                   "airplane-mode-symbolic", "night-light-symbolic")
 
 def has_icon(roots, name):
     if not name: return False
@@ -37,6 +41,9 @@ def main():
     checked = 0
     for icon in REQUIRED:
         if not has_icon(PRIMARY, icon): failures.append("Missing required Zenova artwork: " + icon)
+    for icon in REQUIRED_STATUS:
+        if not any((root / "status" / "symbolic" / (icon + ".svg")).is_file() for root in PRIMARY):
+            failures.append("Missing themed system indicator/control-centre icon: " + icon)
     for root in PRIMARY:
         index = root / "index.theme"
         if index.exists() and "Inherits=Adwaita,hicolor" not in index.read_text(errors="replace"):
@@ -46,6 +53,8 @@ def main():
         icon, name = parse(desktop)
         if not icon:
             failures.append(desktop.name + ": missing Icon= entry")
+        elif icon.lower().endswith((".ttf", ".otf", ".woff", ".woff2")):
+            failures.append(f"{desktop.name}: font/glyph icon fallback is forbidden ({icon})")
         elif has_icon(PRIMARY, icon):
             themed.append((desktop.name, name, icon))
         elif has_icon(SECONDARY, icon):
