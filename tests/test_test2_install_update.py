@@ -167,10 +167,15 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
             env["ZENOVA_EFIBOOTMGR_BIN"] = str(fake_efi)
             env["ZENOVA_EFI_STATE"] = str(state)
             env["ZENOVA_GRUB_ARGS"] = str(grub_args)
-            subprocess.run(
+            result = subprocess.run(
                 ["bash", str(wrapper), "--target=x86_64-efi", f"--efi-directory={esp}",
                  "--bootloader-id=Zenova", "--force"],
-                check=True, env=env, capture_output=True, text=True,
+                check=False, env=env, capture_output=True, text=True,
+            )
+            self.assertEqual(
+                result.returncode, 0,
+                msg=f"GRUB wrapper failed (exit {result.returncode}).\\n"
+                    f"stdout:\\n{result.stdout}\\nstderr:\\n{result.stderr}",
             )
             args = grub_args.read_text().splitlines()
             self.assertIn("--uefi-secure-boot", args)
