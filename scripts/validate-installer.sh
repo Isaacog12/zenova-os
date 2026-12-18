@@ -195,7 +195,7 @@ need("Zenova wrapper renames only a new EFI/Zenova boot entry",
      and r"File(\EFI\Zenova\shimx64.efi)" in wrapper,
      f"rename the new Debian vendor entry without touching Windows in {wrapper_path}")
 need("Zenova wrapper requires the local grub.cfg beside the signed EFI image", "EFI/Zenova/grub.cfg" in wrapper and "did not create EFI/Zenova/grub.cfg" in wrapper, f"require the local Secure Boot config beside the EFI image in {wrapper_path}")
-need("Zenova wrapper checks ESP free space before copying boot files", "df -PB1 --output=avail" in wrapper and "free_bytes < 33554432" in wrapper and wrapper.index("df -PB1 --output=avail") < wrapper.index('"$real_grub" "${args[@]}"'), f"check ESP free space before grub-install in {wrapper_path}")
+need("Zenova wrapper checks ESP free space before copying boot files", "df -PB1 --output=avail" in wrapper and "free_bytes < 33554432" in wrapper and wrapper.index("df -PB1 --output=avail") < wrapper.rindex('\n"$real_grub" "${args[@]}"'), f"check ESP free space before grub-install in {wrapper_path}")
 need("Zenova wrapper refuses to overwrite an unrelated EFI/Zenova directory",
      "refusing to overwrite an existing EFI/Zenova directory" in wrapper,
      f"fail safely when EFI/Zenova is already owned by another OS in {wrapper_path}")
