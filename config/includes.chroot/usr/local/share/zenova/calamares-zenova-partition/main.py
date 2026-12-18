@@ -31,7 +31,7 @@ def run():
         libcalamares.globalstorage.insert("partitions", partitions)
         libcalamares.globalstorage.insert("efiSystemPartition", "/boot/efi")
         libcalamares.globalstorage.insert("firmwareType", "efi")
-        libcalamares.globalstorage.insert("bootloader", {"installPath": plan["disk"]})
+        libcalamares.globalstorage.insert("bootLoader", {"installPath": plan["disk"]})
         libcalamares.globalstorage.insert("zenovaDiskPlan", plan)
         libcalamares.utils.debug(
             "Zenova verified root={} and reused EFI={} without formatting.".format(

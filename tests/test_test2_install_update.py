@@ -292,6 +292,8 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn('globalstorage.insert("partitions", partitions)', module)
         self.assertIn('globalstorage.insert("efiSystemPartition", "/boot/efi")', module)
         self.assertIn('globalstorage.insert("firmwareType", "efi")', module)
+        self.assertIn('globalstorage.insert("bootLoader", {"installPath": plan["disk"]})', module)
+        self.assertNotIn('globalstorage.insert("bootloader",', module)
         self.assertIn('"mountPoint": "/"', module)
         self.assertIn('"mountPoint": "/boot/efi"', module)
     def test_updater_is_guarded_and_uses_apt(self):
