@@ -38,7 +38,7 @@ SVG
 }
 ensure_alias() {
   local theme="$1" name="$2" custom="$3"
-  if find "$theme/apps" \( -type f -o -type l \) -name "$name.*" -print -quit | grep -q .; then return 0; fi
+  if find -L "$theme/apps" \( -type f -o -type l \) -name "$name.*" -print -quit | grep -q .; then return 0; fi
   ln -sfn "$custom.svg" "$theme/apps/scalable/$name.svg"
 }
 for theme in /usr/share/icons/WhiteSur /usr/share/icons/WhiteSur-dark /usr/share/icons/WhiteSur-light; do
