@@ -49,15 +49,17 @@ The required runtime acceptance remains a disposable QEMU VM, never a developer'
 
 - 500 GB GPT disk.
 - Existing EFI System Partition.
-- 200 GB NTFS Windows partition and its recovery/MSR partitions.
+- 200 GB NTFS Windows partition and the remaining unallocated space.
 - Remaining unallocated space.
 - Capture the Windows partition and EFI file checksums before installation.
 - Install Zenova by selecting only the displayed Free space segment.
 - Verify the new root partition occupies only that free extent.
 - Verify the existing EFI partition is mounted at `/boot/efi`, remains unformatted, and receives a separate UEFI firmware entry labelled **Zenova**, while Debian's signed GRUB image and its initial `grub.cfg` are kept together under `EFI/Zenova`; current GRUB checks the image directory (`$fw_path`) before falling back to its compiled `/EFI/debian` prefix.
 - Verify the Windows partition and `EFI/Microsoft` files are byte-for-byte unchanged.
-- Boot both Zenova and Windows from their own firmware entries.\n\nThe QEMU fixture uses deterministic placeholder files under `EFI/Microsoft` and the other ESP directories; it is a byte-preservation test, not a bootable Windows installation. The NTFS partition is formatted as NTFS and hashed as a raw partition device.
+- Verify the Windows boot files remain byte-for-byte unchanged. The QEMU fixture does not contain a bootable Windows installation, so it does not claim to test Windows booting.
 
-The QEMU workflow first builds and audits the production ISO. It then creates a separate acceptance-only ISO overlay containing an unattended Calamares runner, temporary test user and serial verification setup; the production ISO is checked to ensure none of these files are present. The acceptance VM uses a 500 GB disk with a 100 MiB ESP, 200 GB NTFS partition and remaining unallocated space. It runs the full Calamares execution sequence into that free space, powers off, boots the installed disk (without the ISO) with OVMF Secure Boot enabled and disabled, verifies the Zenova NVRAM entry, /boot/efi fstab mount and EFI/Zenova files, and rechecks the NTFS partition and every pre-existing ESP file after installation and after the installed OS boot. Failures retain the VM screenshot, QEMU serial capture and logs as workflow artifacts. The test user and serial-getty setup exist only in the disposable VM.
+The QEMU fixture uses deterministic placeholder files under `EFI/Microsoft` and the other ESP directories; it is a byte-preservation test, not a bootable Windows installation. The NTFS partition is formatted as NTFS and hashed as a raw partition device.
+
+The QEMU workflow first builds and audits the production ISO. It then creates a separate acceptance-only ISO overlay containing an unattended Calamares runner, temporary test user and serial verification setup; the production ISO is checked to ensure none of these files are present. The acceptance VM uses a 500 GB disk with a 100 MiB ESP, 200 GB NTFS partition and remaining unallocated space. It runs the unattended Calamares install sequence (partition preparation, mount, filesystem unpack, machine ID, fstab, initramfs, bootloader, cleanup and unmount) into that free space, powers off, boots the installed disk (without the ISO) with OVMF Secure Boot enabled and disabled, verifies the Zenova NVRAM entry, /boot/efi fstab mount and EFI/Zenova files, and rechecks the NTFS partition and every pre-existing ESP file after installation and after the installed OS boot. Failures retain the VM screenshot, QEMU serial capture and logs as workflow artifacts. The test user and serial-getty setup exist only in the disposable VM.
 
 A passing unit test or static validator is not a substitute for this QEMU acceptance run.
