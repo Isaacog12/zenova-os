@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Validate the security baseline against the files actually shipped in Zenova.
 set -Eeuo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="${ZENOVA_SECURITY_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 exec python3 - "$ROOT" <<'PY'
 from pathlib import Path
 import re
@@ -79,6 +79,33 @@ for service in ("apparmor.service", "firewalld.service", "gdm3.service"):
     check(f"image hook enables {service}",
           f"systemctl enable {service}" in hook,
           f"enable {service} in {hook_path}")
+
+
+# Inspect only repository-owned sudoers files. Strip comments before matching
+# the NOPASSWD tag so documentation examples cannot trigger false positives.
+sudoers_files = []
+main_sudoers = root / "config/includes.chroot/etc/sudoers"
+if main_sudoers.is_file():
+    sudoers_files.append(main_sudoers)
+sudoers_dir = root / "config/includes.chroot/etc/sudoers.d"
+if sudoers_dir.is_dir():
+    sudoers_files.extend(sorted(p for p in sudoers_dir.iterdir() if p.is_file()))
+
+active_nopasswd = []
+for sudoers_file in sudoers_files:
+    try:
+        lines = sudoers_file.read_text(encoding="utf-8").splitlines()
+    except OSError as exc:
+        active_nopasswd.append(f"{sudoers_file.relative_to(root)}: unreadable: {exc}")
+        continue
+    for line_number, raw_line in enumerate(lines, start=1):
+        active_line = raw_line.split("#", 1)[0]
+        if re.search(r"\\bNOPASSWD\\s*:", active_line, re.IGNORECASE):
+            active_nopasswd.append(
+                f"{sudoers_file.relative_to(root)}:{line_number}: {active_line.strip()}"
+            )
+check("no active passwordless sudo rules", not active_nopasswd,
+      f"remove active NOPASSWD tags: {active_nopasswd}")
 
 try:
     zone = ET.fromstring(firewall)
