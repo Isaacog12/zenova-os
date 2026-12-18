@@ -32,6 +32,7 @@ cleanup(){
     losetup -j "$image" 2>/dev/null | cut -d: -f1 | xargs -r losetup -d || true
   done
   rm -f "$BASE" "$ON_DISK" "$OFF_DISK"
+  return "$rc"
 }
 trap cleanup EXIT
 manifest(){ find "$1" -type f -print0 | sort -z | xargs -0 -r sha256sum > "$2"; }
