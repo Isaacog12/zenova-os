@@ -1,14 +1,14 @@
 # Zenova first-run CI procedure
 
-This is the required first-run sequence for the isolated development branch
-`test-2-copy`. Keep feature work frozen until at least one CI validation run
-has actually started and completed on the `Tifebot/zenova-os` mirror.
+This is the required first-run sequence for the development branch named in
+`.zenova-ci.env`. Keep feature work frozen until CI has run on the exact
+commit mirrored to the GitHub and (if enabled) GitLab repositories.
 
 ## Before starting
 
-1. Push or mirror the exact intended `test-2-copy` commit to
-   `Tifebot/zenova-os`.
-2. Confirm that the mirrored branch points to the commit you intend to test.
+1. Push the exact intended development-branch commit to your GitHub repository.
+2. If using GitLab, mirror/push that same branch to your GitLab project.
+3. Confirm both branch refs point to the exact commit you intend to test.
 3. Open the repository's **Actions** tab. If GitHub reports that Actions are
    disabled or billing is blocked, resolve that account/repository issue first.
    A run that fails before a runner starts is not a validation result.
