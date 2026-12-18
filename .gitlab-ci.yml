@@ -1,4 +1,3 @@
-
 stages:
   - validate
   - build
@@ -86,13 +85,15 @@ build-iso:
       lb clean --purge || true
       rm -rf cache chroot binary
 
-      # Generate configuration from config/auto/config.
-      lb config
+      # The project keeps its Live-build entry point under config/auto.
+      # Invoke it explicitly; bare "lb config" defaults to Debian testing
+      # because Live-build only auto-discovers auto/config at repository root.
+      sh config/auto/config
 
       echo "== Verify generated configuration =="
       test -f config/common
 
-      if ! grep -Fq 'trixie' config/common; then
+      if ! grep -Eq 'LB_DISTRIBUTION="?trixie"?([[:space:]]|$)' config/common; then
         echo "ERROR: Live-build did not select Debian trixie."
         grep -n 'LB_DISTRIBUTION' config/common || true
         exit 1
