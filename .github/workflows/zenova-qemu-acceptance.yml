@@ -1,12 +1,15 @@
 name: Zenova QEMU acceptance
 
 on:
-  push:
-    branches:
-      - test-2-copy
   workflow_dispatch:
+    inputs:
+      iso_build_run_id:
+        description: "Successful run ID from 'Zenova staged acceptance pipeline' (build-iso job)"
+        required: true
+        type: string
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -15,47 +18,70 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
-      - name: Check out isolated development branch
+      - name: Check out the exact branch selected for this QEMU run
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
-
+          ref: ${{ github.ref }}
+      - name: Verify and download the successful ISO build artifact
+        id: iso
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISO_BUILD_RUN_ID: ${{ inputs.iso_build_run_id }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ "$ISO_BUILD_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::ISO build run ID must be numeric."; exit 1; }
+          source .zenova-ci.env
+          [[ "$GITHUB_REF_NAME" == "$ZENOVA_BRANCH" ]] || {
+            echo "::error::QEMU acceptance is restricted to $ZENOVA_BRANCH (got $GITHUB_REF_NAME)."
+            exit 1
+          }
+          RUN_JSON="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ISO_BUILD_RUN_ID")"
+          RUN_EVENT="$(jq -r '.event' <<<"$RUN_JSON")"
+          RUN_STATUS="$(jq -r '.status' <<<"$RUN_JSON")"
+          RUN_CONCLUSION="$(jq -r '.conclusion // ""' <<<"$RUN_JSON")"
+          RUN_BRANCH="$(jq -r '.head_branch' <<<"$RUN_JSON")"
+          RUN_REPO="$(jq -r '.repository.full_name' <<<"$RUN_JSON")"
+          RUN_WORKFLOW_ID="$(jq -r '.workflow_id' <<<"$RUN_JSON")"
+          [[ "$RUN_EVENT" == "workflow_dispatch" ]] || { echo "::error::The supplied run was not a manual ISO build."; exit 1; }
+          [[ "$RUN_STATUS" == "completed" && "$RUN_CONCLUSION" == "success" ]] || { echo "::error::The supplied ISO build has not completed successfully."; exit 1; }
+          [[ "$RUN_BRANCH" == "$GITHUB_REF_NAME" ]] || { echo "::error::ISO build branch ($RUN_BRANCH) does not match QEMU branch ($GITHUB_REF_NAME)."; exit 1; }
+          [[ "$RUN_REPO" == "$GITHUB_REPOSITORY" ]] || { echo "::error::ISO build belongs to a different repository."; exit 1; }
+          WORKFLOW_JSON="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-live-image.yml")"
+          EXPECTED_WORKFLOW_ID="$(jq -r '.id' <<<"$WORKFLOW_JSON")"
+          [[ "$RUN_WORKFLOW_ID" == "$EXPECTED_WORKFLOW_ID" ]] || { echo "::error::The supplied run did not come from build-live-image.yml."; exit 1; }
+          mkdir -p artifacts/iso
+          gh run download "$ISO_BUILD_RUN_ID" --repo "$GITHUB_REPOSITORY" --name zenova-production-iso --dir artifacts/iso
+          ISO="$GITHUB_WORKSPACE/artifacts/iso/zenova-production.iso"
+          test -s "$ISO" || { echo "::error::Required zenova-production.iso artifact is missing."; exit 1; }
+          (cd artifacts/iso && sha256sum -c SHA256SUMS)
+          echo "iso_path=$ISO" >> "$GITHUB_OUTPUT"
+          echo "ISO build run: $ISO_BUILD_RUN_ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "ISO build commit: $(jq -r '.head_sha' <<<"$RUN_JSON")" >> "$GITHUB_STEP_SUMMARY"
       - name: Reclaim runner space for the live-build chroot
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost
           df -h
-
-      - name: Install live-build, filesystem and QEMU dependencies
+      - name: Install QEMU and filesystem dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            live-build debootstrap squashfs-tools xorriso git \
             qemu-system-x86 qemu-utils ovmf \
             dosfstools ntfs-3g parted util-linux \
-            python3-yaml tesseract-ocr
-
-      - name: Run fast source validation
+            squashfs-tools xorriso python3-yaml tesseract-ocr
+      - name: Audit production ISO and prepare isolated test-only ISO
         run: |
-          mkdir -p artifacts
-          bash scripts/validate-ci.sh 2>&1 | tee artifacts/source-validation.log
-
-      - name: Build Zenova live ISO
-        run: |
-          set -o pipefail
-          sudo lb config
-          sudo lb build 2>&1 | tee artifacts/live-build.log
-          ISO="$(find "$GITHUB_WORKSPACE" -maxdepth 2 -type f -name '*.iso' -print -quit)"
-          test -n "$ISO" && test -s "$ISO"
-          sudo bash scripts/audit-iso-icons.sh "$ISO" 2>&1 | tee artifacts/icon-audit.log
-          ACCEPTANCE_ISO="$GITHUB_WORKSPACE/artifacts/zenova-qemu-acceptance.iso"
-          sudo bash scripts/prepare-qemu-acceptance-iso.sh "$ISO" "$ACCEPTANCE_ISO" 2>&1 | tee artifacts/acceptance-iso-build.log
-          echo "ZENOVA_ISO=$ISO" >> "$GITHUB_ENV"
-          echo "ZENOVA_ACCEPTANCE_ISO=$ACCEPTANCE_ISO" >> "$GITHUB_ENV"
-
+          set -Eeuo pipefail
+          sudo bash scripts/audit-iso-icons.sh "${{ steps.iso.outputs.iso_path }}" 2>&1 | tee artifacts/icon-audit.log
+          sudo bash scripts/prepare-qemu-acceptance-iso.sh \
+            "${{ steps.iso.outputs.iso_path }}" \
+            "$GITHUB_WORKSPACE/artifacts/zenova-qemu-acceptance.iso" \
+            2>&1 | tee artifacts/acceptance-iso-build.log
       - name: Run 500 GB QEMU preservation and Secure Boot acceptance
         run: |
-          sudo bash scripts/qemu-acceptance.sh "$ZENOVA_ISO" "$ZENOVA_ACCEPTANCE_ISO"
-
+          sudo bash scripts/qemu-acceptance.sh \
+            "${{ steps.iso.outputs.iso_path }}" \
+            "$GITHUB_WORKSPACE/artifacts/zenova-qemu-acceptance.iso"
       - name: Upload logs, checksums and QEMU screenshots
         if: always()
         uses: actions/upload-artifact@v4
