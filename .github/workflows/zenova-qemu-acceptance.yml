@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   qemu-acceptance:
-    name: 500 GB dual-boot disk and Secure Boot matrix
+    name: 500 GB preservation disk and Secure Boot boot matrix
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
