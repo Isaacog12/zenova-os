@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Audit every .desktop entry against WhiteSur and its Adwaita fallback."""
+import configparser, os
+from pathlib import Path
+
+ICON_ROOT = Path(os.environ.get("ZENOVA_ICON_ROOT", "/usr/share/icons"))
+APP_ROOT = Path(os.environ.get("ZENOVA_APP_ROOT", "/usr/share/applications"))
+PRIMARY = [ICON_ROOT / "WhiteSur-dark", ICON_ROOT / "WhiteSur"]
+SECONDARY = [ICON_ROOT / "Adwaita", ICON_ROOT / "hicolor"]
+EXTS = (".svg", ".png", ".xpm")
+REQUIRED = ("zenova-files","zenova-browser","zenova-terminal","zenova-settings",
+            "zenova-software","zenova-launchpad","zenova-control-center",
+            "zenova-trash-empty","zenova-trash-full")
+
+def has_icon(roots, name):
+    if not name: return False
+    if Path(name).is_absolute(): return Path(name).is_file()
+    for root in roots:
+        if not root.is_dir(): continue
+        for ext in EXTS:
+            if (root / "apps" / "scalable" / (name + ext)).is_file(): return True
+            if next(root.rglob(name + ext), None) is not None: return True
+    return False
+
+def parse(path):
+    cfg = configparser.ConfigParser(interpolation=None, strict=False)
+    cfg.optionxform = str
+    try:
+        cfg.read(path, encoding="utf-8")
+        sec = cfg["Desktop Entry"]
+        return sec.get("Icon", "").strip(), sec.get("Name", path.stem)
+    except (KeyError, configparser.Error, OSError):
+        return "", path.stem
+
+def main():
+    failures, fallback, themed = [], [], []
+    for icon in REQUIRED:
+        if not has_icon(PRIMARY, icon): failures.append("Missing required Zenova artwork: " + icon)
+    for root in PRIMARY:
+        index = root / "index.theme"
+        if index.exists() and "Inherits=Adwaita,hicolor" not in index.read_text(errors="replace"):
+            failures.append(root.name + " must inherit only Adwaita,hicolor")
+    for desktop in sorted(APP_ROOT.rglob("*.desktop")):
+        icon, name = parse(desktop)
+        if not icon:
+            failures.append(desktop.name + ": missing Icon= entry")
+        elif has_icon(PRIMARY, icon):
+            themed.append((desktop.name, name, icon))
+        elif has_icon(SECONDARY, icon):
+            fallback.append((desktop.name, name, icon))
+        else:
+            failures.append(f"{desktop.name}: '{icon}' missing from WhiteSur and Adwaita")
+    report = ["Zenova icon audit", f"Desktop entries checked: {len(themed)+len(fallback)+len(failures)}",
+              f"WhiteSur: {len(themed)}", f"Adwaita fallbacks: {len(fallback)}", "",
+              "[WHITE SUR]"] + ["\t".join(x) for x in themed] + ["", "[ADWAITA FALLBACK - THIRD-PARTY REVIEW]"] + ["\t".join(x) for x in fallback] + ["", "[FAILURES]"] + failures
+    out = Path(os.environ.get("ZENOVA_ICON_REPORT", "artifacts/icon-audit.txt"))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(report) + "\n", encoding="utf-8")
+    print("\n".join(report))
+    return 1 if failures else 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
