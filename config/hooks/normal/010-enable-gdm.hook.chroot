@@ -18,6 +18,7 @@ install -d "/usr/share/gnome-shell/extensions/$EXTENSION_UUID"
 cp -a "$extension_source"/. "/usr/share/gnome-shell/extensions/$EXTENSION_UUID/"
 glib-compile-schemas "/usr/share/gnome-shell/extensions/$EXTENSION_UUID/schemas"
 
+chmod 0755 /usr/local/bin/zenova-install-icon-theme /usr/local/bin/zenova-launchpad
 /usr/local/bin/zenova-install-icon-theme
 
 systemctl enable gdm3.service
