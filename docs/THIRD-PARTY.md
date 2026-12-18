@@ -6,7 +6,7 @@ Zenova includes the following third-party visual assets. Their upstream notices 
 
 - Project: https://github.com/vinceliuice/WhiteSur-icon-theme
 - Pinned upstream release: 2026-09-10
-- Immutable upstream commit: 73d8040da51a9ed74e47c7366e7e9ff437601a5c (GitHub verified commit)
+- Immutable upstream commit: 73d8040da51a9ed74e47c7366e7e9ff437601a5c
 - Licence: GNU General Public License, version 3 (GPL-3.0).
 - Build archive: SourceForge mirror of the 2026-09-10 upstream source archive.
 - SHA-256: 4138dbfcaed118b2d5550e22a24a2b36eca51ab3573bcf178449ebf9f4ce1f85.
