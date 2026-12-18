@@ -190,14 +190,29 @@ need("live-build enables BIOS Syslinux and UEFI GRUB",
 need("live ISO requires signed UEFI boot files",
      "--uefi-secure-boot enable" in bootcfg,
      "enable signed Shim/GRUB for the live ISO in config/auto/config")
+need("live ISO disables the Debian installer menu",
+     "--debian-installer false" in bootcfg,
+     "disable the separate Debian installer menu in config/auto/config")
+need("live ISO uses quiet splash",
+     "quiet splash" in bootcfg,
+     "add quiet splash to --bootappend-live in config/auto/config")
+
 grub_menu = text("config/bootloaders/grub-pc/grub.cfg")
-need("UEFI/GRUB live menu auto-boots and retains a hidden recovery menu",
-     "set timeout=0" in grub_menu and "set timeout_style=hidden" in grub_menu,
-     "set hidden GRUB menu with zero timeout in config/bootloaders/grub-pc/grub.cfg")
-isolinux_menu = text("config/bootloaders/isolinux/isolinux.cfg")
-need("BIOS/Syslinux live menu auto-boots quickly",
-     "timeout 1" in isolinux_menu and "prompt 0" in isolinux_menu,
-     "set a one-tenth-second Syslinux timeout in config/bootloaders/isolinux/isolinux.cfg")
+need("GRUB hides the menu after loading live-build defaults",
+     "source /boot/grub/config.cfg" in grub_menu
+     and grub_menu.index("source /boot/grub/config.cfg") < grub_menu.index("set timeout=0")
+     and "set timeout_style=hidden" in grub_menu,
+     "source config.cfg before applying hidden zero-timeout settings")
+need("GRUB keeps the generated live entry",
+     "LINUX_LIVE" in grub_menu,
+     "retain the LINUX_LIVE placeholder in config/bootloaders/grub-pc/grub.cfg")
+
+for menu_path in ("config/bootloaders/isolinux/isolinux.cfg",
+                  "config/bootloaders/syslinux/syslinux.cfg"):
+    menu = text(menu_path)
+    need(f"{menu_path} auto-boots quickly with a recovery key window",
+         "timeout 1" in menu and "prompt 0" in menu,
+         f"set Syslinux timeout 1 and prompt 0 in {menu_path}")
 
 if failures:
     for failure in failures:

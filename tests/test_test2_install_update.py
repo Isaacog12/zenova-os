@@ -89,12 +89,14 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
     def test_live_boot_menus_auto_boot_with_recovery_key_window(self):
         grub = self.read("config/bootloaders/grub-pc/grub.cfg")
         isolinux = self.read("config/bootloaders/isolinux/isolinux.cfg")
-        self.assertIn("set timeout=0", grub)
+        syslinux = self.read("config/bootloaders/syslinux/syslinux.cfg")
+        self.assertLess(grub.index("source /boot/grub/config.cfg"), grub.index("set timeout=0"))
         self.assertIn("set timeout_style=hidden", grub)
         self.assertIn("timeout 1", isolinux)
+        self.assertIn("timeout 1", syslinux)
         self.assertIn("LINUX_LIVE", grub)
 
-    def test_efi_wrapper_relabels_entry_and_copies_signed_files_to_selected_esp(self):
+    def test_efi_wrapper_relabels_entry_without_touching_a_disk(self):
         wrapper = ROOT / "config/includes.chroot/usr/local/sbin/zenova-efibootmgr"
         with tempfile.TemporaryDirectory() as temp:
             temp = Path(temp)
@@ -105,7 +107,6 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
             env = os.environ.copy()
             env["ZENOVA_EFIBOOTMGR_REAL"] = str(fake)
             env["ARGS_OUT"] = str(args_out)
-            # No loader path: test the label rewrite without any disk or ESP writes.
             subprocess.run(
                 ["bash", str(wrapper), "-c", "-w", "-L", "debian", "-d", "/dev/vda", "-p", "1"],
                 check=True, env=env, capture_output=True, text=True,
