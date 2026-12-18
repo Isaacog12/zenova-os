@@ -5,6 +5,8 @@ from pathlib import Path
 
 ICON_ROOT = Path(os.environ.get("ZENOVA_ICON_ROOT", "/usr/share/icons"))
 APP_ROOT = Path(os.environ.get("ZENOVA_APP_ROOT", "/usr/share/applications"))
+EXTRA_APP_ROOTS = [Path(p) for p in os.environ.get("ZENOVA_EXTRA_APP_ROOTS", "").split(os.pathsep) if p]
+APP_ROOTS = [APP_ROOT] + EXTRA_APP_ROOTS
 PRIMARY = [ICON_ROOT / "WhiteSur-dark", ICON_ROOT / "WhiteSur"]
 SECONDARY = [ICON_ROOT / "Adwaita", ICON_ROOT / "hicolor"]
 EXTS = (".svg", ".png", ".xpm")
@@ -58,7 +60,8 @@ def main():
         index = root / "index.theme"
         if index.exists() and "Inherits=Adwaita,hicolor" not in index.read_text(errors="replace"):
             failures.append(root.name + " must inherit only Adwaita,hicolor")
-    for desktop in sorted(APP_ROOT.rglob("*.desktop")):
+    desktop_files = sorted({desktop for root in APP_ROOTS if root.is_dir() for desktop in root.rglob("*.desktop")})
+    for desktop in desktop_files:
         checked += 1
         icon, name = parse(desktop)
         if not icon:
