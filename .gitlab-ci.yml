@@ -1,9 +1,12 @@
+
 stages:
   - validate
+  - build
 
 variables:
   DEBIAN_FRONTEND: noninteractive
   GIT_DEPTH: "1"
+  LB_DEBIAN_SUITE: "trixie"
 
 default:
   image: debian:trixie-slim
@@ -44,5 +47,85 @@ lint-and-validate:
         else
           echo "| Static source validation and unit tests | MISSING — inspect failure | artifacts/validation.log |"
         fi
-        echo "| Runtime installer, dual boot, updates and desktop screenshots | MISSING — later stages | QEMU evidence not yet produced |"
+        echo "| Runtime installer, dual boot, updates and desktop screenshots | MISSING — QEMU acceptance has not run | QEMU acceptance job |"
       } > stage-a-summary.md
+
+build-iso:
+  stage: build
+  timeout: 120m
+  needs:
+    - job: lint-and-validate
+      artifacts: false
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "test-2-copy"'
+      when: on_success
+    - when: never
+  before_script:
+    - apt-get update -qq
+    - |
+      apt-get install -y --no-install-recommends \
+        live-build debootstrap squashfs-tools xorriso git \
+        dosfstools ntfs-3g parted util-linux python3-yaml \
+        ca-certificates
+  script:
+    - |
+      set -Eeuo pipefail
+
+      echo "== Zenova ISO build =="
+      echo "Branch: ${CI_COMMIT_REF_NAME}"
+      echo "Commit: ${CI_COMMIT_SHA}"
+
+      . .zenova-ci.env
+      test "${ZENOVA_BRANCH}" = "${CI_COMMIT_REF_NAME}"
+      test "${ZENOVA_DEBIAN_SUITE}" = "${LB_DEBIAN_SUITE}"
+      test "${ZENOVA_ARCH}" = "amd64"
+
+      mkdir -p artifacts/iso
+
+      # Remove stale Live-build state and cached package indexes.
+      lb clean --purge || true
+      rm -rf cache chroot binary
+
+      # Generate configuration from config/auto/config.
+      lb config
+
+      echo "== Verify generated configuration =="
+      test -f config/common
+
+      if ! grep -Fq 'trixie' config/common; then
+        echo "ERROR: Live-build did not select Debian trixie."
+        grep -n 'LB_DISTRIBUTION' config/common || true
+        exit 1
+      fi
+
+      if ! grep -Fq 'non-free-firmware' config/common; then
+        echo "ERROR: non-free-firmware repository component is missing."
+        grep -n 'LB_ARCHIVE_AREAS' config/common || true
+        exit 1
+      fi
+
+      echo "== Build ISO =="
+      lb build 2>&1 | tee artifacts/iso/live-build.log
+
+      ISO="$(find "$CI_PROJECT_DIR" -maxdepth 3 -type f -name '*.iso' ! -path '*/artifacts/*' -print -quit)"
+      test -n "$ISO"
+      test -s "$ISO"
+
+      bash scripts/audit-iso-icons.sh "$ISO" 2>&1 | tee artifacts/iso/icon-audit.log
+      cp "$ISO" artifacts/iso/zenova-production.iso
+      sha256sum artifacts/iso/zenova-production.iso | tee artifacts/iso/SHA256SUMS
+
+      {
+        echo "# Zenova ISO build"
+        echo
+        echo "- Branch: ${CI_COMMIT_REF_NAME}"
+        echo "- Commit: ${CI_COMMIT_SHA}"
+        echo "- Debian suite: ${LB_DEBIAN_SUITE}"
+        echo "- ISO: zenova-production.iso"
+        echo "- QEMU acceptance: NOT RUN by this build job."
+      } > artifacts/iso/build-summary.md
+  artifacts:
+    when: on_success
+    expire_in: 7 days
+    paths:
+      - artifacts/iso/
