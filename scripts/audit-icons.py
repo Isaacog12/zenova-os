@@ -8,10 +8,10 @@ APP_ROOT = Path(os.environ.get("ZENOVA_APP_ROOT", "/usr/share/applications"))
 PRIMARY = [ICON_ROOT / "WhiteSur-dark", ICON_ROOT / "WhiteSur"]
 SECONDARY = [ICON_ROOT / "Adwaita", ICON_ROOT / "hicolor"]
 EXTS = (".svg", ".png", ".xpm")
-MANDATORY_NAMES = ("files", "browser", "firefox", "terminal", "settings", "software", "launchpad", "control centre", "control center")
+MANDATORY_NAMES = ("files", "browser", "firefox", "terminal", "settings", "software", "launchpad", "install zenova", "control centre", "control center")
 GENERIC_GLYPH_NAMES = {"application-x-executable", "application-default-icon", "image-missing", "unknown", "text-x-generic", "text-plain"}
 REQUIRED = ("zenova-files","zenova-browser","zenova-terminal","zenova-settings",
-            "zenova-software","zenova-launchpad","zenova-control-center",
+            "zenova-software","zenova-launchpad","zenova-control-center","zenova-installer",
             "zenova-trash-empty","zenova-trash-full")
 REQUIRED_PLACES = ("user-trash.svg", "user-trash-full.svg", "folder.svg")
 REQUIRED_STATUS = ("network-wireless-signal-excellent-symbolic", "battery-level-100-symbolic",
