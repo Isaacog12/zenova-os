@@ -163,6 +163,7 @@ boot_vm() {
   local mode="$1" code="$2" vars_template="$3"
   local vars="$ART/ovmf-$mode-vars.fd"
   local monitor="$ART/monitor-$mode.sock" screenshot="$ART/boot-$mode.ppm" serial="$ART/serial-$mode.log"
+  local dockshot="$ART/dock-$mode.ppm" launchshot="$ART/launchpad-$mode.ppm" filesshot="$ART/files-sidebar-$mode.ppm"
   cp "$vars_template" "$vars"
   rm -f "$monitor" "$screenshot" "$serial"
   echo "===== QEMU live ISO boot: Secure Boot $mode ====="
@@ -185,16 +186,32 @@ boot_vm() {
   [[ -S "$monitor" ]] || fail "QEMU monitor did not become available for Secure Boot $mode."
   sleep 180
   kill -0 "$pid" 2>/dev/null || fail "QEMU exited during live boot for Secure Boot $mode."
-  python3 - "$monitor" "$screenshot" <<'PY'
+  python3 - "$monitor" "$screenshot" "$dockshot" "$launchshot" "$filesshot" <<'PY'
 import socket, sys, time
 sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
 sock.settimeout(5)
 sock.connect(sys.argv[1])
 time.sleep(.5)
-sock.recv(65536)
-sock.sendall(("screendump " + sys.argv[2] + "\n").encode())
-time.sleep(3)
-sock.sendall(b"quit\n")
+try:
+    sock.recv(65536)
+except TimeoutError:
+    pass
+def command(value, delay=2):
+    sock.sendall((value + "\n").encode())
+    time.sleep(delay)
+command("screendump " + sys.argv[2], 3)
+command("sendkey alt-f4", 3)
+command("mouse_move 512 767 0", 3)
+command("screendump " + sys.argv[3], 3)
+command("sendkey super+a", 12)
+command("screendump " + sys.argv[4], 3)
+command("sendkey esc", 2)
+command("sendkey super", 2)
+for key in ("f", "i", "l", "e", "s"):
+    command("sendkey " + key, .25)
+command("sendkey ret", 15)
+command("screendump " + sys.argv[5], 3)
+command("quit", 1)
 sock.close()
 PY
   wait "$pid" || true
@@ -211,6 +228,18 @@ PY
   tesseract "$screenshot" "$ART/boot-$mode" >/dev/null 2>&1 || fail "Could not OCR the QEMU screen for Secure Boot $mode."
   grep -Eiq "Install Zenova|Choose where Zenova should be installed|Free space" "$ART/boot-$mode.txt" || fail "The Zenova live installer UI was not visible in the Secure Boot $mode VM screenshot."
   echo "PASS: Zenova live installer UI detected with Secure Boot $mode."
+  for shot in "$dockshot" "$launchshot" "$filesshot"; do
+    [[ -s "$shot" ]] || fail "Missing desktop icon acceptance screenshot: $shot"
+  done
+  tesseract "$launchshot" "$ART/launchpad-$mode" >/dev/null 2>&1 || fail "Could not OCR Launchpad screenshot for Secure Boot $mode."
+  grep -Eiq "Files" "$ART/launchpad-$mode.txt" || fail "Launchpad screenshot is missing the Files app label."
+  grep -Eiq "Terminal" "$ART/launchpad-$mode.txt" || fail "Launchpad screenshot is missing the Terminal app label."
+  grep -Eiq "Settings" "$ART/launchpad-$mode.txt" || fail "Launchpad screenshot is missing the Settings app label."
+  grep -Eiq "Software" "$ART/launchpad-$mode.txt" || fail "Launchpad screenshot is missing the Software app label."
+  tesseract "$filesshot" "$ART/files-sidebar-$mode" >/dev/null 2>&1 || fail "Could not OCR Files sidebar screenshot for Secure Boot $mode."
+  grep -Eiq "Home" "$ART/files-sidebar-$mode.txt" || fail "Files sidebar screenshot is missing Home."
+  grep -Eiq "Trash" "$ART/files-sidebar-$mode.txt" || fail "Files sidebar screenshot is missing Trash."
+  echo "PASS: dock, Launchpad and Files sidebar screenshots captured for Secure Boot $mode."
 }
 
 boot_vm on "$SECURE_CODE" "$SECURE_VARS"
