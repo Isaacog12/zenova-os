@@ -20,6 +20,11 @@ jobs:
         with:
           ref: ${{ github.ref_name }}
 
+      - name: Reclaim runner space for the live-build chroot
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost
+          df -h
+
       - name: Install live-build, filesystem and QEMU dependencies
         run: |
           sudo apt-get update
