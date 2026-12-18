@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   qemu-acceptance:
-    name: 500 GiB dual-boot disk and Secure Boot matrix
+    name: 500 GB dual-boot disk and Secure Boot matrix
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
@@ -43,7 +43,7 @@ jobs:
           test -n "$ISO" && test -s "$ISO"
           echo "ZENOVA_ISO=$ISO" >> "$GITHUB_ENV"
 
-      - name: Run 500 GiB QEMU preservation and Secure Boot acceptance
+      - name: Run 500 GB QEMU preservation and Secure Boot acceptance
         run: |
           sudo bash scripts/qemu-acceptance.sh "$ZENOVA_ISO"
 
