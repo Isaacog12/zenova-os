@@ -9,10 +9,20 @@ from zenova_storage import inspect_disks
 
 log = Path("/home/zenova/zenova-qemu-acceptance.log")
 log.parent.mkdir(parents=True, exist_ok=True)
+try:
+    serial = open("/dev/ttyS0", "w", buffering=1, encoding="utf-8")
+except OSError:
+    serial = None
+
 def record(value):
     with log.open("a", encoding="utf-8") as stream:
         stream.write(str(value) + "\n")
     print(value, flush=True)
+    if serial is not None:
+        try:
+            serial.write(str(value) + "\\n")
+        except OSError:
+            pass
 
 try:
     record("ZENOVA_QEMU_ACCEPTANCE_BEGIN")
@@ -34,9 +44,15 @@ try:
     if prep.returncode:
         raise RuntimeError("Safe partition preparation failed: " + str(prep.returncode))
     record("Starting unattended Calamares install.")
-    result = subprocess.run(["pkexec", "/usr/bin/calamares", "-c", "/etc/calamares-acceptance"], text=True, capture_output=True, timeout=2400)
-    record(result.stdout)
-    record(result.stderr)
+    result = subprocess.Popen(["pkexec", "/usr/bin/calamares", "-c", "/etc/calamares-acceptance"], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=1)
+    try:
+        output, _ = result.communicate(timeout=2400)
+    except subprocess.TimeoutExpired:
+        result.kill()
+        output, _ = result.communicate()
+        record(output)
+        raise RuntimeError("Calamares exceeded the 40-minute acceptance timeout.")
+    record(output)
     if result.returncode:
         raise RuntimeError("Calamares returned " + str(result.returncode))
     record("ZENOVA_QEMU_ACCEPTANCE_INSTALL_OK")
