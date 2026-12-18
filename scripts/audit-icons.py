@@ -13,6 +13,7 @@ GENERIC_GLYPH_NAMES = {"application-x-executable", "application-default-icon", "
 REQUIRED = ("zenova-files","zenova-browser","zenova-terminal","zenova-settings",
             "zenova-software","zenova-launchpad","zenova-control-center",
             "zenova-trash-empty","zenova-trash-full")
+REQUIRED_PLACES = ("user-trash.svg", "user-trash-full.svg", "folder.svg")
 REQUIRED_STATUS = ("network-wireless-signal-excellent-symbolic", "battery-level-100-symbolic",
                    "audio-volume-high-symbolic", "audio-volume-muted-symbolic",
                    "settings-symbolic", "bluetooth-active-symbolic",
@@ -43,6 +44,11 @@ def main():
     checked = 0
     for icon in REQUIRED:
         if not has_icon(PRIMARY, icon): failures.append("Missing required Zenova artwork: " + icon)
+    for icon in REQUIRED_PLACES:
+        if not any((root / "places" / "scalable" / icon).is_file() for root in PRIMARY):
+            failures.append("Missing themed file-manager place icon: " + icon)
+    if not (ICON_ROOT / "WhiteSur-cursors" / "cursors").is_dir():
+        failures.append("WhiteSur cursor theme is missing or incomplete")
     for icon in REQUIRED_STATUS:
         if not any((root / "status" / "symbolic" / (icon + ".svg")).is_file() for root in PRIMARY):
             failures.append("Missing themed system indicator/control-centre icon: " + icon)
