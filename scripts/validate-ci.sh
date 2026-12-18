@@ -15,7 +15,7 @@ if [[ -n "$CURRENT_BRANCH" && "$CURRENT_BRANCH" != "$ZENOVA_BRANCH" ]]; then
 fi
 
 mkdir -p artifacts
-for script in scripts/check-build-host.sh scripts/verify-checksum.sh scripts/validate-desktop.sh scripts/validate-security.sh scripts/validate-installer.sh scripts/install-windows-compat.sh scripts/install-android-compat.sh scripts/zenova-hardware-report.sh scripts/diagnose-live-build-runner.sh scripts/collect-failure.sh scripts/validate-ci.sh scripts/qemu-acceptance.sh; do
+for script in scripts/check-build-host.sh scripts/verify-checksum.sh scripts/validate-desktop.sh scripts/validate-security.sh scripts/validate-installer.sh scripts/install-windows-compat.sh scripts/install-android-compat.sh scripts/zenova-hardware-report.sh scripts/diagnose-live-build-runner.sh scripts/collect-failure.sh scripts/validate-ci.sh scripts/qemu-acceptance.sh scripts/install-whitesur-icons.sh; do
   [[ -s "$script" ]] || fail "required script $script" "$script"
   bash -n "$script" || fail "shell syntax in $script" "$script"
 done
@@ -30,11 +30,14 @@ python3 -c 'import yaml' || fail "PyYAML dependency" "install python3-yaml"
 bash scripts/validate-desktop.sh || fail "GNOME desktop static validation" "scripts/validate-desktop.sh"
 bash scripts/validate-security.sh || fail "security baseline validation" "scripts/validate-security.sh"
 bash scripts/validate-installer.sh || fail "Calamares/UEFI/free-space validation" "scripts/validate-installer.sh"
+python3 -m py_compile scripts/audit-icons.py || fail "icon audit Python syntax" "scripts/audit-icons.py"
 python3 -m compileall -q installer scripts config/includes.chroot/usr/lib/zenova config/includes.chroot/usr/local/share/zenova tests || fail "Python syntax validation" "installer/, scripts/, config/includes.chroot/usr/lib/zenova/, tests/"
 python3 -m py_compile installer/zenova-partition-prepare || fail "partition helper Python syntax" "installer/zenova-partition-prepare"
 cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py || fail "installer storage source parity" "installer/storage.py and installed storage.py"
 cmp installer/zenova_storage.py config/includes.chroot/usr/local/share/zenova/zenova_storage.py || fail "guided storage source parity" "installer/zenova_storage.py and live image copy"
 cmp installer/zenova_disk_picker.py config/includes.chroot/usr/local/share/zenova/zenova_disk_picker.py || fail "disk picker source parity" "installer/zenova_disk_picker.py and live image copy"
+cmp scripts/install-whitesur-icons.sh config/includes.chroot/usr/local/bin/zenova-install-icon-theme || fail "WhiteSur installer source parity" "scripts/install-whitesur-icons.sh and live image copy"
+bash scripts/validate-icons.sh || fail "WhiteSur icon theme static validation" "scripts/validate-icons.sh"
 cmp installer/zenova-partition-prepare config/includes.chroot/usr/local/share/zenova/zenova-partition-prepare || fail "partition helper source parity" "installer/zenova-partition-prepare and live image copy"
 cmp installer/calamares-zenova-partition/main.py config/includes.chroot/usr/local/share/zenova/calamares-zenova-partition/main.py || fail "Calamares job source parity" "Calamares module source and live image copy"
 cmp installer/calamares-zenova-partition/module.desc config/includes.chroot/usr/local/share/zenova/calamares-zenova-partition/module.desc || fail "Calamares module descriptor parity" "module.desc and live image copy"
