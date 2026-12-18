@@ -97,7 +97,7 @@ class GuidedStorageTests(unittest.TestCase):
         with patch.object(storage, "_get_disk", return_value=self.node), \
              patch.object(storage, "_assert_safe_disk",
                           return_value=("gpt", self.before, [overlap], self.esp, 512)), \
-             patch.object(storage, "_require_esp_capacity", return_value=20 * 1024**2), \
+             patch.object(storage, "_require_esp_capacity", return_value=40 * 1024**2), \
              patch.object(storage, "command") as run:
             with self.assertRaises(storage.StorageError):
                 storage.prepare_free_space(self.disk, overlap["start"], overlap["end"])
