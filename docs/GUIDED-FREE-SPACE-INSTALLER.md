@@ -26,7 +26,8 @@ The automatic helper refuses to proceed when:
 - The selected sector range overlaps any existing partition.
 - Any existing partition's path, start, size, PARTUUID, partition type, filesystem type, filesystem UUID or mountpoints differ from the pre-write snapshot.
 - The new partition is not exactly the selected sector range.
-- The existing EFI System Partition has less than 16 MiB free, or its available space cannot be measured safely. This check happens before the first partition-table write.\n- The new root filesystem or existing EFI filesystem fails verification.
+- The existing EFI System Partition has less than 16 MiB free, or its available space cannot be measured safely. This check happens before the first partition-table write.
+- The new root filesystem or existing EFI filesystem fails verification.
 
 The only partition-table write in the guided path is `parted mkpart` for the new partition. The only filesystem-formatting command is `mkfs.ext4` against that newly discovered partition device. There is no command to format, delete, move or resize an existing partition, and no command to format the EFI partition.
 
