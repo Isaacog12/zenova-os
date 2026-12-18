@@ -100,7 +100,7 @@ for sudoers_file in sudoers_files:
         continue
     for line_number, raw_line in enumerate(lines, start=1):
         active_line = raw_line.split("#", 1)[0]
-        if re.search(r"\\bNOPASSWD\\s*:", active_line, re.IGNORECASE):
+        if re.search(r"\bNOPASSWD\s*:", active_line, re.IGNORECASE):
             active_nopasswd.append(
                 f"{sudoers_file.relative_to(root)}:{line_number}: {active_line.strip()}"
             )
