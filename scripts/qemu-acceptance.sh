@@ -5,11 +5,13 @@
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ISO="${1:-}"
+ACCEPTANCE_ISO="${2:-$ISO}"
 ART="$ROOT/artifacts/qemu-acceptance"
 mkdir -p "$ART"
 exec > >(tee "$ART/acceptance.log") 2>&1
 fail() { echo "FAIL: $*" >&2; exit 1; }
-[[ -s "$ISO" ]] || fail "Pass the built Zenova ISO as the first argument."
+[[ -s "$ISO" ]] || fail "Pass the built production Zenova ISO as the first argument."
+[[ -s "$ACCEPTANCE_ISO" ]] || fail "Pass the test-only Calamares acceptance ISO as the second argument."
 for cmd in qemu-system-x86_64 qemu-img losetup parted mkfs.fat mkfs.ntfs sha256sum python3 mount umount tesseract; do
   command -v "$cmd" >/dev/null 2>&1 || fail "Missing required command: $cmd"
 done
@@ -256,5 +258,6 @@ verify_manifest "$ESP_MNT" "$ART/esp.before.sha256" "$ART/esp.after-qemu.sha256"
 unmount_esp "$ESP_MNT"
 losetup -d "$LOOP"
 echo "PASS: NTFS and pre-existing EFI files remain unchanged after both QEMU boot modes."
+sudo bash "$ROOT/scripts/qemu-installed-acceptance.sh" "$ACCEPTANCE_ISO" "$ART"
 echo "ACCEPTANCE_RESULT=PASS"
-echo "NOTE: This job tests the guided partition transaction and live-ISO Secure Boot boot matrix. It does not claim a completed Calamares OS installation or prove the installed GRUB handoff; that remains a separate end-to-end test."
+echo "PASS: full Calamares install, installed-disk Secure Boot boots, EFI/fstab and preservation checks completed."
