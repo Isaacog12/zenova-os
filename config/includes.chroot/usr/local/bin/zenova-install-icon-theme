@@ -50,6 +50,7 @@ for theme in /usr/share/icons/WhiteSur /usr/share/icons/WhiteSur-dark /usr/share
   write_app_icon "$theme/apps/scalable/zenova-settings.svg" "M64 30v10 M64 88v10 M30 64h10 M88 64h10 M40 40l8 8 M80 80l8 8 M88 40l-8 8 M48 80l-8 8 M64 48a16 16 0 1 0 0 32a16 16 0 1 0 0-32"
   write_app_icon "$theme/apps/scalable/zenova-software.svg" "M39 48h50l-5 49H44z M48 48c0-22 32-22 32 0 M64 62v20 M54 72h20"
   write_app_icon "$theme/apps/scalable/zenova-launchpad.svg" "M35 35h17v17H35z M56 35h17v17H56z M77 35h17v17H77z M35 56h17v17H35z M56 56h17v17H56z M77 56h17v17H77z M35 77h17v17H35z M56 77h17v17H56z M77 77h17v17H77z"
+  write_app_icon "$theme/apps/scalable/zenova-installer.svg" "M34 42h60v47H34z M45 42V32h38v10 M52 57h24 M52 70h24 M64 89v12 M51 101h26"
   write_app_icon "$theme/apps/scalable/zenova-control-center.svg" "M32 42h64 M32 64h64 M32 86h64 M50 42a7 7 0 1 0 0 .1 M78 64a7 7 0 1 0 0 .1 M58 86a7 7 0 1 0 0 .1"
   write_app_icon "$theme/apps/scalable/zenova-trash-empty.svg" "M39 43h50l-4 54H43z M34 34h60 M51 34v-7h26v7 M53 53v31 M75 53v31"
   write_app_icon "$theme/apps/scalable/zenova-trash-full.svg" "M39 43h50l-4 54H43z M34 34h60 M51 34v-7h26v7 M53 53v31 M75 53v31 M48 64h32"
