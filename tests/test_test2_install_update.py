@@ -170,11 +170,11 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
             )
             args = grub_args.read_text().splitlines()
             self.assertIn("--uefi-secure-boot", args)
-            self.assertTrue((esp / "EFI" / "Zenova").is_dir())
+            self.assertTrue((esp / "EFI" / "debian").is_dir())
             final_state = state.read_text()
             self.assertIn("Windows Boot Manager", final_state)
             self.assertIn("Zenova", final_state)
-            self.assertIn("File(" + slash + "EFI" + slash + "Zenova" + slash + "shimx64.efi)", final_state)
+            self.assertIn("File(" + slash + "EFI" + slash + "debian" + slash + "shimx64.efi)", final_state)
             self.assertEqual(windows_file.read_bytes(), b"unchanged Windows boot file")
 
     def test_installer_validator_is_wired_into_ci(self):
