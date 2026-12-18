@@ -1,6 +1,5 @@
 #!/bin/sh
-# Enable GNOME Display Manager, install a pinned GPL-3.0 dock extension,
-# and enable baseline security services.
+# Enable GNOME, fetch the pinned dock extension, and configure live-only setup.
 set -eu
 
 EXTENSION_UUID="dash2dock-lite@icedman.github.com"
@@ -23,3 +22,15 @@ systemctl enable gdm3.service
 systemctl enable apparmor.service
 systemctl enable firewalld.service
 dconf update
+
+# The live-config boot parameter creates this user before GDM starts.
+GDM_CONF="/etc/gdm3/daemon.conf"
+install -d /etc/gdm3
+touch "$GDM_CONF"
+if ! grep -q '^\[daemon\]$' "$GDM_CONF"; then
+  printf '\n[daemon]\n' >> "$GDM_CONF"
+fi
+sed -i -e '/^[[:space:]#]*AutomaticLoginEnable[[:space:]]*=/d' \
+       -e '/^[[:space:]#]*AutomaticLogin[[:space:]]*=/d' "$GDM_CONF"
+sed -i '/^\[daemon\]$/a AutomaticLoginEnable=True\nAutomaticLogin=zenova' "$GDM_CONF"
+chmod 0755 /usr/local/sbin/zenova-efibootmgr

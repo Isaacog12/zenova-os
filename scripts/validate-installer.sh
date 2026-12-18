@@ -1,63 +1,218 @@
 #!/usr/bin/env bash
-# Static checks for the Calamares installer and UEFI dual-boot configuration.
+# Validate the real Calamares configuration and safe UEFI install contract.
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 python3 - <<'PY'
 from pathlib import Path
 import sys
+import yaml
 
-root = Path(".")
 failures = []
-def read(path):
-    p = root / path
+checks = 0
+def need(label, condition, fix):
+    global checks
+    checks += 1
+    if not condition:
+        failures.append(f"{label}. Fix: {fix}")
+
+def text(path):
+    p = Path(path)
     if not p.is_file():
-        failures.append(f"missing required file: {path}")
+        failures.append(f"missing required file {path}")
         return ""
-    return p.read_text()
+    return p.read_text(encoding="utf-8")
 
-branding = read("config/includes.chroot/etc/calamares/branding/zenova/branding.desc")
-slide = read("config/includes.chroot/etc/calamares/branding/zenova/show.qml")
-settings = read("config/includes.chroot/etc/calamares/settings.conf")
-mount = read("config/includes.chroot/etc/calamares/modules/mount.conf")
-partition = read("config/includes.chroot/etc/calamares/modules/partition.conf")
-bootloader = read("config/includes.chroot/etc/calamares/modules/bootloader.conf")
-launcher = read("config/includes.chroot/usr/share/applications/zenova-installer.desktop")
-packages = read("config/package-lists/zenova-desktop.list.chroot")
-osprobe = read("config/includes.chroot/etc/default/grub.d/zenova-os-prober.cfg")
+def config(path):
+    raw = text(path)
+    if not raw:
+        return {}
+    try:
+        value = yaml.safe_load(raw)
+        if not isinstance(value, dict):
+            failures.append(f"{path} must contain a YAML mapping")
+            return {}
+        return value
+    except yaml.YAMLError as exc:
+        failures.append(f"invalid YAML in {path}: {exc}")
+        return {}
 
-for key in ('slideshow: "show.qml"', "slideshowAPI: 2"):
-    if key not in branding: failures.append(f"Calamares branding missing {key}")
-if "Presentation {" not in slide or "centeredText:" not in slide:
-    failures.append("Calamares slideshow is not a valid Zenova presentation")
+settings_path = "config/includes.chroot/etc/calamares/settings.conf"
+partition_path = "config/includes.chroot/etc/calamares/modules/partition.conf"
+mount_path = "config/includes.chroot/etc/calamares/modules/mount.conf"
+bootloader_path = "config/includes.chroot/etc/calamares/modules/bootloader.conf"
+branding_path = "config/includes.chroot/etc/calamares/branding/zenova/branding.desc"
+prepare_path = "config/includes.chroot/etc/calamares/modules/shellprocess-prepare-efi.conf"
+cleanup_path = "config/includes.chroot/etc/calamares/modules/shellprocess-cleanup.conf"
+settings = config(settings_path)
+partition = config(partition_path)
+mount = config(mount_path)
+bootloader = config(bootloader_path)
+branding = config(branding_path)
+prepare = config(prepare_path)
+cleanup = config(cleanup_path)
+
+packages_raw = text("config/package-lists/zenova-desktop.list.chroot")
+packages = {line.strip() for line in packages_raw.splitlines()
+            if line.strip() and not line.lstrip().startswith("#")}
 for package in ("calamares", "grub-efi-amd64", "grub-efi-amd64-bin",
                 "grub-efi-amd64-signed", "shim-signed", "efibootmgr", "os-prober"):
-    if f"\n{package}\n" not in f"\n{packages}\n":
-        failures.append(f"installer image package missing: {package}")
-for mountpoint in ("/proc", "/sys", "/dev", "/dev/pts", "/run", "/sys/firmware/efi/efivars"):
-    if f"mountPoint: {mountpoint}" not in mount:
-        failures.append(f"Calamares target mount missing: {mountpoint}")
-if mount.count("efi: true") != 1:
-    failures.append("efivarfs must have exactly one efi: true mount")
-for step in ("- partition", "- mount", "- unpackfs", "- fstab", "- initramfs", "- bootloader"):
-    if step not in settings: failures.append(f"Calamares execution sequence missing {step}")
-if settings.index("- mount") > settings.index("- unpackfs"):
-    failures.append("Calamares must mount target filesystems before unpackfs")
-if settings.index("- fstab") > settings.index("- initramfs"):
-    failures.append("Calamares must configure fstab before initramfs")
-if "mountPoint: /boot/efi" not in partition or "allowedFilesystemTypes: [fat32]" not in partition:
-    failures.append("EFI partition must mount at /boot/efi and use FAT32")
-if "efiBootLoader: grub" not in bootloader or "efiBootloaderId: debian" not in bootloader:
-    failures.append("UEFI bootloader must use GRUB with Debian's signed vendor path")
-if "installEFIFallback: false" not in bootloader:
-    failures.append("installer must not overwrite the existing EFI fallback loader")
-if "Exec=pkexec /usr/bin/calamares" not in launcher or "TryExec=/usr/bin/calamares" not in launcher:
-    failures.append("installer launcher must use the absolute Calamares path via pkexec")
-if "GRUB_DISABLE_OS_PROBER=false" not in osprobe:
-    failures.append("Windows dual-boot discovery must remain enabled")
+    need(f"installer image contains {package}", package in packages,
+         f"add {package} to config/package-lists/zenova-desktop.list.chroot")
+
+need("manual partitioning is available", partition.get("allowManualPartitioning") is True,
+     f"set allowManualPartitioning: true in {partition_path}")
+need("no destructive partition choice is preselected",
+     partition.get("initialPartitioningChoice") == "none",
+     f"set initialPartitioningChoice: none in {partition_path}")
+efi = partition.get("efi", {})
+need("existing EFI System Partition is mounted at /boot/efi",
+     isinstance(efi, dict) and efi.get("mountPoint") == "/boot/efi",
+     f"set efi.mountPoint: /boot/efi in {partition_path}")
+need("EFI minimum size is at least the UEFI minimum",
+     isinstance(efi, dict) and str(efi.get("minimumSize", "")) in {"32MiB", "32M", "32"},
+     f"set efi.minimumSize to 32MiB in {partition_path}")
+restrictions = partition.get("directoryFilesystemRestrictions", [])
+efi_restriction = any(
+    isinstance(item, dict) and item.get("mountpoint") == "efi"
+    and "fat32" in item.get("allowedFilesystemTypes", [])
+    for item in restrictions
+)
+need("EFI mountpoint is restricted to FAT32", efi_restriction,
+     f"restrict the efi mountpoint to fat32 in {partition_path}")
+
+need("UEFI installation uses the signed Shim path",
+     bootloader.get("efiBootLoader") == "sb-shim",
+     f"set efiBootLoader: sb-shim in {bootloader_path}")
+need("Debian signed GRUB vendor directory is preserved",
+     bootloader.get("efiBootloaderId") == "debian",
+     f"keep efiBootloaderId: debian in {bootloader_path}; Debian's signed GRUB expects EFI/debian")
+need("Calamares registers a Zenova-labelled UEFI entry through the wrapper",
+     bootloader.get("efiBootMgr") == "/usr/local/sbin/zenova-efibootmgr",
+     f"set efiBootMgr to the Zenova efibootmgr wrapper in {bootloader_path}")
+need("EFI fallback loader overwrite is disabled",
+     bootloader.get("installEFIFallback") is False,
+     f"set installEFIFallback: false in {bootloader_path}")
+
+sequence = settings.get("sequence", [])
+exec_steps = []
+for stage in sequence:
+    if isinstance(stage, dict) and isinstance(stage.get("exec"), list):
+        exec_steps.extend(stage["exec"])
+required = ["partition", "mount", "unpackfs", "fstab", "initramfs",
+            "shellprocess@prepare-efi", "bootloader", "shellprocess@cleanup", "umount"]
+positions = {name: exec_steps.index(name) for name in required if name in exec_steps}
+for name in required:
+    need(f"Calamares execution includes {name}", name in positions,
+         f"include {name} in the exec sequence in {settings_path}")
+for before, after in (("partition", "mount"), ("mount", "unpackfs"),
+                      ("unpackfs", "fstab"), ("fstab", "initramfs"),
+                      ("initramfs", "shellprocess@prepare-efi"),
+                      ("shellprocess@prepare-efi", "bootloader"),
+                      ("bootloader", "shellprocess@cleanup"),
+                      ("shellprocess@cleanup", "umount")):
+    need(f"Calamares runs {before} before {after}",
+         before in positions and after in positions and positions[before] < positions[after],
+         f"correct the exec order in {settings_path}")
+
+extra_mounts = mount.get("extraMounts", [])
+efivars = any(isinstance(item, dict) and item.get("mountPoint") == "/sys/firmware/efi/efivars"
+              and item.get("efi") is True for item in extra_mounts)
+need("efivarfs is mounted for UEFI bootloader registration", efivars,
+     f"add the efi-only efivarfs extraMount in {mount_path}")
+
+prepare_script = prepare.get("script", [])
+if isinstance(prepare_script, str):
+    prepare_script = [prepare_script]
+prepare_text = "\n".join(str(item) for item in prepare_script)
+need("EFI preparation runs inside the installed target",
+     prepare.get("dontChroot", False) is False,
+     f"set dontChroot: false in {prepare_path}")
+for expected in ("/boot/efi/EFI/debian", "/usr/lib/shim/shimx64.efi.signed",
+                 "/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed"):
+    need(f"EFI preparation handles {expected}", expected in prepare_text,
+         f"copy the signed EFI binary to /boot/efi/EFI/debian in {prepare_path}")
+
+cleanup_script = cleanup.get("script", [])
+if isinstance(cleanup_script, str):
+    cleanup_script = [cleanup_script]
+cleanup_text = "\n".join(str(item) for item in cleanup_script)
+need("Calamares cleanup runs inside the installed target",
+     cleanup.get("dontChroot", False) is False,
+     f"set dontChroot: false in {cleanup_path}")
+for path in ("/etc/xdg/autostart/zenova-installer.desktop",
+             "/etc/polkit-1/rules.d/49-zenova-live-installer.rules",
+             "/usr/local/sbin/zenova-efibootmgr"):
+    need(f"installed target removes live-only file {path}",
+         path in cleanup_text, f"remove {path} in {cleanup_path}")
+need("installed target removes live-session GDM autologin",
+     "AutomaticLoginEnable=True" in cleanup_text and "AutomaticLogin=zenova" in cleanup_text,
+     f"remove the live autologin settings in {cleanup_path}")
+
+wrapper_path = "config/includes.chroot/usr/local/sbin/zenova-efibootmgr"
+wrapper = text(wrapper_path)
+need("Zenova efibootmgr wrapper renames only the firmware label",
+     'args+=("Zenova")' in wrapper and '== "debian"' in wrapper,
+     f"preserve the debian EFI directory but set the NVRAM label to Zenova in {wrapper_path}")
+hook_path = "config/hooks/normal/010-enable-gdm.hook.chroot"
+hook = text(hook_path)
+need("live image enables GDM autologin for the live user",
+     "AutomaticLoginEnable=True" in hook and "AutomaticLogin=zenova" in hook,
+     f"configure live-only GDM autologin in {hook_path}")
+need("live image makes the EFI wrapper executable",
+     "chmod 0755 /usr/local/sbin/zenova-efibootmgr" in hook,
+     f"chmod the EFI wrapper in {hook_path}")
+
+autostart_path = "config/includes.chroot/etc/xdg/autostart/zenova-installer.desktop"
+autostart = text(autostart_path)
+need("GNOME session automatically launches Calamares",
+     "Exec=/usr/bin/pkexec /usr/bin/calamares" in autostart,
+     f"set the Calamares Exec line in {autostart_path}")
+polkit_path = "config/includes.chroot/etc/polkit-1/rules.d/49-zenova-live-installer.rules"
+polkit = text(polkit_path)
+need("passwordless authorization is restricted to the live user's Calamares launch",
+     'subject.user === "zenova"' in polkit and '"/usr/bin/calamares"' in polkit,
+     f"restrict the polkit rule to the Zenova live user and Calamares in {polkit_path}")
+
+launcher_path = "config/includes.chroot/usr/share/applications/zenova-installer.desktop"
+launcher = text(launcher_path)
+need("manual installer launcher uses pkexec", "Exec=pkexec /usr/bin/calamares" in launcher,
+     f"set the installer desktop Exec in {launcher_path}")
+need("Windows boot discovery remains enabled",
+     "GRUB_DISABLE_OS_PROBER=false" in text("config/includes.chroot/etc/default/grub.d/zenova-os-prober.cfg"),
+     "keep GRUB_DISABLE_OS_PROBER=false in the os-prober configuration")
+need("Calamares starts fullscreen",
+     branding.get("windowExpanding") == "fullscreen",
+     f"set windowExpanding: fullscreen in {branding_path}")
+
+slideshow = text("config/includes.chroot/etc/calamares/branding/zenova/show.qml")
+need("Calamares branding loads the Zenova slideshow",
+     branding.get("slideshow") == "show.qml" and branding.get("slideshowAPI") == 2,
+     f"configure slideshow and slideshowAPI in {branding_path}")
+need("Zenova slideshow contains a presentation",
+     "Presentation {" in slideshow and "centeredText:" in slideshow,
+     "provide a valid Calamares presentation in show.qml")
+
+bootcfg = text("config/auto/config")
+need("live-build enables BIOS Syslinux and UEFI GRUB",
+     '--bootloaders "syslinux,grub-efi"' in bootcfg,
+     "configure both live-build bootloaders in config/auto/config")
+need("live ISO requires signed UEFI boot files",
+     "--uefi-secure-boot enable" in bootcfg,
+     "enable signed Shim/GRUB for the live ISO in config/auto/config")
+grub_menu = text("config/bootloaders/grub-pc/grub.cfg")
+need("UEFI/GRUB live menu auto-boots and retains a hidden recovery menu",
+     "set timeout=0" in grub_menu and "set timeout_style=hidden" in grub_menu,
+     "set hidden GRUB menu with zero timeout in config/bootloaders/grub-pc/grub.cfg")
+isolinux_menu = text("config/bootloaders/isolinux/isolinux.cfg")
+need("BIOS/Syslinux live menu auto-boots quickly",
+     "timeout 1" in isolinux_menu and "prompt 0" in isolinux_menu,
+     "set a one-tenth-second Syslinux timeout in config/bootloaders/isolinux/isolinux.cfg")
 
 if failures:
-    for failure in failures: print(f"FAIL: {failure}", file=sys.stderr)
+    for failure in failures:
+        print(f"FAIL: {failure}", file=sys.stderr)
+    print(f"Installer checks: {checks}; failures: {len(failures)}", file=sys.stderr)
     raise SystemExit(1)
-print("Zenova installer configuration checks: OK")
+print(f"PASS: {checks} Calamares/UEFI/free-space configuration checks")
 PY

@@ -6,6 +6,8 @@ lb config noauto \
   --distribution trixie \
   --architectures amd64 \
   --binary-images iso-hybrid \
+  --bootloaders "syslinux,grub-efi" \
+  --uefi-secure-boot enable \
   --image-name zenova-live-amd64 \
   --checksums sha256 \
   --iso-application "Zenova OS" \
@@ -15,4 +17,4 @@ lb config noauto \
   --archive-areas "main contrib non-free non-free-firmware" \
   --firmware-chroot true \
   --apt-secure true \
-  --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor"
+  --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor quiet splash"

@@ -1,70 +1,99 @@
 #!/usr/bin/env bash
-# Validate Zenova's security baseline. Reports every failed assertion.
-set -uo pipefail
-
+# Validate the security baseline against the files actually shipped in Zenova.
+set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BASE="$ROOT/config/package-lists/zenova-base.list.chroot"
-BOOT="$ROOT/config/auto/config"
-GRUB_SECURITY="$ROOT/config/includes.chroot/etc/default/grub.d/10-zenova-security.cfg"
-UPDATES="$ROOT/config/includes.chroot/etc/apt/apt.conf.d/20auto-upgrades"
-POLICY="$ROOT/config/includes.chroot/etc/apt/apt.conf.d/52zenova-security-upgrades"
-SYSCTL="$ROOT/config/includes.chroot/etc/sysctl.d/90-zenova-hardening.conf"
-HOOK="$ROOT/config/hooks/normal/010-enable-gdm.hook.chroot"
-FIREWALL="$ROOT/config/includes.chroot/etc/firewalld/zones/public.xml"
+exec python3 - "$ROOT" <<'PY'
+from pathlib import Path
+import re
+import sys
+import xml.etree.ElementTree as ET
 
-failures=0
-checks=0
-pass() { printf 'PASS: %s\n' "$1"; }
-fail() { printf 'FAIL: %s\n' "$1" >&2; failures=$((failures + 1)); }
-check_file() {
-  local file="$1" label="$2"
-  checks=$((checks + 1))
-  if [[ -s "$file" ]]; then pass "$label exists"; else fail "$label is missing or empty ($file)"; fi
+root = Path(sys.argv[1])
+failures = 0
+checks = 0
+
+def check(label, ok, detail):
+    global checks, failures
+    checks += 1
+    if ok:
+        print(f"PASS: {label}")
+    else:
+        failures += 1
+        print(f"FAIL: {label} — {detail}", file=sys.stderr)
+
+def read(relative):
+    path = root / relative
+    try:
+        return path.read_text(encoding="utf-8")
+    except OSError as exc:
+        check(f"{relative} is readable", False, str(exc))
+        return ""
+
+base_path = "config/package-lists/zenova-base.list.chroot"
+boot_path = "config/auto/config"
+grub_path = "config/includes.chroot/etc/default/grub.d/10-zenova-security.cfg"
+updates_path = "config/includes.chroot/etc/apt/apt.conf.d/20auto-upgrades"
+policy_path = "config/includes.chroot/etc/apt/apt.conf.d/52zenova-security-upgrades"
+sysctl_path = "config/includes.chroot/etc/sysctl.d/90-zenova-hardening.conf"
+hook_path = "config/hooks/normal/010-enable-gdm.hook.chroot"
+firewall_path = "config/includes.chroot/etc/firewalld/zones/public.xml"
+
+base = read(base_path)
+boot = read(boot_path)
+grub = read(grub_path)
+updates = read(updates_path)
+policy = read(policy_path)
+sysctl = read(sysctl_path)
+hook = read(hook_path)
+firewall = read(firewall_path)
+
+packages = {
+    line.split("#", 1)[0].strip().split()[0]
+    for line in base.splitlines()
+    if line.split("#", 1)[0].strip()
 }
-check_fixed() {
-  local label="$1" file="$2" pattern="$3"
-  checks=$((checks + 1))
-  if [[ -s "$file" ]] && grep -Fq -- "$pattern" "$file"; then pass "$label"; else fail "$label (expected '$pattern' in $file)"; fi
-}
-check_regex() {
-  local label="$1" file="$2" pattern="$3"
-  checks=$((checks + 1))
-  if [[ -s "$file" ]] && grep -Eq -- "$pattern" "$file"; then pass "$label"; else fail "$label (expected /$pattern/ in $file)"; fi
-}
+for package in ("apparmor", "apparmor-utils", "firewalld", "unattended-upgrades"):
+    check(f"base image includes {package}", package in packages,
+          f"add {package} to {base_path}")
 
-printf 'Running Zenova security baseline validation from %s\n' "$ROOT"
-check_file "$BASE" "Base package list"
-check_file "$BOOT" "Live boot configuration"
-check_file "$GRUB_SECURITY" "Installed GRUB security configuration"
-check_file "$UPDATES" "APT periodic update configuration"
-check_file "$POLICY" "APT security policy"
-check_file "$SYSCTL" "Kernel hardening configuration"
-check_file "$HOOK" "Security service hook"
-check_file "$FIREWALL" "Default firewalld public zone"
+check("live kernel command line enables AppArmor",
+      "security=apparmor" in boot, f"add security=apparmor to {boot_path}")
+check("installed GRUB command line enables AppArmor",
+      "security=apparmor" in grub, f"add security=apparmor to {grub_path}")
+check("APT periodic package-list refresh is enabled",
+      'APT::Periodic::Update-Package-Lists "1";' in updates,
+      f"configure {updates_path}")
+check("APT unattended upgrades are enabled",
+      'APT::Periodic::Unattended-Upgrade "1";' in updates,
+      f"configure {updates_path}")
+check("unattended upgrades are restricted to Debian security",
+      "${distro_codename}-security" in policy and "Debian-Security" in policy,
+      f"configure the Debian security origin in {policy_path}")
+check("unattended upgrades cannot reboot automatically",
+      'Unattended-Upgrade::Automatic-Reboot "false";' in policy,
+      f"set Automatic-Reboot false in {policy_path}")
+check("kernel dmesg access is restricted",
+      re.search(r"(?m)^\s*kernel\.dmesg_restrict\s*=\s*1(?:\s|$)", sysctl) is not None,
+      f"set kernel.dmesg_restrict = 1 in {sysctl_path}")
+for service in ("apparmor.service", "firewalld.service", "gdm3.service"):
+    check(f"image hook enables {service}",
+          f"systemctl enable {service}" in hook,
+          f"enable {service} in {hook_path}")
 
-for package in apparmor apparmor-utils firewalld unattended-upgrades; do
-  check_regex "Security package '$package' is listed" "$BASE" "^[[:space:]]*$package[[:space:]]*$"
-done
-check_fixed "AppArmor is enabled in live boot parameters" "$BOOT" "security=apparmor"
-check_fixed "AppArmor is enabled in installed GRUB parameters" "$GRUB_SECURITY" "security=apparmor"
-check_fixed "APT unattended upgrades are enabled" "$UPDATES" 'APT::Periodic::Unattended-Upgrade "1";'
-check_fixed "Debian security archive is configured" "$POLICY" '${distro_codename}-security'
-check_fixed "Automatic reboot is disabled" "$POLICY" 'Unattended-Upgrade::Automatic-Reboot "false";'
-check_regex "Kernel dmesg access is restricted" "$SYSCTL" '^[[:space:]]*kernel\.dmesg_restrict[[:space:]]*=[[:space:]]*1([[:space:]]|$)'
-check_fixed "AppArmor service is enabled by image hook" "$HOOK" "systemctl enable apparmor.service"
-check_fixed "Firewalld is enabled by image hook" "$HOOK" "systemctl enable firewalld.service"
-check_fixed "GNOME Display Manager is enabled by image hook" "$HOOK" "systemctl enable gdm3.service"
-check_fixed "Default public firewall zone drops unsolicited inbound traffic" "$FIREWALL" '<zone target="DROP">'
-checks=$((checks + 1))
-if [[ -s "$FIREWALL" ]] && ! grep -Eq '<(service|port|protocol|forward-port|icmp-block)([[:space:]>])' "$FIREWALL"; then
-  pass "Default public firewall zone has no inbound exceptions"
-else
-  fail "Default public firewall zone contains an inbound exception or is missing"
-fi
+try:
+    zone = ET.fromstring(firewall)
+    check("public firewalld zone defaults to DROP",
+          zone.tag == "zone" and zone.attrib.get("target") == "DROP",
+          f"set target=DROP in {firewall_path}")
+    exceptions = {"service", "port", "protocol", "forward-port", "icmp-block"}
+    found = [child.tag for child in zone if child.tag in exceptions]
+    check("public firewalld zone has no inbound exceptions",
+          not found, f"remove inbound exceptions from {firewall_path}: {found}")
+except ET.ParseError as exc:
+    check("public firewalld zone is valid XML", False, str(exc))
 
-printf '\nSecurity checks: %d\n' "$checks"
-if (( failures > 0 )); then
-  printf 'Security validation failed: %d problem(s).\n' "$failures" >&2
-  exit 1
-fi
-echo "Zenova security configuration checks: OK"
+print(f"\nSecurity checks: {checks}; failures: {failures}")
+if failures:
+    raise SystemExit(1)
+print("Zenova security configuration checks: OK")
+PY

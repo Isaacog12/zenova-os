@@ -2,7 +2,7 @@
 componentName: zenova
 welcomeStyleCalamares: false
 welcomeExpandingLogo: true
-windowExpanding: normal
+windowExpanding: fullscreen
 windowSize: 980px,640px
 windowPlacement: center
 sidebar: widget

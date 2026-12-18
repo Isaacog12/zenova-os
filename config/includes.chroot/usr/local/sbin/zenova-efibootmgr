@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Preserve Debian's signed EFI directory while branding the firmware entry Zenova.
+set -euo pipefail
+real="${ZENOVA_EFIBOOTMGR_REAL:-/usr/sbin/efibootmgr}"
+if [[ ! -x "$real" ]]; then
+  echo "Zenova EFI wrapper: efibootmgr not found at $real" >&2
+  exit 127
+fi
+args=()
+while (($#)); do
+  if [[ "$1" == "-L" ]] && (($# >= 2)); then
+    args+=("-L")
+    shift
+    if [[ "$1" == "debian" ]]; then
+      args+=("Zenova")
+    else
+      args+=("$1")
+    fi
+  else
+    args+=("$1")
+  fi
+  shift
+done
+exec "$real" "${args[@]}"

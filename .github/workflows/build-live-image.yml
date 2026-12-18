@@ -26,13 +26,13 @@ concurrency:
 
 jobs:
   lint-and-validate:
-    name: Lint and validate (stage a)
+    name: Lint and validate (fast source gate)
     if: >-
       github.ref_type == 'branch' &&
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.owner.login == 'tifebot')
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 10
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -53,33 +53,18 @@ jobs:
             exit 0
           fi
           echo "skip=false" >> "$GITHUB_OUTPUT"
-      - name: Free runner disk space
+      - name: Install the only non-preinstalled validation dependency
         if: steps.branch.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          df -h /
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/.ghcup
-          sudo apt-get clean
-          df -h /
-      - name: Cache APT archives
-        if: steps.branch.outputs.skip != 'true'
-        uses: actions/cache@v4
-        with:
-          path: /var/cache/apt/archives
-          key: apt-${{ runner.os }}-zenova-validation-v1
-          restore-keys: apt-${{ runner.os }}-
-      - name: Install validation dependencies
-        if: steps.branch.outputs.skip != 'true'
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends python3 python3-yaml desktop-file-utils ca-certificates git
-      - name: Run validation with complete log capture
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-yaml
+      - name: Run fast validation and unit tests
         if: steps.branch.outputs.skip != 'true'
         shell: bash
         run: |
-          set -o pipefail
+          set -euo pipefail
           mkdir -p artifacts
           scripts/validate-ci.sh 2>&1 | tee artifacts/validation.log
       - name: Write job summary
@@ -87,7 +72,7 @@ jobs:
         shell: bash
         run: |
           {
-            echo "# Zenova stage-a validation"
+            echo "# Zenova fast source validation"
             echo
             echo "| Requirement | Status | Evidence |"
             echo "|---|---|---|"
@@ -95,11 +80,11 @@ jobs:
               echo "| Branch isolation | PARTIAL — skipped on non-development branch | .zenova-ci.env |"
               echo "| Static validation | MISSING — not run on this branch | artifacts/validation.log |"
             elif [[ "${{ job.status }}" == "success" ]]; then
-              echo "| Shell/Python/config validation and unit tests | DONE — CI step passed | artifacts/validation.log |"
-              echo "| Runtime boot, installer, disk-safety and visual acceptance | MISSING — later stages | QEMU evidence not yet produced |"
+              echo "| Shell/Python/YAML/security/installer validation and unit tests | DONE — job passed | artifacts/validation.log and artifacts/test-report.txt |"
+              echo "| ISO build, QEMU boot, disk preservation and visual acceptance | MISSING — not run in this fast job | separate VM acceptance stage required |"
             else
-              echo "| Shell/Python/config validation and unit tests | MISSING — CI failed | artifacts/validation.log |"
-              echo "| Runtime boot, installer, disk-safety and visual acceptance | MISSING — later stages | QEMU evidence not yet produced |"
+              echo "| Static validation and unit tests | MISSING — inspect failure log | artifacts/validation.log |"
+              echo "| ISO build, QEMU boot, disk preservation and visual acceptance | MISSING — not run in this fast job | separate VM acceptance stage required |"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload diagnostics even after failure
