@@ -28,6 +28,12 @@ if grep -qx 'papirus-icon-theme' "$packages"; then
   exit 1
 fi
 
+legacy_tmpfiles="$root/config/includes.chroot/etc/tmpfiles.d/zenova-tuigreet.conf"
+if [[ -e "$legacy_tmpfiles" ]]; then
+  echo "Stale tuigreet tmpfiles rule must not ship in the GNOME/GDM image." >&2
+  exit 1
+fi
+
 for forbidden in labwc waybar wofi thunar greetd tuigreet swaybg swaylock mako-notifier wdisplays; do
   if grep -qx "$forbidden" "$packages"; then
     echo "Forbidden legacy desktop package remains active: $forbidden" >&2
