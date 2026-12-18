@@ -10,7 +10,7 @@ The live-session launcher starts `zenova-disk-picker`, not the Calamares partiti
 4. Selecting a free-space extent shows a plain-English confirmation. It names the disk and selected capacity, states that a new ext4 root partition will be created there, and states that the existing EFI partition will only be mounted at `/boot/efi` and will not be formatted, resized or replaced.
 5. The Polkit-authorized helper re-discovers the disk and revalidates its identity, partition table, free extent, EFI UUID and every existing partition's geometry, filesystem UUID and PARTUUID.
 6. It creates one new GPT Linux partition wholly inside that selected free extent. It then compares the existing partition records again. Formatting is permitted only after the old records are unchanged and the new partition exactly matches the selected sector range.
-7. Before creating any partition, the helper mounts the existing EFI System Partition read-only and checks available space. It aborts with a plain message if fewer than 16 MiB are free. The same capacity check is repeated before the bootloader copies any signed EFI files. Only the newly created root partition is formatted as ext4. The helper checks the existing partition records and EFI filesystem identity again, then writes a root-owned plan under `/run/zenova/partition-plan.json`.
+7. Before creating any partition, the helper mounts the existing EFI System Partition read-only and checks available space. It aborts with a plain message if fewer than 32 MiB are free. The same capacity check is repeated before the bootloader copies any signed EFI files. Only the newly created root partition is formatted as ext4. The helper checks the existing partition records and EFI filesystem identity again, then writes a root-owned plan under `/run/zenova/partition-plan.json`.
 8. Calamares' `zenova-partition` Python job revalidates that plan and supplies the root and existing EFI partition to Calamares global storage. Calamares' normal mount, unpackfs, fstab and bootloader jobs then perform the installation.
 
 The EFI partition is not selectable in the normal flow. There is no EFI Format checkbox in the normal flow.
@@ -30,7 +30,7 @@ The automatic helper refuses to proceed when:
 - The selected sector range overlaps any existing partition.
 - Any existing partition's path, start, size, PARTUUID, partition type, filesystem type, filesystem UUID or mountpoints differ from the pre-write snapshot.
 - The new partition is not exactly the selected sector range.
-- The existing EFI System Partition has less than 16 MiB free, or its available space cannot be measured safely. This check happens before the first partition-table write.
+- The existing EFI System Partition has less than 32 MiB free, or its available space cannot be measured safely. This check happens before the first partition-table write.
 - The new root filesystem or existing EFI filesystem fails verification.
 
 The only partition-table write in the guided path is `parted mkpart` for the new partition. The only filesystem-formatting command is `mkfs.ext4` against that newly discovered partition device. There is no command to format, delete, move or resize an existing partition, and no command to format the EFI partition.
