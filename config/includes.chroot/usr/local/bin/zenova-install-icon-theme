@@ -10,8 +10,8 @@ curl --fail --silent --show-error --location "$ICON_URL" -o "$WORK/icons.tar.gz"
 printf '%s  %s\n' "$ICON_SHA256" "$WORK/icons.tar.gz" | sha256sum --check --status
 tar -xzf "$WORK/icons.tar.gz" -C "$WORK"
 ICON_ROOT="$(find "$WORK" -mindepth 1 -maxdepth 2 -type f -name install.sh -printf '%h\n' | head -n1)"
-test -n "$ICON_ROOT" && test -s "$ICON_ROOT/LICENSE"
-grep -q "GNU GENERAL PUBLIC LICENSE" "$ICON_ROOT/LICENSE"
+test -n "$ICON_ROOT" && test -s "$ICON_ROOT/COPYING"
+grep -q "GNU GENERAL PUBLIC LICENSE" "$ICON_ROOT/COPYING"
 bash "$ICON_ROOT/install.sh" --dest /usr/share/icons --name WhiteSur --theme default --alternative --kde-plasma
 git clone --quiet --filter=blob:none --no-checkout https://github.com/vinceliuice/WhiteSur-cursors.git "$WORK/cursors"
 git -C "$WORK/cursors" checkout --quiet "$CURSOR_COMMIT"
@@ -20,7 +20,7 @@ test -d "$WORK/cursors/dist" && test -s "$WORK/cursors/LICENSE"
 install -d /usr/share/icons/WhiteSur-cursors
 cp -a "$WORK/cursors/dist/." /usr/share/icons/WhiteSur-cursors/
 install -D -m 0644 "$WORK/cursors/LICENSE" /usr/share/doc/whitesur-cursors/copyright
-install -D -m 0644 "$ICON_ROOT/LICENSE" /usr/share/doc/whitesur-icon-theme/copyright
+install -D -m 0644 "$ICON_ROOT/COPYING" /usr/share/doc/whitesur-icon-theme/copyright
 install -D -m 0644 "$ICON_ROOT/README.md" /usr/share/doc/whitesur-icon-theme/README.upstream
 
 write_app_icon() {
@@ -38,9 +38,7 @@ SVG
 }
 ensure_alias() {
   local theme="$1" name="$2" custom="$3"
-  for ext in svg png xpm; do
-    if [[ -e "$theme/apps/scalable/$name.$ext" || -e "$theme/apps/48/$name.$ext" || -e "$theme/apps/64/$name.$ext" ]]; then return 0; fi
-  done
+  if find "$theme/apps" \( -type f -o -type l \) -name "$name.*" -print -quit | grep -q .; then return 0; fi
   ln -sfn "$custom.svg" "$theme/apps/scalable/$name.svg"
 }
 for theme in /usr/share/icons/WhiteSur /usr/share/icons/WhiteSur-dark /usr/share/icons/WhiteSur-light; do
@@ -92,7 +90,7 @@ SVG
   cat > "$theme/status/symbolic/night-light-symbolic.svg" <<'SVG'
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a9 9 0 1 0 10 12A8 8 0 0 1 12 2zm-1 4a6 6 0 0 0 7 10 7 7 0 1 1-7-10z"/></svg>
 SVG
-  find "$theme" -type f \( -iname '*apple*' -o -iname '*safari*' -o -iname '*facetime*' -o -iname '*imessage*' -o -iname '*itunes*' -o -iname '*keynote*' -o -iname '*garageband*' -o -iname '*imovie*' -o -iname '*photobooth*' \) -delete
+  find "$theme" \( -type f -o -type l \) \( -iname '*apple*' -o -iname '*safari*' -o -iname '*facetime*' -o -iname '*imessage*' -o -iname '*itunes*' -o -iname '*keynote*' -o -iname '*garageband*' -o -iname '*imovie*' -o -iname '*photobooth*' \) -delete
   while IFS= read -r -d '' file; do
     if grep -Eiq 'Apple Inc\.|Apple Computer|Safari Browser|FaceTime|iMessage' "$file"; then rm -f "$file"; fi
   done < <(find "$theme" -type f -name '*.svg' -print0)
