@@ -114,7 +114,7 @@ class GuidedStorageTests(unittest.TestCase):
             with patch.object(storage, "_get_disk", return_value=self.node), \
                  patch.object(storage, "_assert_safe_disk",
                               return_value=("gpt", self.before, [self.extent], self.esp, 512)), \
-                 patch.object(storage, "_require_esp_capacity", return_value=20 * 1024**2), patch.object(storage, "_snapshot", side_effect=snapshots), \
+                 patch.object(storage, "_require_esp_capacity", return_value=40 * 1024**2), patch.object(storage, "_snapshot", side_effect=snapshots), \
                  patch.object(storage, "command") as run, \
                  patch.object(storage.time, "sleep"), \
                  patch.object(storage, "PLAN_PATH", Path(temp) / "plan.json"):
@@ -135,7 +135,7 @@ class GuidedStorageTests(unittest.TestCase):
         with patch.object(storage, "_get_disk", return_value=self.node), \
              patch.object(storage, "_assert_safe_disk",
                           return_value=("gpt", self.before, [self.extent], self.esp, 512)), \
-             patch.object(storage, "_require_esp_capacity", return_value=20 * 1024**2), patch.object(storage, "_snapshot", return_value=[self.esp, changed_windows, root_blank]), \
+             patch.object(storage, "_require_esp_capacity", return_value=40 * 1024**2), patch.object(storage, "_snapshot", return_value=[self.esp, changed_windows, root_blank]), \
              patch.object(storage, "command") as run, \
              patch.object(storage.time, "sleep"):
             with self.assertRaisesRegex(storage.StorageError, "existing partition metadata changed"):
