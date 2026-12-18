@@ -233,7 +233,26 @@ PY
   for shot in "$dockshot" "$launchshot" "$filesshot"; do
     [[ -s "$shot" ]] || fail "Missing desktop icon acceptance screenshot: $shot"
   done
+  python3 - "$dockshot" <<'PY'
+from pathlib import Path
+import re, sys
+data = Path(sys.argv[1]).read_bytes()
+match = re.match(rb"P6\s+(\d+)\s+(\d+)\s+(\d+)\s", data)
+if not match:
+    raise SystemExit("Dock screenshot is not a valid PPM image.")
+width, height, maxval = map(int, match.groups())
+pixels = data[match.end():]
+if len(pixels) < width * height * 3:
+    raise SystemExit("Dock screenshot pixel data is truncated.")
+start = int(height * .78) * width * 3
+band = pixels[start:]
+sampled = [tuple(band[i:i+3]) for i in range(0, len(band)-2, 9)]
+bright = sum(1 for rgb in sampled if min(rgb) > 190)
+if len(set(sampled)) < 25 or bright < 20:
+    raise SystemExit("Dock screenshot does not contain enough rendered icon artwork.")
+PY
   tesseract "$launchshot" "$ART/launchpad-$mode" >/dev/null 2>&1 || fail "Could not OCR Launchpad screenshot for Secure Boot $mode."
+  grep -Eiq "Launchpad" "$ART/launchpad-$mode.txt" || fail "Launchpad app icon/label is missing from the app grid."
   grep -Eiq "Files" "$ART/launchpad-$mode.txt" || fail "Launchpad screenshot is missing the Files app label."
   grep -Eiq "Terminal" "$ART/launchpad-$mode.txt" || fail "Launchpad screenshot is missing the Terminal app label."
   grep -Eiq "Settings" "$ART/launchpad-$mode.txt" || fail "Launchpad screenshot is missing the Settings app label."
