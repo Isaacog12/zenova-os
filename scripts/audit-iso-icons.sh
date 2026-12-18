@@ -12,11 +12,11 @@ ZENOVA_ICON_ROOT="$WORK/rootfs/usr/share/icons" ZENOVA_APP_ROOT="$WORK/rootfs/us
 for theme in WhiteSur WhiteSur-dark WhiteSur-light; do
   dir="$WORK/rootfs/usr/share/icons/$theme"
   [[ -d "$dir" ]] || continue
-  if find "$dir" \\( -type f -o -type l \\) \\( -iname '*apple*' -o -iname '*safari*' -o -iname '*facetime*' -o -iname '*imessage*' \\) -print -quit | grep -q .; then
+  if find "$dir" \( -type f -o -type l \) \( -iname '*apple*' -o -iname '*safari*' -o -iname '*facetime*' -o -iname '*imessage*' \) -print -quit | grep -q .; then
     echo "Apple-branded artwork remains in $theme." >&2
     exit 1
   fi
-  if grep -RIlE 'Apple Inc\\.|Apple Computer|Safari Browser|FaceTime|iMessage' "$dir" --include='*.svg' | grep -q .; then
+  if grep -RIlE 'Apple Inc\.|Apple Computer|Safari Browser|FaceTime|iMessage' "$dir" --include='*.svg' | grep -q .; then
     echo "Apple trademark text remains in $theme SVG artwork." >&2
     exit 1
   fi
