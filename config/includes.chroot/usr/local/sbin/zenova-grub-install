@@ -57,9 +57,9 @@ if [[ ! "$free_bytes" =~ ^[0-9]+$ ]]; then
   echo "Zenova installer: could not determine free space on the EFI System Partition; refusing to copy boot files." >&2
   exit 7
 fi
-if (( free_bytes < 16777216 )); then
+if (( free_bytes < 33554432 )); then
   free_mib="$(awk -v bytes="$free_bytes" 'BEGIN { printf "%.1f", bytes / 1048576 }')"
-  echo "Zenova installer: the EFI System Partition has only $free_mib MiB free; at least 16 MiB is required. Free space on it and restart. No boot files were copied." >&2
+  echo "Zenova installer: the EFI System Partition has only $free_mib MiB free; at least 32 MiB is required. Free space on it and restart. No boot files were copied." >&2
   exit 8
 fi
 
