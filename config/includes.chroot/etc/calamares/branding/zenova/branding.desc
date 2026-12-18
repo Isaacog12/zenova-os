@@ -7,6 +7,8 @@ windowSize: 980px,640px
 windowPlacement: center
 sidebar: widget
 navigation: widget
+slideshow: "show.qml"
+slideshowAPI: 2
 strings:
   productName: Zenova OS
   shortProductName: Zenova
