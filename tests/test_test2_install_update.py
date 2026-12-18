@@ -169,6 +169,48 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn("scripts/validate-installer.sh", ci)
         self.assertIn("bash scripts/validate-installer.sh", ci)
 
+    def test_security_validator_ignores_commented_nopasswd_but_rejects_active_rule(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            def put(relative, value):
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(value)
+
+            put("config/package-lists/zenova-base.list.chroot",
+                "apparmor\napparmor-utils\nfirewalld\nunattended-upgrades\n")
+            put("config/auto/config", "security=apparmor\n")
+            put("config/includes.chroot/etc/default/grub.d/10-zenova-security.cfg",
+                "security=apparmor\n")
+            put("config/includes.chroot/etc/apt/apt.conf.d/20auto-upgrades",
+                'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n')
+            put("config/includes.chroot/etc/apt/apt.conf.d/52zenova-security-upgrades",
+                'origin=Debian,codename=${distro_codename}-security,label=Debian-Security\n'
+                'Unattended-Upgrade::Automatic-Reboot "false";\n')
+            put("config/includes.chroot/etc/sysctl.d/90-zenova-hardening.conf",
+                "kernel.dmesg_restrict = 1\n")
+            put("config/hooks/normal/010-enable-gdm.hook.chroot",
+                "systemctl enable apparmor.service\nsystemctl enable firewalld.service\n"
+                "systemctl enable gdm3.service\n")
+            put("config/includes.chroot/etc/firewalld/zones/public.xml",
+                '<?xml version="1.0"?><zone target="DROP"><short>Public</short></zone>')
+            sudoers = root / "config/includes.chroot/etc/sudoers.d/zenova"
+            sudoers.parent.mkdir(parents=True, exist_ok=True)
+            sudoers.write_text("# Example only: NOPASSWD: ALL\n")
+
+            env = os.environ.copy()
+            env["ZENOVA_SECURITY_ROOT"] = str(root)
+            command = ["bash", str(ROOT / "scripts/validate-security.sh")]
+            result = subprocess.run(command, cwd=ROOT, env=env,
+                                    capture_output=True, text=True, check=False)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+            sudoers.write_text("# Comment remains harmless\nzenova ALL=(ALL) NOPASSWD: ALL\n")
+            result = subprocess.run(command, cwd=ROOT, env=env,
+                                    capture_output=True, text=True, check=False)
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn("no active passwordless sudo rules", result.stderr)
+
     def test_security_validator_passes_checked_in_configuration(self):
         result = subprocess.run(
             ["bash", "scripts/validate-security.sh"], cwd=ROOT,
