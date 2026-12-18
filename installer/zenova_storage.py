@@ -161,7 +161,7 @@ def _assert_safe_disk(node: dict, disk: str):
     return table, parts, free, esp, sector_size
 
 
-MIN_ESP_FREE_BYTES = 16 * 1024**2
+MIN_ESP_FREE_BYTES = 32 * 1024**2
 
 
 def _esp_free_bytes(device: str) -> int:
