@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # QEMU/loop-device acceptance for the guided free-space transaction.
-# This validates the 500 GiB disk layout, ESP preflight, preservation checks,
+# This validates the 500 GB disk layout, ESP preflight, preservation checks,
 # and live ISO boot with OVMF Secure Boot both enabled and disabled.
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -33,12 +33,12 @@ echo "Non-Secure-Boot firmware=$PLAIN_CODE"
 
 make_disk() {
   local image="$1" loop
-  truncate -s 500G "$image"
+  truncate -s 500000000000 "$image"
   loop="$(losetup --find --show --partscan "$image")"
   parted --script "$loop" mklabel gpt
   parted --script "$loop" mkpart ESP fat32 1MiB 101MiB
   parted --script "$loop" set 1 esp on
-  parted --script "$loop" mkpart Windows ntfs 101MiB 204901MiB
+  parted --script "$loop" mkpart Windows ntfs 101MiB 200105906176B
   partprobe "$loop"
   udevadm settle
   mkfs.fat -F 32 -n SYSTEM "${loop}p1" >/dev/null
@@ -61,7 +61,7 @@ mount_esp() {
 }
 unmount_esp() { umount "$1"; }
 
-echo "===== Build 500 GiB disk: 100 MiB ESP + 200 GiB NTFS + free space ====="
+echo "===== Build 500 GiB disk: 100 MiB ESP + 200 GB NTFS + free space ====="
 DISK="$ART/zenova-500g.raw"
 LOOP="$(make_disk "$DISK")"
 ESP="${LOOP}p1"
@@ -124,7 +124,7 @@ import sys
 sys.path.insert(0, sys.argv[1])
 from installer.zenova_storage import inspect_disks, prepare_free_space
 disk = next(d for d in inspect_disks() if d["path"] == sys.argv[2])
-if disk["size_bytes"] < 490 * 1024**3:
+if disk["size_bytes"] < 490_000_000_000:
     raise SystemExit("Disk is not approximately 500 GiB.")
 if len(disk["partitions"]) != 2 or disk["partitions"][1]["fstype"] != "ntfs":
     raise SystemExit("Expected exactly the ESP and the pre-existing NTFS partition.")
