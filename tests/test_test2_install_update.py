@@ -136,6 +136,11 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn("/usr/local/bin/zenova-disk-picker", cleanup)
         self.assertIn("/usr/local/sbin/zenova-partition-prepare", cleanup)
 
+    def test_dconf_profile_contains_user_and_system_databases(self):
+        profile = self.read("config/includes.chroot/etc/dconf/profile/user").splitlines()
+        self.assertEqual(profile[0], "user-db:user")
+        self.assertIn("system-db:local", profile)
+
     def test_greetd_tmpfiles_rule_is_not_shipped_with_gdm(self):
         stale = ROOT / "config/includes.chroot/etc/tmpfiles.d/zenova-tuigreet.conf"
         self.assertFalse(stale.exists(), "GDM image must not ship a tmpfiles rule for the absent _greetd account")
