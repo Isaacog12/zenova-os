@@ -122,7 +122,8 @@ def inspect_disks():
             "size_bytes": int(node.get("size") or 0),
             "read_only": bool(node.get("ro")),
             "removable": bool(node.get("rm")),
-            "table": table,\n            "sector_size": sector_size,
+            "table": table,
+            "sector_size": sector_size,
             "stable_id": "wwn:" + str(node.get("wwn") or "").strip()
                 if node.get("wwn") else "serial:" + str(node.get("serial") or "").strip()
                 if node.get("serial") else f"fallback:{node.get('model')}:{node.get('size')}:{path}",
