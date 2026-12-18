@@ -128,7 +128,7 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
                 ' lines=p.read_text().splitlines()\n'
                 ' boot="Boot"+args[1]\n'
                 ' lines=[(line.replace("debian", args[3], 1) if line.startswith(boot) else line) for line in lines]\n'
-                ' p.write_text("\\n".join(lines)+"\\n"); sys.exit(0)\n'
+                ' p.write_text("\n".join(lines)+"\n"); sys.exit(0)\n'
                 'sys.exit(2)\n'
             )
             fake_grub = temp / "grub-install"
@@ -136,12 +136,12 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
                 '#!/usr/bin/env python3\n'
                 'import os,sys\n'
                 'from pathlib import Path\n'
-                'Path(os.environ["ZENOVA_GRUB_ARGS"]).write_text("\\n".join(sys.argv[1:]))\n'
+                'Path(os.environ["ZENOVA_GRUB_ARGS"]).write_text("\n".join(sys.argv[1:]))\n'
                 'esp=Path(next(a.split("=",1)[1] for a in sys.argv[1:] if a.startswith("--efi-directory=")))\n'
                 '(esp/"EFI"/"debian").mkdir(parents=True, exist_ok=True)\n'
                 'p=Path(os.environ["ZENOVA_EFI_STATE"])\n'
                 'slash=chr(92)\n'
-                'p.write_text(p.read_text()+"Boot0001* debian HD(1,GPT,abc)/File("+slash+"EFI"+slash+"debian"+slash+"shimx64.efi)\\n")\n'
+                'p.write_text(p.read_text()+"Boot0001* debian HD(1,GPT,abc)/File("+slash+"EFI"+slash+"debian"+slash+"shimx64.efi)\n")\n'
             )
             fake_efi.chmod(0o755)
             fake_grub.chmod(0o755)
