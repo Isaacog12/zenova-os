@@ -32,6 +32,7 @@ cat > "$ROOTFS/etc/dconf/db/local.d/99-zenova-qemu-acceptance" <<'EOF'
 automount=false
 automount-open=false
 EOF
+chroot "$ROOTFS" usermod -aG dialout zenova
 chroot "$ROOTFS" dconf update
 mksquashfs "$ROOTFS" "$WORK/filesystem.new.squashfs" -noappend -comp xz -b 1M >/dev/null
 cp "$ISO" "$OUT"
