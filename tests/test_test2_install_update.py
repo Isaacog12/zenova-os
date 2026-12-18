@@ -3,6 +3,7 @@ import os
 import subprocess
 import tempfile
 import unittest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -72,6 +73,34 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
             with self.subTest(mountpoint=mountpoint):
                 self.assertIn(f"mountPoint: {mountpoint}", mount)
         self.assertEqual(mount.count("efi: true"), 1)
+
+    def test_calamares_shellprocess_instances_have_explicit_config_mappings(self):
+        cases = (
+            ("config/includes.chroot/etc/calamares/settings.conf",
+             "cleanup", "shellprocess-cleanup.conf"),
+            ("config/includes.chroot/etc/calamares-advanced/settings.conf",
+             "cleanup", "shellprocess-cleanup.conf"),
+            ("tests/qemu-acceptance/settings.conf",
+             "acceptance-user", "shellprocess-acceptance-user.conf"),
+            ("tests/qemu-acceptance/settings.conf",
+             "acceptance-cleanup", "shellprocess-acceptance-cleanup.conf"),
+            ("tests/qemu-acceptance/settings.conf",
+             "cleanup", "shellprocess-cleanup.conf"),
+        )
+        for settings_path, instance_id, config_name in cases:
+            settings = yaml.safe_load(self.read(settings_path))
+            with self.subTest(settings=settings_path, instance=instance_id):
+                self.assertIn(
+                    {"id": instance_id, "module": "shellprocess", "config": config_name},
+                    settings.get("instances", []),
+                )
+        advanced_config = self.read(
+            "config/includes.chroot/etc/calamares-advanced/modules/shellprocess-cleanup.conf"
+        )
+        normal_config = self.read(
+            "config/includes.chroot/etc/calamares/modules/shellprocess-cleanup.conf"
+        )
+        self.assertEqual(advanced_config, normal_config)
 
     def test_calamares_execution_order_is_safe(self):
         settings = self.read("config/includes.chroot/etc/calamares/settings.conf")

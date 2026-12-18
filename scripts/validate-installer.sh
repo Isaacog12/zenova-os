@@ -44,6 +44,34 @@ bootloader_path = "config/includes.chroot/etc/calamares/modules/bootloader.conf"
 branding_path = "config/includes.chroot/etc/calamares/branding/zenova/branding.desc"
 cleanup_path = "config/includes.chroot/etc/calamares/modules/shellprocess-cleanup.conf"
 settings = config(settings_path)
+advanced_settings = config("config/includes.chroot/etc/calamares-advanced/settings.conf")
+qemu_settings = config("tests/qemu-acceptance/settings.conf")
+
+def require_shellprocess_instance(label, settings_obj, instance_id, config_name):
+    instances = settings_obj.get("instances", [])
+    match = next((item for item in instances
+                  if isinstance(item, dict)
+                  and item.get("id") == instance_id
+                  and item.get("module") == "shellprocess"
+                  and item.get("config") == config_name), None)
+    need(label, match is not None,
+         f"declare the shellprocess instance {instance_id!r} with config {config_name!r} in the corresponding settings.conf")
+
+require_shellprocess_instance(
+    "normal Calamares cleanup instance maps to its configuration",
+    settings, "cleanup", "shellprocess-cleanup.conf")
+require_shellprocess_instance(
+    "Advanced Calamares cleanup instance maps to its configuration",
+    advanced_settings, "cleanup", "shellprocess-cleanup.conf")
+require_shellprocess_instance(
+    "QEMU acceptance user instance maps to its configuration",
+    qemu_settings, "acceptance-user", "shellprocess-acceptance-user.conf")
+require_shellprocess_instance(
+    "QEMU acceptance cleanup instance maps to its configuration",
+    qemu_settings, "acceptance-cleanup", "shellprocess-acceptance-cleanup.conf")
+require_shellprocess_instance(
+    "QEMU acceptance production cleanup instance maps to its configuration",
+    qemu_settings, "cleanup", "shellprocess-cleanup.conf")
 partition = config(partition_path)
 mount = config(mount_path)
 bootloader = config(bootloader_path)
@@ -173,6 +201,15 @@ cleanup_script = cleanup.get("script", [])
 if isinstance(cleanup_script, str):
     cleanup_script = [cleanup_script]
 cleanup_text = "\n".join(str(item) for item in cleanup_script)
+need("Advanced Calamares has its own shellprocess cleanup module configuration",
+     Path("config/includes.chroot/etc/calamares-advanced/modules/shellprocess-cleanup.conf").is_file(),
+     "copy shellprocess-cleanup.conf into config/includes.chroot/etc/calamares-advanced/modules/")
+need("Advanced shellprocess cleanup configuration matches normal cleanup",
+     Path("config/includes.chroot/etc/calamares-advanced/modules/shellprocess-cleanup.conf").is_file()
+     and Path("config/includes.chroot/etc/calamares-advanced/modules/shellprocess-cleanup.conf").read_text()
+         == Path("config/includes.chroot/etc/calamares/modules/shellprocess-cleanup.conf").read_text(),
+     "keep Advanced and normal cleanup module configs identical")
+
 need("Calamares cleanup runs inside the installed target",
      cleanup.get("dontChroot", False) is False,
      f"set dontChroot: false in {cleanup_path}")
