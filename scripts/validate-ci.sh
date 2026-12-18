@@ -15,7 +15,7 @@ if [[ -n "$CURRENT_BRANCH" && "$CURRENT_BRANCH" != "$ZENOVA_BRANCH" ]]; then
 fi
 
 mkdir -p artifacts
-for script in scripts/check-build-host.sh scripts/verify-checksum.sh scripts/validate-desktop.sh scripts/validate-security.sh scripts/validate-installer.sh scripts/install-windows-compat.sh scripts/install-android-compat.sh scripts/zenova-hardware-report.sh scripts/diagnose-live-build-runner.sh scripts/collect-failure.sh scripts/validate-ci.sh; do
+for script in scripts/check-build-host.sh scripts/verify-checksum.sh scripts/validate-desktop.sh scripts/validate-security.sh scripts/validate-installer.sh scripts/install-windows-compat.sh scripts/install-android-compat.sh scripts/zenova-hardware-report.sh scripts/diagnose-live-build-runner.sh scripts/collect-failure.sh scripts/validate-ci.sh scripts/qemu-acceptance.sh; do
   [[ -s "$script" ]] || fail "required script $script" "$script"
   bash -n "$script" || fail "shell syntax in $script" "$script"
 done
