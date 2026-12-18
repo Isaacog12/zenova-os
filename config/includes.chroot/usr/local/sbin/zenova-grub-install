@@ -29,14 +29,14 @@ fi
   exit 2
 }
 
-shim_path='File(\EFI\Zenova\shimx64.efi)'
-grub_path='File(\EFI\Zenova\grubx64.efi)'
+shim_path='File(\EFI\debian\shimx64.efi)'
+grub_path='File(\EFI\debian\grubx64.efi)'
 before="$("$real_efi" -v)" || {
   echo "Zenova installer: cannot read UEFI variables; efivarfs may not be mounted." >&2
   exit 3
 }
 
-# Never overwrite another Linux distribution's EFI/Zenova directory.
+# Never overwrite another Linux distribution's EFI/debian directory.
 # Reinstallation is allowed only when that path already belongs to Zenova.
 existing_zenova=false
 if grep -Fq "$shim_path" <<< "$before" && grep -Fq "Zenova" <<< "$before"; then
@@ -45,7 +45,7 @@ elif grep -Fq "$grub_path" <<< "$before" && grep -Fq "Zenova" <<< "$before"; the
   existing_zenova=true
 fi
 if [[ -e "$efi_dir/EFI/debian" && "$existing_zenova" != true ]]; then
-  echo "Zenova installer: refusing to overwrite an existing EFI/debian directory is not registered as a Zenova-owned installation." >&2
+  echo "Zenova installer: refusing to overwrite an existing EFI/debian directory unless its existing firmware entry is already labelled Zenova." >&2
   exit 4
 fi
 
