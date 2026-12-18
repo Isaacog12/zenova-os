@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Launchpad
+GenericName=Application Launcher
+Comment=Browse and launch installed applications
+Exec=/usr/local/bin/zenova-launchpad
+Icon=zenova-launchpad
+Terminal=false
+StartupNotify=true
+Categories=System;Utility;
