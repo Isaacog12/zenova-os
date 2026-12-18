@@ -8,6 +8,8 @@ APP_ROOT = Path(os.environ.get("ZENOVA_APP_ROOT", "/usr/share/applications"))
 PRIMARY = [ICON_ROOT / "WhiteSur-dark", ICON_ROOT / "WhiteSur"]
 SECONDARY = [ICON_ROOT / "Adwaita", ICON_ROOT / "hicolor"]
 EXTS = (".svg", ".png", ".xpm")
+MANDATORY_NAMES = ("files", "browser", "firefox", "terminal", "settings", "software", "launchpad", "control centre", "control center")
+GENERIC_GLYPH_NAMES = {"application-x-executable", "application-default-icon", "image-missing", "unknown", "text-x-generic", "text-plain"}
 REQUIRED = ("zenova-files","zenova-browser","zenova-terminal","zenova-settings",
             "zenova-software","zenova-launchpad","zenova-control-center",
             "zenova-trash-empty","zenova-trash-full")
@@ -55,10 +57,15 @@ def main():
             failures.append(desktop.name + ": missing Icon= entry")
         elif icon.lower().endswith((".ttf", ".otf", ".woff", ".woff2")):
             failures.append(f"{desktop.name}: font/glyph icon fallback is forbidden ({icon})")
+        elif icon.lower() in GENERIC_GLYPH_NAMES:
+            failures.append(desktop.name + ": generic fallback glyph is forbidden (" + icon + ")")
         elif has_icon(PRIMARY, icon):
             themed.append((desktop.name, name, icon))
         elif has_icon(SECONDARY, icon):
-            fallback.append((desktop.name, name, icon))
+            if any(label in name.lower() for label in MANDATORY_NAMES):
+                failures.append(desktop.name + ": core Zenova app is using secondary fallback instead of WhiteSur/custom artwork")
+            else:
+                fallback.append((desktop.name, name, icon))
         else:
             failures.append(f"{desktop.name}: '{icon}' missing from WhiteSur and Adwaita")
     report = ["Zenova icon audit", f"Desktop entries checked: {checked}",
