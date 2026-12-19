@@ -116,7 +116,7 @@ verify_install(){
   for file in shimx64.efi grubx64.efi grub.cfg; do [[ -s "$ESP_MNT/EFI/Zenova/$file" ]] || fail "EFI/Zenova/$file missing ($mode)."; done
   uuid="$(blkid -s UUID -o value "$esp")"; umount "$ESP_MNT"
   mount "$root" "$ROOT_MNT"
-  grep -E "UUID=$uuid[[:space:]]+/boot/efi[[:space:]]+vfat" "$ROOT_MNT/etc/fstab" >/dev/null || fail "fstab lacks original ESP at /boot/efi ($mode)."
+  grep -E "UUID=${uuid}[[:space:]]+/boot/efi[[:space:]]+vfat" "$ROOT_MNT/etc/fstab" >/dev/null || fail "fstab lacks original ESP at /boot/efi ($mode)."
   umount "$ROOT_MNT"; losetup -d "$loop"; udevadm settle
 }
 boot_disk(){
@@ -195,9 +195,8 @@ PY
 run_mode(){
   local mode="$1" code="$2" vars="$3" disk="$4"
   cp --sparse=always "$BASE" "$disk"
-  local loop="$(
-    losetup --find --show --partscan "$disk"
-  )"
+  local loop
+  loop="$(losetup --find --show --partscan "$disk")"
   partprobe "$loop"; udevadm settle
   local esp="$loop"p1 ntfs="$loop"p2
   mount -t vfat "$esp" "$ESP_MNT"
