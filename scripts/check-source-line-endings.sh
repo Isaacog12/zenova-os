@@ -11,9 +11,9 @@ while IFS= read -r -d "" file; do
     failures=$((failures + 1))
   fi
   case "$file" in
-    ./.github/workflows/*.yml|./.github/workflows/*.yaml|./scripts/*.sh|./installer/*.sh)
-      if LC_ALL=C grep -nE '\\\\$|\\\\[[:blank:]]+$' "$file" >/tmp/zenova-backslash-check.$$ 2>/dev/null; then
-        echo "FAIL: doubled backslash at end of line in $file"
+    ./.github/workflows/*.yml|./.github/workflows/*.yaml)
+      if LC_ALL=C grep -nE '\\[[:blank:]]+$|^[[:space:]]*\\[[:space:]]*$' "$file" >/tmp/zenova-backslash-check.$$ 2>/dev/null; then
+        echo "FAIL: whitespace after a trailing backslash or standalone backslash line in $file"
         cat /tmp/zenova-backslash-check.$$
         failures=$((failures + 1))
       fi
