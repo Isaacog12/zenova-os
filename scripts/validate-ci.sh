@@ -8,6 +8,8 @@ trap 'rc=$?; echo "ERROR: validation failed at ${BASH_SOURCE[0]}:${LINENO} (exit
 
 fail() { echo "REQUIREMENT MISSING: $1. Fix: $2" >&2; exit 1; }
 [[ -s .zenova-ci.env ]] || fail "central CI configuration" ".zenova-ci.env:1"
+
+# shellcheck source=.zenova-ci.env
 source .zenova-ci.env
 [[ "${ZENOVA_BRANCH:-}" =~ ^[A-Za-z0-9._/-]+$ ]] || fail "valid ZENOVA_BRANCH" ".zenova-ci.env:3"
 CURRENT_BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME:-${CI_COMMIT_REF_NAME:-$(git branch --show-current 2>/dev/null || true)}}}"
