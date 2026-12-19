@@ -135,6 +135,7 @@ class GuidedStorageTests(unittest.TestCase):
                  patch.object(storage, "_assert_safe_disk",
                               return_value=("gpt", self.before, [self.extent], self.esp, 512)), \
                  patch.object(storage, "_require_esp_capacity", return_value=40 * 1024**2), patch.object(storage, "_snapshot", side_effect=snapshots), \
+                 patch.object(storage, "_parted_layout", return_value=("gpt", [], 512)), \
                  patch.object(storage, "command") as run, \
                  patch.object(storage.time, "sleep"), \
                  patch.object(storage, "PLAN_PATH", Path(temp) / "plan.json"):
