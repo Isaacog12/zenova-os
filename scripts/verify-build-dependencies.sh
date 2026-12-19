@@ -44,12 +44,8 @@ verify_archive() {
     echo "PASS archive $label SHA-256 $actual"
   fi
 }
-verify_archive "WhiteSur icon theme 2026-09-10" \
-  "https://sourceforge.net/projects/whitesur-icon-theme.mirror/files/2026-09-10/2026-09-10%20source%20code.tar.gz/download" \
-  "4138dbfcaed118b2d5550e22a24a2b36eca51ab3573bcf178449ebf9f4ce1f85" "whitesur.tar.gz"
-verify_archive "Dash2Dock Lite v50.1" \
-  "https://github.com/icedman/dash2dock-lite/releases/download/v50.1/dash2dock-lite%40icedman.github.com.zip" \
-  "40df45f7da7672031227b0ea70ab94495c603ab92e373c09a3a1328ad31cfa64" "dash2dock.zip"
+verify_archive "WhiteSur icon theme 2026-09-10" "https://sourceforge.net/projects/whitesur-icon-theme.mirror/files/2026-09-10/2026-09-10%20source%20code.tar.gz/download" "4138dbfcaed118b2d5550e22a24a2b36eca51ab3573bcf178449ebf9f4ce1f85" "whitesur.tar.gz"
+verify_archive "Dash2Dock Lite v50.1" "https://github.com/icedman/dash2dock-lite/releases/download/v50.1/dash2dock-lite%40icedman.github.com.zip" "40df45f7da7672031227b0ea70ab94495c603ab92e373c09a3a1328ad31cfa64" "dash2dock.zip"
 
 if ((${#failures[@]} > 0)); then
   echo "DEPENDENCY VERIFICATION FAILED:" >&2
