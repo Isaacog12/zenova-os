@@ -37,11 +37,12 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         for command in (
             "gnome-software", "nautilus", "gnome-text-editor", "mpv", "evince",
             "gnome-terminal", "firefox-esr", "gnome-control-center",
-            "pavucontrol", "blueman-manager",
+            "pavucontrol",
         ):
             with self.subTest(command=command):
                 self.assertIn(command, packages)
                 self.assertIn(command, source)
+        self.assertIn('("Bluetooth", ["gnome-control-center", "bluetooth"])', source)
         for missing_command in (
             "thunar", "mousepad", "atril", "foot", "wdisplays",
             "nm-connection-editor",
