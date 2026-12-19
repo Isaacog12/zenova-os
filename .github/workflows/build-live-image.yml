@@ -47,7 +47,7 @@ jobs:
             ACTUAL_BRANCH="${GITHUB_REF_NAME}"
           fi
           if [[ "${ACTUAL_BRANCH}" != "${ZENOVA_BRANCH}" ]]; then
-            echo "::notice::Skipping validation: this workflow only operates on ${ZENOVA_BRANCH}; current branch is ${ACTUAL_BRANCH}."
+            echo "::notice::Validation only runs on ${ZENOVA_BRANCH}; current branch is ${ACTUAL_BRANCH}."
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -57,16 +57,22 @@ jobs:
         shell: bash
         run: |
           set +e
-          packages=(shellcheck python3 pyflakes3 yamllint libxml2-utils desktop-file-utils libglib2.0-bin libglib2.0-dev-bin python3-yaml golang-go)
-          if sudo apt-get update && sudo apt-get install -y --no-install-recommends "${packages[@]}"; then
+          packages=(
+            shellcheck python3 pyflakes3 yamllint libxml2-utils
+            desktop-file-utils libglib2.0-bin libglib2.0-dev-bin
+            python3-yaml golang-go
+          )
+          if sudo apt-get update &&
+             sudo apt-get install -y --no-install-recommends "${packages[@]}"; then
             echo "Validation package installation completed."
           else
-            echo "::warning::One or more validation packages could not be installed; every validator will still be attempted and missing tools will be reported."
+            echo "::warning::Some validators may be missing; checks will continue."
           fi
           if command -v go >/dev/null 2>&1; then
             echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-            if ! go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7; then
-              echo "::warning::actionlint installation failed; the validation script will report it as missing."
+            ACTIONLINT_PACKAGE=github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+            if ! go install "$ACTIONLINT_PACKAGE"; then
+              echo "::warning::actionlint install failed; it will be reported missing."
             fi
           else
             echo "::warning::Go is unavailable; actionlint cannot be installed."
@@ -84,7 +90,21 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          docker run --rm -v "$GITHUB_WORKSPACE:/src:ro" debian:trixie-slim bash -lc 'if [ -f /etc/apt/sources.list.d/debian.sources ]; then sed -i "s/^Components: .*/Components: main contrib non-free non-free-firmware/" /etc/apt/sources.list.d/debian.sources; fi; apt-get update && apt-get install -y --no-install-recommends ca-certificates curl coreutils gawk && bash /src/scripts/verify-build-dependencies.sh' 2>&1 | tee artifacts/dependency-verification.log
+          docker_args=(
+            run --rm
+            -v "$GITHUB_WORKSPACE:/src:ro"
+            debian:trixie-slim
+          )
+          container_script='
+            if [ -f /etc/apt/sources.list.d/debian.sources ]; then
+              sed -i "s/^Components: .*/Components: main contrib non-free non-free-firmware/" /etc/apt/sources.list.d/debian.sources
+            fi
+            apt-get update
+            apt-get install -y --no-install-recommends ca-certificates curl coreutils gawk
+            bash /src/scripts/verify-build-dependencies.sh
+          '
+          docker "${docker_args[@]}" bash -lc "$container_script" 2>&1 |
+            tee artifacts/dependency-verification.log
       - name: Add package and archive results to job summary
         if: always()
         shell: bash
@@ -110,13 +130,13 @@ jobs:
             echo "| Requirement | Status | Evidence |"
             echo "|---|---|---|"
             if [[ "${{ steps.branch.outputs.skip }}" == "true" ]]; then
-              echo "| Branch isolation | PARTIAL — skipped on non-development branch | .zenova-ci.env |"
-              echo "| Static validation | MISSING — not run on this branch | artifacts/validation.log |"
+              echo "| Branch isolation | PARTIAL — skipped | .zenova-ci.env |"
+              echo "| Static validation | MISSING | artifacts/validation.log |"
             elif [[ "${{ job.status }}" == "success" ]]; then
-              echo "| ShellCheck, Pyflakes, Yamllint, actionlint, xmllint, desktop-file-validate, glib-compile-schemas and Python tests | DONE — all checks passed | artifacts/full-validation/ |"
-              echo "| ISO build, QEMU boot, disk preservation and visual acceptance | MISSING — not run in this fast job | manual ISO and QEMU workflows |"
+              echo "| Source validators and Python tests | DONE — all passed | artifacts/full-validation/ |"
+              echo "| ISO and QEMU acceptance | MISSING — separate workflows |"
             else
-              echo "| Requested validators and Python tests | FAILED — inspect per-check results | artifacts/full-validation/ and job summary |"
+              echo "| Validators and Python tests | FAILED — see logs | artifacts/full-validation/ |"
               echo "| ISO build, QEMU boot, disk preservation and visual acceptance | MISSING — not run in this fast job | manual ISO and QEMU workflows |"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
@@ -144,12 +164,15 @@ jobs:
           ref: ${{ github.ref }}
       - name: Reclaim runner space for the live-build chroot
         run: |
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet
+          sudo rm -rf /opt/ghc /usr/local/share/boost
           df -h
       - name: Install live-build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y live-build debootstrap squashfs-tools xorriso git dosfstools ntfs-3g parted util-linux python3-yaml
+          build_packages=(live-build debootstrap squashfs-tools xorriso git
+            dosfstools ntfs-3g parted util-linux python3-yaml)
+          sudo apt-get install -y "${build_packages[@]}"
       - name: Build production ISO
         shell: bash
         run: |
@@ -157,25 +180,38 @@ jobs:
           mkdir -p artifacts/iso
           # Start clean, then apply the repository's config entry point.
           sudo lb clean --purge
-          sudo rm -f config/all config/common config/bootstrap config/chroot config/binary config/source
+          sudo rm -f config/all config/common config/bootstrap
+          sudo rm -f config/chroot config/binary config/source
           sudo sh config/auto/config
           sudo lb config --dump 2>&1 | tee artifacts/iso/live-build-config.txt
-          grep -Eq 'LB_DISTRIBUTION="?trixie"?([[:space:]]|$)' artifacts/iso/live-build-config.txt
-          grep -Eq 'LB_ARCHIVE_AREAS=.*non-free-firmware' artifacts/iso/live-build-config.txt
+          CONFIG_LOG=artifacts/iso/live-build-config.txt
+          DISTRO_PATTERN='LB_DISTRIBUTION="?trixie"?([[:space:]]|$)'
+          AREAS_PATTERN='LB_ARCHIVE_AREAS=.*non-free-firmware'
+          grep -Eq "$DISTRO_PATTERN" "$CONFIG_LOG"
+          grep -Eq "$AREAS_PATTERN" "$CONFIG_LOG"
           sudo lb build 2>&1 | tee artifacts/iso/live-build.log
-          ISO="$(find "$GITHUB_WORKSPACE" -maxdepth 3 -type f -name '*.iso' ! -path '*/artifacts/*' -print -quit)"
+          find_args=(
+            "$GITHUB_WORKSPACE" -maxdepth 3 -type f
+            -name '*.iso' ! -path '*/artifacts/*' -print -quit
+          )
+          ISO="$(find "${find_args[@]}")"
           test -n "$ISO" && test -s "$ISO"
-          sudo bash scripts/audit-iso-icons.sh "$ISO" 2>&1 | tee artifacts/iso/icon-audit.log
+          sudo bash scripts/audit-iso-icons.sh "$ISO" 2>&1 |
+            tee artifacts/iso/icon-audit.log
           sudo cp "$ISO" artifacts/iso/zenova-production.iso
-          sudo chown "$(id -u):$(id -g)" artifacts/iso/zenova-production.iso artifacts/iso/*.log
-          sha256sum artifacts/iso/zenova-production.iso | tee artifacts/iso/SHA256SUMS
+          RUNNER_OWNER="$(id -u):$(id -g)"
+          sudo chown "$RUNNER_OWNER" artifacts/iso/zenova-production.iso
+          sudo chown "$RUNNER_OWNER" artifacts/iso/*.log
+          sha256sum artifacts/iso/zenova-production.iso |
+            tee artifacts/iso/SHA256SUMS
           {
             echo "# Zenova production ISO"
             echo
             echo "- Source branch: ${GITHUB_REF_NAME}"
             echo "- Source commit: ${GITHUB_SHA}"
             echo "- ISO: zenova-production.iso"
-            echo "- SHA-256: $(sha256sum artifacts/iso/zenova-production.iso | cut -d' ' -f1)"
+            ISO_SHA256="$(sha256sum artifacts/iso/zenova-production.iso | cut -d' ' -f1)"
+            echo "- SHA-256: ${ISO_SHA256}"
             echo "- QEMU acceptance: not run by this workflow."
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Publish ISO artifact for the separate QEMU workflow
