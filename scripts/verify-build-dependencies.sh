@@ -23,7 +23,7 @@ if [[ "${#entries[@]}" -ne 126 ]]; then
 fi
 echo "Checking ${#entries[@]} manifest entries (${#packages[@]} unique package names) for Debian trixie/amd64..."
 for package in "${packages[@]}"; do
-  candidate="$(apt-cache policy "$package" 2>/dev/null | awk '/Candidate:/ {print $2; exit}')"
+  candidate="$(apt-cache policy "$package" 2>/dev/null | awk '/Candidate:/ && !found {candidate=$2; found=1} END {if (found) print candidate}')"
   if [[ -z "$candidate" || "$candidate" == "(none)" ]]; then
     failures+=("$package (no trixie/amd64 candidate)")
   else
