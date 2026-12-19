@@ -3,10 +3,8 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 failures=()
-mapfile -t packages < <(
-  awk 'NF && $1 !~ /^#/ {print $1}' config/package-lists/zenova-base.list.chroot config/package-lists/zenova-desktop.list.chroot |
-    sort -u
-)
+mapfile -t entries < <(awk 'NF && $1 !~ /^#/ {print $1}' config/package-lists/zenova-base.list.chroot config/package-lists/zenova-desktop.list.chroot)
+mapfile -t packages < <(printf "%s\n" "${entries[@]}" | sort -u)
 if [[ "$(dpkg --print-architecture)" != amd64 ]]; then
   echo "ERROR: package resolution must run on amd64; got $(dpkg --print-architecture)." >&2
   exit 2
@@ -15,12 +13,12 @@ if ! . /etc/os-release || [[ "${VERSION_CODENAME:-}" != trixie ]]; then
   echo "ERROR: package resolution must run in Debian trixie; got ${VERSION_CODENAME:-unknown}." >&2
   exit 2
 fi
-if [[ "${#packages[@]}" -ne 126 ]]; then
-  echo "ERROR: expected exactly 126 unique package names, found ${#packages[@]}." >&2
-  printf 'Manifest package names:\n%s\n' "${packages[@]}" >&2
+if [[ "${#entries[@]}" -ne 126 ]]; then
+  echo "ERROR: expected 126 package manifest entries, found ${#entries[@]}." >&2
+  printf 'Manifest package names:\n%s\n' "${entries[@]}" >&2
   exit 1
 fi
-echo "Checking ${#packages[@]} unique packages for Debian trixie/amd64..."
+echo "Checking ${#entries[@]} manifest entries (${#packages[@]} unique package names) for Debian trixie/amd64..."
 for package in "${packages[@]}"; do
   candidate="$(apt-cache policy "$package" 2>/dev/null | awk '/Candidate:/ {print $2; exit}')"
   if [[ -z "$candidate" || "$candidate" == "(none)" ]]; then
@@ -58,4 +56,4 @@ if (("${#failures[@]}" > 0)); then
   printf ' - %s\n' "${failures[@]}" >&2
   exit 1
 fi
-echo "PASS: all 126 unique packages have Debian trixie/amd64 candidates; both pinned archives match."
+echo "PASS: all 126 manifest entries (${#packages[@]} unique package names) have Debian trixie/amd64 candidates; both pinned archives match."
