@@ -206,22 +206,28 @@ jobs:
               echo
               echo "===== FIRST 60 matching build errors ====="
               if [[ -s artifacts/iso/live-build.log ]]; then
-                grep -inE 'error processing|postinst|Operation not permitted|(^|[[:space:]])E:' artifacts/iso/live-build.log | head -n 60 || true
+                grep -inE 'error processing|postinst|not permitted|E:' \
+                  artifacts/iso/live-build.log | head -n 60 || true
               else
                 echo "No live-build log was produced."
               fi
             } | tee artifacts/iso/first-failure.txt
 
             if sudo test -f chroot/var/log/dpkg.log; then
-              echo "===== LAST 200 LINES: chroot/var/log/dpkg.log =====" | tee artifacts/iso/dpkg-log-tail.txt
-              sudo tail -n 200 chroot/var/log/dpkg.log | tee -a artifacts/iso/dpkg-log-tail.txt
+              echo "===== LAST 200 LINES: dpkg.log =====" | \
+                tee artifacts/iso/dpkg-log-tail.txt
+              sudo tail -n 200 chroot/var/log/dpkg.log | \
+                tee -a artifacts/iso/dpkg-log-tail.txt
             else
-              echo "chroot/var/log/dpkg.log was not present." | tee artifacts/iso/dpkg-log-tail.txt
+              echo "dpkg.log was not present." | \
+                tee artifacts/iso/dpkg-log-tail.txt
             fi
 
             if sudo test -f chroot/var/log/apt/term.log; then
-              echo "===== LAST 120 LINES: chroot/var/log/apt/term.log =====" | tee artifacts/iso/apt-term-tail.txt
-              sudo tail -n 120 chroot/var/log/apt/term.log | tee -a artifacts/iso/apt-term-tail.txt
+              echo "===== LAST 120 LINES: apt/term.log =====" | \
+                tee artifacts/iso/apt-term-tail.txt
+              sudo tail -n 120 chroot/var/log/apt/term.log | \
+                tee -a artifacts/iso/apt-term-tail.txt
             fi
             return "${build_status}"
           }
