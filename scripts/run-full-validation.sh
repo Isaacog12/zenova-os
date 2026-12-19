@@ -41,7 +41,7 @@ run_check "glib-compile-schemas" glib-schemas.log bash -c '
   done < <(find config -type f -name "*.gschema.xml" -print0)
   if (( count == 0 )); then
     temp="$(mktemp -d)"
-    cat > "$temp/org.zenova.ci.gschema.xml" <<'SCHEMA'
+    cat > "$temp/org.zenova.ci.gschema.xml" <<SCHEMA
 <schemalist>
   <schema id="org.zenova.ci" path="/org/zenova/ci/">
     <key name="enabled" type="b"><default>true</default></key>
