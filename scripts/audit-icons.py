@@ -25,7 +25,16 @@ def has_icon(roots, name):
     if not name: return False
     if Path(name).is_absolute():
         absolute = Path(name)
-        return absolute.is_file() and any(root in absolute.parents for root in roots)
+        if not absolute.is_file():
+            return False
+        if any(root in absolute.parents for root in roots):
+            return True
+        # Some upstream launchers use an absolute pixmap path. Accept it only
+        # when the same named artwork is also installed in an allowed theme.
+        return any(
+            root.is_dir() and next(root.rglob(absolute.name), None) is not None
+            for root in roots
+        )
     for root in roots:
         if not root.is_dir(): continue
         for ext in EXTS:
@@ -39,12 +48,17 @@ def parse(path):
     try:
         cfg.read(path, encoding="utf-8")
         sec = cfg["Desktop Entry"]
-        return sec.get("Icon", "").strip(), sec.get("Name", path.stem)
-    except (KeyError, configparser.Error, OSError):
-        return "", path.stem
+        return (
+            sec.get("Icon", "").strip(),
+            sec.get("Name", path.stem),
+            sec.getboolean("NoDisplay", fallback=False),
+            sec.getboolean("Hidden", fallback=False),
+        )
+    except (KeyError, configparser.Error, OSError, ValueError):
+        return "", path.stem, False, False
 
 def main():
-    failures, fallback, themed = [], [], []
+    failures, fallback, themed, hidden = [], [], [], []
     checked = 0
     for icon in REQUIRED:
         if not has_icon(PRIMARY, icon): failures.append("Missing required Zenova artwork: " + icon)
@@ -63,7 +77,10 @@ def main():
     desktop_files = sorted({desktop for root in APP_ROOTS if root.is_dir() for desktop in root.rglob("*.desktop")})
     for desktop in desktop_files:
         checked += 1
-        icon, name = parse(desktop)
+        icon, name, no_display, is_hidden = parse(desktop)
+        if no_display or is_hidden:
+            hidden.append((desktop.as_posix(), name))
+            continue
         if not icon:
             failures.append(desktop.name + ": missing Icon= entry")
         elif icon.lower().endswith((".ttf", ".otf", ".woff", ".woff2")):
@@ -80,8 +97,9 @@ def main():
         else:
             failures.append(f"{desktop.name}: '{icon}' missing from WhiteSur and Adwaita")
     report = ["Zenova icon audit", f"Desktop entries checked: {checked}",
-              f"WhiteSur: {len(themed)}", f"Adwaita fallbacks: {len(fallback)}", "",
-              "[WHITE SUR]"] + ["\t".join(x) for x in themed] + ["", "[ADWAITA FALLBACK - THIRD-PARTY REVIEW]"] + ["\t".join(x) for x in fallback] + ["", "[FAILURES]"] + failures
+              f"WhiteSur: {len(themed)}", f"Adwaita fallbacks: {len(fallback)}",
+              f"Hidden/internal entries skipped: {len(hidden)}", "",
+              "[WHITE SUR]"] + ["\t".join(x) for x in themed] + ["", "[ADWAITA FALLBACK - THIRD-PARTY REVIEW]"] + ["\t".join(x) for x in fallback] + ["", "[HIDDEN OR INTERNAL ENTRIES - ICON NOT REQUIRED]"] + ["\t".join(x) for x in hidden] + ["", "[FAILURES]"] + failures
     out = Path(os.environ.get("ZENOVA_ICON_REPORT", "artifacts/icon-audit.txt"))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(report) + "\n", encoding="utf-8")
