@@ -52,7 +52,8 @@ jobs:
             echo "::error::The supplied run was not a manual ISO build."
             exit 1
           fi
-          if [[ "$RUN_STATUS" != "completed" || "$RUN_CONCLUSION" != "success" ]]; then
+          if [[ "$RUN_STATUS" != "completed" ||
+                "$RUN_CONCLUSION" != "success" ]]; then
             echo "::error::The supplied ISO build did not succeed."
             exit 1
           fi
@@ -69,11 +70,12 @@ jobs:
             echo "::error::ISO build belongs to a different repository."
             exit 1
           fi
-          WORKFLOW_API_PATH="repos/$GITHUB_REPOSITORY/actions/workflows/build-live-image.yml"
+          WORKFLOW_API_PATH="repos/$GITHUB_REPOSITORY/actions/workflows"
+          WORKFLOW_API_PATH+="/build-live-image.yml"
           WORKFLOW_JSON="$(gh api "$WORKFLOW_API_PATH")"
           EXPECTED_WORKFLOW_ID="$(jq -r '.id' <<<"$WORKFLOW_JSON")"
           if [[ "$RUN_WORKFLOW_ID" != "$EXPECTED_WORKFLOW_ID" ]]; then
-            echo "::error::The supplied run did not come from build-live-image.yml."
+            echo "::error::The supplied run used the wrong ISO workflow."
             exit 1
           fi
           mkdir -p artifacts/iso
@@ -110,7 +112,8 @@ jobs:
             tee artifacts/icon-audit.log
           PREPARE_ARGS=("$ISO_PATH"
             "$GITHUB_WORKSPACE/artifacts/zenova-qemu-acceptance.iso")
-          sudo bash scripts/prepare-qemu-acceptance-iso.sh "${PREPARE_ARGS[@]}" 2>&1 |
+          sudo bash scripts/prepare-qemu-acceptance-iso.sh \
+            "${PREPARE_ARGS[@]}" 2>&1 |
             tee artifacts/acceptance-iso-build.log
       - name: Run 500 GB QEMU preservation and Secure Boot acceptance
         run: |
