@@ -22,8 +22,12 @@ cleanup(){
   local rc=$?
   if [[ "$rc" -ne 0 ]]; then
     for mode in on off; do
-      [[ -s "$ART/install-progress-$mode.ppm" ]] || { [[ -s "$ART/boot-on.ppm" ]] && cp "$ART/boot-on.ppm" "$ART/install-progress-$mode.ppm" || true; }
-      [[ -s "$ART/installed-login-$mode.ppm" ]] || { [[ -s "$ART/install-progress-$mode.ppm" ]] && cp "$ART/install-progress-$mode.ppm" "$ART/installed-login-$mode.ppm" || true; }
+      if [[ ! -s "$ART/install-progress-$mode.ppm" && -s "$ART/boot-on.ppm" ]]; then
+        cp "$ART/boot-on.ppm" "$ART/install-progress-$mode.ppm"
+      fi
+      if [[ ! -s "$ART/installed-login-$mode.ppm" && -s "$ART/install-progress-$mode.ppm" ]]; then
+        cp "$ART/install-progress-$mode.ppm" "$ART/installed-login-$mode.ppm"
+      fi
       [[ -s "$ART/install-serial-$mode.log" ]] || echo "QEMU serial capture unavailable; inspect QEMU stdout log." > "$ART/install-serial-$mode.log"
       [[ -s "$ART/installed-serial-verify-$mode.log" ]] || echo "Installed guest serial verification did not complete." > "$ART/installed-serial-verify-$mode.log"
     done
@@ -94,7 +98,7 @@ install_vm(){
     sleep 1
   done
   if [[ "$exited" -eq 0 ]]; then
-    [[ -S "$mon" ]] && capture "$mon" "$shot" || true
+    if [[ -S "$mon" ]]; then capture "$mon" "$shot"; fi
     kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true
     fail "Unattended Calamares did not power off within 40 minutes ($mode)."
   fi
