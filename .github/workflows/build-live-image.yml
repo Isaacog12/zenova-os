@@ -176,12 +176,28 @@ jobs:
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet
           sudo rm -rf /opt/ghc /usr/local/share/boost
           df -h
-      - name: Install live-build dependencies
+      - name: Install Debian Trixie live-build dependencies
+        shell: bash
         run: |
+          set -Eeuo pipefail
           sudo apt-get update
-          build_packages=(live-build debootstrap squashfs-tools xorriso git
+          sudo apt-get install -y debian-archive-keyring
+          debian_source="deb [arch=amd64 "
+          debian_source+="signed-by=/usr/share/keyrings/"
+          debian_source+="debian-archive-keyring.gpg] "
+          debian_source+="https://deb.debian.org/debian trixie main"
+          printf '%s\\n' "$debian_source" |
+            sudo tee /etc/apt/sources.list.d/debian-trixie-live-build.list
+          sudo apt-get update
+          sudo apt-get install -y live-build=1:20250505+deb13u1
+          build_packages=(debootstrap squashfs-tools xorriso git
             dosfstools ntfs-3g parted util-linux python3-yaml)
           sudo apt-get install -y "${build_packages[@]}"
+          lb --version
+          lb config --help > /tmp/lb-config-help.txt
+          grep -q -- '--bootloaders' /tmp/lb-config-help.txt
+          grep -q -- '--uefi-secure-boot' /tmp/lb-config-help.txt
+          grep -q -- '--image-name' /tmp/lb-config-help.txt
       - name: Build production ISO
         shell: bash
         run: |
