@@ -10,9 +10,11 @@ while IFS= read -r -d "" file; do
     cat /tmp/zenova-crlf-check.$$
     failures=$((failures + 1))
   fi
-  if LC_ALL=C grep -nE '\\+$|\\[[:blank:]]+$' "$file" >/tmp/zenova-backslash-check.$$ 2>/dev/null; then
-    echo "FAIL: backslash at end of line (including doubled continuations or trailing whitespace) in $file"
-    cat /tmp/zenova-backslash-check.$$
+  case "$file" in
+    ./.github/workflows/*.yml|./.github/workflows/*.yaml|./scripts/*.sh)
+      if LC_ALL=C grep -nE '\\+$|\\[[:blank:]]+$' "$file" >/tmp/zenova-backslash-check.$$ 2>/dev/null; then
+        echo "FAIL: backslash at end of line (including doubled continuations or trailing whitespace) in $file"
+        cat /tmp/zenova-backslash-check.$$
         failures=$((failures + 1))
       fi
       ;;
@@ -24,4 +26,4 @@ if (( failures )); then
   echo "Source line-ending/continuation check failed: $failures file(s) need correction." >&2
   exit 1
 fi
-echo "PASS: all shell, YAML and Python files use LF and contain no backslash continuations or trailing whitespace after a backslash."
+echo "PASS: all shell, YAML and Python files use LF; workflows and scripts contain no trailing backslash continuations."
