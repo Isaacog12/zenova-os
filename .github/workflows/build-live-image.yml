@@ -97,7 +97,7 @@ jobs:
             -v "$GITHUB_WORKSPACE:/src:ro"
             debian:trixie-slim
           )
-          # Variables in this single-quoted script must expand inside the container, not on the runner.
+          # Keep expansion inside the container, not on the runner.
           # shellcheck disable=SC2016
           container_script='
             set -e
