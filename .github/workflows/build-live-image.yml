@@ -98,6 +98,7 @@ jobs:
             debian:trixie-slim
           )
           container_script='
+            set -e
             if [ -f /etc/apt/sources.list.d/debian.sources ]; then
               source_file=/etc/apt/sources.list.d/debian.sources
               components="main contrib non-free non-free-firmware"
@@ -105,8 +106,8 @@ jobs:
               sed -i "$sed_expr" "$source_file"
             fi
             apt-get update
-            packages="ca-certificates curl coreutils gawk"
-            apt-get install -y --no-install-recommends $packages
+            packages=(ca-certificates curl coreutils gawk)
+            apt-get install -y --no-install-recommends "${packages[@]}"
             bash /src/scripts/verify-build-dependencies.sh
           '
           docker "${docker_args[@]}" bash -lc "$container_script" 2>&1 |
