@@ -13,8 +13,10 @@ while IFS= read -r -d "" file; do
   if LC_ALL=C grep -nE '\\+$|\\[[:blank:]]+$' "$file" >/tmp/zenova-backslash-check.$$ 2>/dev/null; then
     echo "FAIL: backslash at end of line (including doubled continuations or trailing whitespace) in $file"
     cat /tmp/zenova-backslash-check.$$
-    failures=$((failures + 1))
-  fi
+        failures=$((failures + 1))
+      fi
+      ;;
+  esac
 done < <(find . -type f \( -name "*.sh" -o -name "*.yml" -o -name "*.yaml" -o -name "*.py" \) -not -path "./.git/*" -print0)
 rm -f /tmp/zenova-crlf-check.$$ /tmp/zenova-backslash-check.$$
 
