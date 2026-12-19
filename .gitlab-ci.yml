@@ -20,12 +20,22 @@ lint-and-validate:
     - when: never
   before_script:
     - apt-get update -qq
-    - apt-get install -y --no-install-recommends bash python3 python3-yaml desktop-file-utils ca-certificates git
+    - >-
+      apt-get install -y --no-install-recommends bash python3 python3-yaml
+      desktop-file-utils ca-certificates git
   script:
     - . .zenova-ci.env
-    - 'test "$CI_COMMIT_REF_NAME" = "$ZENOVA_BRANCH" || { echo "ERROR: expected $ZENOVA_BRANCH; got $CI_COMMIT_REF_NAME"; exit 1; }'
+    - |
+      if [[ "$CI_COMMIT_REF_NAME" != "$ZENOVA_BRANCH" ]]; then
+        echo "ERROR: expected $ZENOVA_BRANCH; got $CI_COMMIT_REF_NAME"
+        exit 1
+      fi
     - mkdir -p artifacts
-    - 'bash scripts/validate-ci.sh > artifacts/validation.log 2>&1 || { cat artifacts/validation.log; exit 1; }'
+    - |
+      if ! bash scripts/validate-ci.sh > artifacts/validation.log 2>&1; then
+        cat artifacts/validation.log
+        exit 1
+      fi
     - cat artifacts/validation.log
   artifacts:
     when: always
@@ -42,11 +52,11 @@ lint-and-validate:
         echo "| Requirement | Status | Evidence |"
         echo "|---|---|---|"
         if [ "$CI_JOB_STATUS" = "success" ]; then
-          echo "| Static source validation and unit tests | DONE — job passed | artifacts/validation.log |"
+          echo "| Static validation and tests | DONE | artifacts/validation.log |"
         else
-          echo "| Static source validation and unit tests | MISSING — inspect failure | artifacts/validation.log |"
+          echo "| Static validation and tests | MISSING | artifacts/validation.log |"
         fi
-        echo "| Runtime installer, dual boot, updates and desktop screenshots | MISSING — QEMU acceptance has not run | QEMU acceptance job |"
+        echo "| Runtime installer and desktop acceptance | MISSING — QEMU job |"
       } > stage-a-summary.md
 
 build-iso:
@@ -87,34 +97,43 @@ build-iso:
 
       # Live-build stores options in stage-specific files, not necessarily
       # config/common. Start clean and inspect the effective configuration.
-      rm -f config/all config/common config/bootstrap config/chroot config/binary config/source
+      rm -f config/all config/common config/bootstrap
+      rm -f config/chroot config/binary config/source
       sh config/auto/config
 
       echo "== Verify effective generated configuration =="
       lb config --dump 2>&1 | tee artifacts/iso/live-build-config.txt
 
-      if ! grep -Eq 'LB_DISTRIBUTION="?trixie"?([[:space:]]|$)' artifacts/iso/live-build-config.txt; then
-        echo "ERROR: Effective Live-build configuration does not contain LB_DISTRIBUTION=trixie."
-        grep -n 'LB_DISTRIBUTION' artifacts/iso/live-build-config.txt || true
+      DISTRO_PATTERN='LB_DISTRIBUTION="?trixie"?([[:space:]]|$)'
+      CONFIG_LOG=artifacts/iso/live-build-config.txt
+      if ! grep -Eq "$DISTRO_PATTERN" "$CONFIG_LOG"; then
+        echo "ERROR: Effective Live-build config lacks LB_DISTRIBUTION=trixie."
+        grep -n 'LB_DISTRIBUTION' "$CONFIG_LOG" || true
         exit 1
       fi
 
-      if ! grep -Eq 'LB_ARCHIVE_AREAS=.*non-free-firmware' artifacts/iso/live-build-config.txt; then
-        echo "ERROR: Effective Live-build configuration is missing non-free-firmware."
-        grep -n 'LB_ARCHIVE_AREAS' artifacts/iso/live-build-config.txt || true
+      AREAS_PATTERN='LB_ARCHIVE_AREAS=.*non-free-firmware'
+      if ! grep -Eq "$AREAS_PATTERN" "$CONFIG_LOG"; then
+        echo "ERROR: Effective Live-build config lacks non-free-firmware."
+        grep -n 'LB_ARCHIVE_AREAS' "$CONFIG_LOG" || true
         exit 1
       fi
 
       echo "== Build ISO =="
       lb build 2>&1 | tee artifacts/iso/live-build.log
 
-      ISO="$(find "$CI_PROJECT_DIR" -maxdepth 3 -type f -name '*.iso' ! -path '*/artifacts/*' -print -quit)"
+      ISO="$(
+        find "$CI_PROJECT_DIR" -maxdepth 3 -type f \
+          -name '*.iso' ! -path '*/artifacts/*' -print -quit
+      )"
       test -n "$ISO"
       test -s "$ISO"
 
-      bash scripts/audit-iso-icons.sh "$ISO" 2>&1 | tee artifacts/iso/icon-audit.log
+      bash scripts/audit-iso-icons.sh "$ISO" 2>&1 |
+        tee artifacts/iso/icon-audit.log
       cp "$ISO" artifacts/iso/zenova-production.iso
-      sha256sum artifacts/iso/zenova-production.iso | tee artifacts/iso/SHA256SUMS
+      sha256sum artifacts/iso/zenova-production.iso |
+        tee artifacts/iso/SHA256SUMS
 
       {
         echo "# Zenova ISO build"
