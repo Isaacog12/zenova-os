@@ -1,6 +1,7 @@
+---
 name: Zenova QEMU acceptance
 
-on:
+"on":
   workflow_dispatch:
     inputs:
       iso_build_run_id:
