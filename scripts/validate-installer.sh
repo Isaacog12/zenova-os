@@ -300,8 +300,9 @@ need("live ISO requires signed UEFI boot files",
      "--uefi-secure-boot enable" in bootcfg,
      "enable signed Shim/GRUB for the live ISO in config/auto/config")
 need("live ISO disables the Debian installer menu",
-     "--debian-installer false" in bootcfg,
-     "disable the separate Debian installer menu in config/auto/config")
+     "--debian-installer none" in bootcfg
+     and "--debian-installer false" not in bootcfg,
+     "keep the live-build Debian installer setting at --debian-installer none in config/auto/config")
 need("live ISO uses quiet splash",
      "quiet splash" in bootcfg,
      "add quiet splash to --bootappend-live in config/auto/config")
