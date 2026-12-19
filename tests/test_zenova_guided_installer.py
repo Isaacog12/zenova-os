@@ -183,10 +183,10 @@ class GuidedStorageTests(unittest.TestCase):
                 events.append(args[0])
             return ""
 
-        with patch.object(storage, "_device_lock", return_value=Lock()), \\
-             patch.object(storage, "_get_disk", side_effect=get_disk), \\
-             patch.object(storage, "_assert_safe_disk", return_value=("gpt", self.before, [self.extent], self.esp, 512)), \\
-             patch.object(storage, "_require_esp_capacity", return_value=40 * 1024**2), \\
+        with patch.object(storage, "_device_lock", return_value=Lock()), \
+             patch.object(storage, "_get_disk", side_effect=get_disk), \
+             patch.object(storage, "_assert_safe_disk", return_value=("gpt", self.before, [self.extent], self.esp, 512)), \
+             patch.object(storage, "_require_esp_capacity", return_value=40 * 1024**2), \
              patch.object(storage, "_snapshot", side_effect=[self.before + [
                  part("/dev/vda3", self.extent["start"],
                       (self.extent["end"] - self.extent["start"] + 1) * 512,
@@ -200,10 +200,10 @@ class GuidedStorageTests(unittest.TestCase):
                       (self.extent["end"] - self.extent["start"] + 1) * 512,
                       fstype="ext4", uuid="root-filesystem-uuid",
                       partuuid="new-root-partuuid")
-             ]]), \\
-             patch.object(storage, "_parted_layout", return_value=("gpt", [], 512)), \\
-             patch.object(storage, "command", side_effect=run_command), \\
-             patch.object(storage.time, "sleep"), \\
+             ]]), \
+             patch.object(storage, "_parted_layout", return_value=("gpt", [], 512)), \
+             patch.object(storage, "command", side_effect=run_command), \
+             patch.object(storage.time, "sleep"), \
              patch.object(storage, "PLAN_PATH", Path(tempfile.mkdtemp()) / "plan.json"):
             storage.prepare_free_space(self.disk, self.extent["start"], self.extent["end"])
 
@@ -215,12 +215,12 @@ class GuidedStorageTests(unittest.TestCase):
 
 
     def test_device_path_change_aborts_before_partition_write(self):
-        with patch.object(storage, "_get_disk", return_value=self.node), \\
+        with patch.object(storage, "_get_disk", return_value=self.node), \
              patch.object(storage, "_assert_safe_disk",
-                          return_value=("gpt", self.before, [self.extent], self.esp, 512)), \\
-             patch.object(storage, "_require_esp_capacity", return_value=40 * 1024**2), \\
+                          return_value=("gpt", self.before, [self.extent], self.esp, 512)), \
+             patch.object(storage, "_require_esp_capacity", return_value=40 * 1024**2), \
              patch.object(storage, "_assert_locked_path",
-                          side_effect=storage.StorageError("path no longer identifies the locked device")), \\
+                          side_effect=storage.StorageError("path no longer identifies the locked device")), \
              patch.object(storage, "command") as run:
             with self.assertRaisesRegex(storage.StorageError, "path no longer identifies"):
                 storage.prepare_free_space(self.disk, self.extent["start"], self.extent["end"])
