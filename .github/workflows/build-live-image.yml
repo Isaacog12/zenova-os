@@ -1,6 +1,7 @@
+---
 name: Zenova staged acceptance pipeline
 
-on:
+"on":
   push:
     branches: ["**"]
     paths:
