@@ -172,10 +172,10 @@ jobs:
           {
             echo "# Zenova production ISO"
             echo
-            echo "- Source branch: `$GITHUB_REF_NAME`"
-            echo "- Source commit: `$GITHUB_SHA`"
-            echo "- ISO: `zenova-production.iso`"
-            echo "- SHA-256: `$(sha256sum artifacts/iso/zenova-production.iso | cut -d' ' -f1)`"
+            echo "- Source branch: ${GITHUB_REF_NAME}"
+            echo "- Source commit: ${GITHUB_SHA}"
+            echo "- ISO: zenova-production.iso"
+            echo "- SHA-256: $(sha256sum artifacts/iso/zenova-production.iso | cut -d' ' -f1)"
             echo "- QEMU acceptance: not run by this workflow."
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Publish ISO artifact for the separate QEMU workflow
