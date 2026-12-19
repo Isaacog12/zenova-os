@@ -1,5 +1,4 @@
 """Feed the verified Zenova free-space layout into Calamares global storage."""
-import json
 import sys
 from pathlib import Path
 
