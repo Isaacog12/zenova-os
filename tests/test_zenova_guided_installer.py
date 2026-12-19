@@ -213,6 +213,19 @@ class GuidedStorageTests(unittest.TestCase):
         self.assertLess(events.index("parted"), events.index("mkfs.ext4"))
         self.assertEqual(events[-1], "lock-released")
 
+
+    def test_device_path_change_aborts_before_partition_write(self):
+        with patch.object(storage, "_get_disk", return_value=self.node), \\
+             patch.object(storage, "_assert_safe_disk",
+                          return_value=("gpt", self.before, [self.extent], self.esp, 512)), \\
+             patch.object(storage, "_require_esp_capacity", return_value=40 * 1024**2), \\
+             patch.object(storage, "_assert_locked_path",
+                          side_effect=storage.StorageError("path no longer identifies the locked device")), \\
+             patch.object(storage, "command") as run:
+            with self.assertRaisesRegex(storage.StorageError, "path no longer identifies"):
+                storage.prepare_free_space(self.disk, self.extent["start"], self.extent["end"])
+        run.assert_not_called()
+
     def test_lock_contention_is_a_safe_stop(self):
         with patch.object(storage, "_device_lock", side_effect=storage.StorageError("already locked")):
             with self.assertRaisesRegex(storage.StorageError, "already locked"):
