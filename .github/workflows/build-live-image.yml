@@ -47,7 +47,7 @@ jobs:
             ACTUAL_BRANCH="${GITHUB_REF_NAME}"
           fi
           if [[ "${ACTUAL_BRANCH}" != "${ZENOVA_BRANCH}" ]]; then
-            echo "::notice::Validation branch is ${ZENOVA_BRANCH}; current is ${ACTUAL_BRANCH}."
+            echo "::notice::Expected ${ZENOVA_BRANCH}; got ${ACTUAL_BRANCH}."
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -100,7 +100,8 @@ jobs:
             if [ -f /etc/apt/sources.list.d/debian.sources ]; then
               source_file=/etc/apt/sources.list.d/debian.sources
               components="main contrib non-free non-free-firmware"
-              sed -i "s/^Components:.*/Components: ${components}/" "$source_file"
+              sed_expr="s/^Components:.*/Components: ${components}/"
+              sed -i "$sed_expr" "$source_file"
             fi
             apt-get update
             packages="ca-certificates curl coreutils gawk"
@@ -137,11 +138,11 @@ jobs:
               echo "| Branch isolation | PARTIAL — skipped | .zenova-ci.env |"
               echo "| Static validation | MISSING | artifacts/validation.log |"
             elif [[ "${{ job.status }}" == "success" ]]; then
-              echo "| Source validators and tests | DONE | artifacts/full-validation/ |"
+              echo "| Source validation | DONE | artifacts/full-validation/ |"
               echo "| ISO and QEMU acceptance | MISSING — separate workflows |"
             else
-              echo "| Validators and tests | FAILED | artifacts/full-validation/ |"
-              echo "| ISO build and QEMU acceptance | MISSING — separate workflows |"
+              echo "| Validation | FAILED | artifacts/full-validation/ |"
+              echo "| ISO/QEMU acceptance | MISSING — separate workflows |"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload diagnostics even after failure
