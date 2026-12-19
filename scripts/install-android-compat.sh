@@ -10,6 +10,7 @@ if [[ "$(id -u)" -ne 0 ]]; then
 fi
 
 if [[ -r /etc/os-release ]]; then
+  # shellcheck disable=SC1091
   # shellcheck source=/etc/os-release
   . /etc/os-release
 else
