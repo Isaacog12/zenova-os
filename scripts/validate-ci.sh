@@ -3,6 +3,7 @@
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+rc=0
 trap 'rc=$?; echo "ERROR: validation failed at ${BASH_SOURCE[0]}:${LINENO} (exit ${rc})." >&2; exit "$rc"' ERR
 
 fail() { echo "REQUIREMENT MISSING: $1. Fix: $2" >&2; exit 1; }
