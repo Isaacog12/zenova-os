@@ -21,7 +21,7 @@ run_check() {
     failures=$((failures + 1))
   fi
 }
-run_check "ShellCheck" shellcheck.log bash -c 'find scripts config installer tests -type f \( -name "*.sh" -o -name "*.bash" \) -print0 | xargs -0 -r shellcheck'
+run_check "ShellCheck" shellcheck.log bash -c 'find scripts config installer tests -type f \( -name "*.sh" -o -name "*.bash" -o -name "*.hook.chroot" \) -print0 | xargs -0 -r shellcheck'
 run_check "Pyflakes" pyflakes.log bash -c 'find installer scripts config/includes.chroot tests -type f -name "*.py" -print0 | xargs -0 -r pyflakes3'
 run_check "Yamllint" yamllint.log bash -c 'find . -type f \( -name "*.yml" -o -name "*.yaml" \) -not -path "./.git/*" -print0 | xargs -0 -r yamllint -s'
 run_check "actionlint" actionlint.log bash -c 'find .github/workflows -type f -name "*.yml" -print0 | xargs -0 -r actionlint -color'
