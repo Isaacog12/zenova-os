@@ -1,4 +1,5 @@
 import tempfile
+from contextlib import nullcontext
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -15,6 +16,12 @@ def part(path, start, size, *, fstype="", uuid="", partuuid="", parttype=""):
 
 class GuidedStorageTests(unittest.TestCase):
     def setUp(self):
+        self.device_lock_patcher = patch.object(storage, "_device_lock", side_effect=lambda _path: nullcontext(-1))
+        self.device_lock_patcher.start()
+        self.addCleanup(self.device_lock_patcher.stop)
+        self.path_check_patcher = patch.object(storage, "_assert_locked_path")
+        self.path_check_patcher.start()
+        self.addCleanup(self.path_check_patcher.stop)
         self.disk = "/dev/vda"
         self.esp = part(
             "/dev/vda1", 2048, 1024 * 1024 * 1024, fstype="vfat",
@@ -154,6 +161,62 @@ class GuidedStorageTests(unittest.TestCase):
             with self.assertRaisesRegex(storage.StorageError, "existing partition metadata changed"):
                 storage.prepare_free_space(self.disk, self.extent["start"], self.extent["end"])
         self.assertFalse(any(call.args[0][0] == "mkfs.ext4" for call in run.call_args_list))
+
+
+    def test_device_lock_is_acquired_before_revalidation_and_held_through_writes(self):
+        events = []
+
+        class Lock:
+            def __enter__(self):
+                events.append("lock-acquired")
+                return 17
+            def __exit__(self, *_args):
+                events.append("lock-released")
+
+        def get_disk(_path):
+            events.append("revalidate")
+            return self.node
+
+        def run_command(args, timeout=30):
+            if args[0] in {"parted", "mkfs.ext4"}:
+                events.append(args[0])
+            return ""
+
+        with patch.object(storage, "_device_lock", return_value=Lock()), \\
+             patch.object(storage, "_get_disk", side_effect=get_disk), \\
+             patch.object(storage, "_assert_safe_disk", return_value=("gpt", self.before, [self.extent], self.esp, 512)), \\
+             patch.object(storage, "_require_esp_capacity", return_value=40 * 1024**2), \\
+             patch.object(storage, "_snapshot", side_effect=[self.before + [
+                 part("/dev/vda3", self.extent["start"],
+                      (self.extent["end"] - self.extent["start"] + 1) * 512,
+                      partuuid="new-root-partuuid")
+             ], self.before + [
+                 part("/dev/vda3", self.extent["start"],
+                      (self.extent["end"] - self.extent["start"] + 1) * 512,
+                      partuuid="new-root-partuuid")
+             ], self.before + [
+                 part("/dev/vda3", self.extent["start"],
+                      (self.extent["end"] - self.extent["start"] + 1) * 512,
+                      fstype="ext4", uuid="root-filesystem-uuid",
+                      partuuid="new-root-partuuid")
+             ]]), \\
+             patch.object(storage, "_parted_layout", return_value=("gpt", [], 512)), \\
+             patch.object(storage, "command", side_effect=run_command), \\
+             patch.object(storage.time, "sleep"), \\
+             patch.object(storage, "PLAN_PATH", Path(tempfile.mkdtemp()) / "plan.json"):
+            storage.prepare_free_space(self.disk, self.extent["start"], self.extent["end"])
+
+        self.assertEqual(events[0], "lock-acquired")
+        self.assertLess(events.index("lock-acquired"), events.index("revalidate"))
+        self.assertLess(events.index("lock-acquired"), events.index("parted"))
+        self.assertLess(events.index("parted"), events.index("mkfs.ext4"))
+        self.assertEqual(events[-1], "lock-released")
+
+    def test_lock_contention_is_a_safe_stop(self):
+        with patch.object(storage, "_device_lock", side_effect=storage.StorageError("already locked")):
+            with self.assertRaisesRegex(storage.StorageError, "already locked"):
+                storage.prepare_free_space(self.disk, self.extent["start"], self.extent["end"])
+
 
 
 if __name__ == "__main__":

@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+set -uo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+mkdir -p artifacts/full-validation
+: > artifacts/full-validation/summary-rows.md
+summary="$GITHUB_STEP_SUMMARY"
+: "${summary:=/dev/null}"
+failures=0
+run_check() {
+  local label="$1" logfile="$2"; shift 2
+  printf '\n===== %s =====\n' "$label"
+  if "$@" >"artifacts/full-validation/$logfile" 2>&1; then
+    cat "artifacts/full-validation/$logfile"
+    printf 'PASS: %s\n' "$label"
+    echo "| $label | PASS | `artifacts/full-validation/$logfile` |" >> "artifacts/full-validation/summary-rows.md"
+  else
+    local status=$?
+    cat "artifacts/full-validation/$logfile"
+    printf 'FAIL: %s (exit %s)\n' "$label" "$status" >&2
+    echo "| $label | FAIL (exit $status) | `artifacts/full-validation/$logfile` |" >> "artifacts/full-validation/summary-rows.md"
+    failures=$((failures + 1))
+  fi
+}
+run_check "ShellCheck" shellcheck.log bash -c 'find scripts config installer tests -type f \( -name "*.sh" -o -name "*.bash" \) -print0 | xargs -0 -r shellcheck'
+run_check "Pyflakes" pyflakes.log bash -c 'find installer scripts config/includes.chroot tests -type f -name "*.py" -print0 | xargs -0 -r pyflakes3'
+run_check "Yamllint" yamllint.log bash -c 'find . -type f \( -name "*.yml" -o -name "*.yaml" \) -not -path "./.git/*" -print0 | xargs -0 -r yamllint -s'
+run_check "actionlint" actionlint.log actionlint -color .github/workflows
+run_check "xmllint" xmllint.log bash -c 'find config tests -type f -name "*.xml" -print0 | xargs -0 -r -n1 xmllint --noout'
+run_check "desktop-file-validate" desktop-files.log bash -c 'find config/includes.chroot/usr/share/applications -type f -name "*.desktop" -print0 | xargs -0 -r -n1 desktop-file-validate'
+run_check "glib-compile-schemas" glib-schemas.log bash -c '
+  set -euo pipefail
+  count=0
+  while IFS= read -r -d "" schema_dir; do
+    if find "$schema_dir" -maxdepth 1 -type f -name "*.gschema.xml" -print -quit | grep -q .; then
+      temp="$(mktemp -d)"
+      cp -a "$schema_dir"/. "$temp"/
+      glib-compile-schemas --strict "$temp"
+      rm -rf "$temp"
+      count=$((count + 1))
+      echo "PASS: $schema_dir"
+    fi
+  done < <(find config -type d -name schemas -print0)
+  test "$count" -gt 0
+'
+run_check "Python unit tests" python-tests.log python3 -m unittest discover -s tests -v
+run_check "Existing Zenova source validators" zenova-validators.log bash scripts/validate-ci.sh
+{
+  echo "# Zenova full validation results"
+  echo
+  echo "| Check | Result | Log |"
+  echo "|---|---|---|"
+  cat "artifacts/full-validation/summary-rows.md" 2>/dev/null || true
+  echo
+  echo "**Result:** $((failures == 0 ? 0 : failures)) failing check(s)."
+} >> "$summary"
+if (( failures )); then
+  echo "Full validation failed: $failures check(s) failed. All checks were attempted; inspect artifacts/full-validation/." >&2
+  exit 1
+fi
+echo "All requested validators and Python tests passed."

@@ -6,10 +6,13 @@ Existing partitions are snapshotted and compared before any filesystem write.
 """
 from __future__ import annotations
 
+import fcntl
 import json
 import os
+from contextlib import contextmanager
 from pathlib import Path
 import re
+import stat
 import subprocess
 import tempfile
 import shutil
@@ -197,12 +200,63 @@ def _require_esp_capacity(device: str) -> int:
     return free_bytes
 
 
+
+@contextmanager
+def _device_lock(disk: str):
+    """Hold an exclusive advisory lock on the selected block-device inode.
+
+    Every Zenova disk-writing entry point must use this lock. The descriptor
+    also pins the opened device; callers re-check that the pathname still
+    resolves to that exact block device immediately before each write.
+    """
+    fd = None
+    try:
+        fd = os.open(disk, os.O_RDONLY | os.O_CLOEXEC)
+        opened = os.fstat(fd)
+        current = os.stat(disk)
+        if not stat.S_ISBLK(opened.st_mode) or not stat.S_ISBLK(current.st_mode):
+            raise StorageError("The selected path is no longer a block device.")
+        if opened.st_rdev != current.st_rdev or opened.st_ino != current.st_ino:
+            raise StorageError("The selected device path changed while it was being opened.")
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise StorageError("This disk is already locked by another installer operation. Close the other installer and retry.") from exc
+        yield fd
+    except OSError as exc:
+        raise StorageError(f"Could not lock the selected disk safely: {exc}") from exc
+    finally:
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+
+def _assert_locked_path(disk: str, locked_fd: int) -> None:
+    """Reject device-node replacement/hot-unplug after the lock was acquired."""
+    try:
+        opened = os.fstat(locked_fd)
+        current = os.stat(disk)
+    except OSError as exc:
+        raise StorageError("The selected disk disappeared while locked. No further writes will be attempted.") from exc
+    if (not stat.S_ISBLK(opened.st_mode) or not stat.S_ISBLK(current.st_mode)
+            or opened.st_rdev != current.st_rdev or opened.st_ino != current.st_ino):
+        raise StorageError("The selected disk path no longer identifies the locked device. No further writes will be attempted.")
+
+
+
 def prepare_free_space(disk: str, start: int, end: int):
-    """Create and format one root partition in the exact selected free extent."""
+    """Lock, revalidate, then create and format one new partition in free space."""
     if not re.fullmatch(r"/dev/[A-Za-z0-9._/-]+", disk) or ".." in Path(disk).parts:
         raise StorageError("Invalid disk path.")
     if start < 1 or end <= start:
         raise StorageError("The selected free-space range is invalid.")
+    with _device_lock(disk) as locked_fd:
+        return _prepare_free_space_locked(disk, start, end, locked_fd)
+
+
+def _prepare_free_space_locked(disk: str, start: int, end: int, locked_fd: int):
     node = _get_disk(disk)
     table, before, free, esp, sector_size = _assert_safe_disk(node, disk)
     if start * sector_size < 1024 * 1024:
@@ -239,6 +293,7 @@ def prepare_free_space(disk: str, start: int, end: int):
 
     # This operation creates a new partition in free space; it never formats,
     # deletes, resizes, or moves an existing partition.
+    _assert_locked_path(disk, locked_fd)
     command(["parted", "--script", disk, "unit", "s", "mkpart", "ZenovaRoot", "ext4", f"{start}s", f"{end}s"])
     command(["partprobe", disk])
     command(["udevadm", "settle"], timeout=30)
@@ -258,11 +313,17 @@ def prepare_free_space(disk: str, start: int, end: int):
         raise StorageError("SAFETY ABORT: refusing to format an EFI System Partition.")
 
     # Re-check all old partitions immediately before formatting the new device.
+    _assert_locked_path(disk, locked_fd)
     verify_node = _get_disk(disk)
+    verify_table, _verify_free, verify_sector_size = _parted_layout(disk)
     verify_parts = _snapshot(verify_node)
+    verify_id = "wwn:" + str(verify_node.get("wwn") or "").strip() if verify_node.get("wwn") else "serial:" + str(verify_node.get("serial") or "").strip() if verify_node.get("serial") else f"fallback:{verify_node.get('model')}:{verify_node.get('size')}:{disk}"
+    if verify_id != disk_id or verify_table.lower() != "gpt" or verify_sector_size != sector_size:
+        raise StorageError("SAFETY ABORT: disk identity, partition table, or sector size changed before formatting.")
     verify_old = [p for p in verify_parts if p["path"] in {old["path"] for old in before}]
     if verify_old != before:
         raise StorageError("SAFETY ABORT: existing partition metadata changed before formatting.")
+    _assert_locked_path(disk, locked_fd)
     command(["mkfs.ext4", "-F", "-L", "ZenovaRoot", root["path"]], timeout=180)
 
     final_node = _get_disk(disk)

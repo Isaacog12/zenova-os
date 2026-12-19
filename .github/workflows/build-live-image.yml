@@ -31,7 +31,7 @@ jobs:
       github.event_name != 'pull_request' ||
       github.event.pull_request.head.repo.owner.login == 'tifebot'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -52,22 +52,31 @@ jobs:
             exit 0
           fi
           echo "skip=false" >> "$GITHUB_OUTPUT"
-      - name: Install PyYAML only when it is absent
+      - name: Install complete validation toolchain
         if: steps.branch.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          if ! python3 -c 'import yaml' >/dev/null 2>&1; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends python3-yaml
-          fi
-      - name: Run fast validation and unit tests
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \\
+            shellcheck python3 python3-pyflakes yamllint libxml2-utils \\
+            desktop-file-utils libglib2.0-bin python3-yaml golang-go
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+      - name: Run every requested validator and Python tests
         if: steps.branch.outputs.skip != 'true'
         shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
           mkdir -p artifacts
-          scripts/validate-ci.sh 2>&1 | tee artifacts/validation.log
+          bash scripts/run-full-validation.sh
+      - name: Verify Debian trixie amd64 package candidates and pinned archives
+        if: steps.branch.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          docker run --rm -v "$GITHUB_WORKSPACE:/src:ro" debian:trixie-slim \\
+            bash -lc 'apt-get update && apt-get install -y --no-install-recommends ca-certificates curl coreutils gawk && bash /src/scripts/verify-build-dependencies.sh'
       - name: Write job summary
         if: always()
         shell: bash
