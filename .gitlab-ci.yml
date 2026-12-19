@@ -52,9 +52,9 @@ lint-and-validate:
         echo "| Requirement | Status | Evidence |"
         echo "|---|---|---|"
         if [ "$CI_JOB_STATUS" = "success" ]; then
-          echo "| Static validation and tests | DONE | artifacts/validation.log |"
+          echo "| Validation and tests | DONE | artifacts/validation.log |"
         else
-          echo "| Static validation and tests | MISSING | artifacts/validation.log |"
+          echo "| Validation and tests | MISSING | artifacts/validation.log |"
         fi
         echo "| Runtime installer and desktop acceptance | MISSING — QEMU job |"
       } > stage-a-summary.md
