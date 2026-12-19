@@ -56,13 +56,22 @@ jobs:
         if: steps.branch.outputs.skip != 'true'
         shell: bash
         run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \\
-            shellcheck python3 python3-pyflakes yamllint libxml2-utils \\
-            desktop-file-utils libglib2.0-bin python3-yaml golang-go
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          set +e
+          packages=(shellcheck python3 python3-pyflakes yamllint libxml2-utils desktop-file-utils libglib2.0-dev-bin python3-yaml golang-go)
+          if sudo apt-get update && sudo apt-get install -y --no-install-recommends "${packages[@]}"; then
+            echo "Validation package installation completed."
+          else
+            echo "::warning::One or more validation packages could not be installed; every validator will still be attempted and missing tools will be reported."
+          fi
+          if command -v go >/dev/null 2>&1; then
+            echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+            if ! go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7; then
+              echo "::warning::actionlint installation failed; the validation script will report it as missing."
+            fi
+          else
+            echo "::warning::Go is unavailable; actionlint cannot be installed."
+          fi
+          exit 0
       - name: Run every requested validator and Python tests
         if: steps.branch.outputs.skip != 'true'
         shell: bash
@@ -141,9 +150,7 @@ jobs:
       - name: Install live-build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            live-build debootstrap squashfs-tools xorriso git \
-            dosfstools ntfs-3g parted util-linux python3-yaml
+          sudo apt-get install -y live-build debootstrap squashfs-tools xorriso git dosfstools ntfs-3g parted util-linux python3-yaml
       - name: Build production ISO
         shell: bash
         run: |
