@@ -21,11 +21,17 @@ validation; its pipeline no longer attempts the ISO build.
 
 The GitHub Actions workflow is in
 `.github/workflows/build-live-image.yml`. On pushes to `test-2-copy`, it
-runs source validation and then builds the ISO on `ubuntu-latest`. It can
-also be started manually with **Actions → Zenova staged acceptance pipeline
-→ Run workflow**, selecting `test-2-copy`. When mirroring this branch to
-another GitHub repository, mirror this workflow file as well; the workflow
-runs in whichever repository receives the push.
+runs source validation and then builds the ISO on `ubuntu-latest`. The build
+job installs Debian Trixie's `live-build` package
+(`1:20250505+deb13u1`) from the official Debian repository. Do not use the
+Ubuntu runner's older `live-build` package: it does not implement all the
+Trixie configuration options used by `config/auto/config`. The workflow
+checks that the required options are available before configuring the image.
+
+It can also be started manually with **Actions → Zenova staged acceptance
+pipeline → Run workflow**, selecting `test-2-copy`. When mirroring this
+branch to another GitHub repository, mirror this workflow file as well; the
+workflow runs in whichever repository receives the push.
 
 ## Local build instructions
 
