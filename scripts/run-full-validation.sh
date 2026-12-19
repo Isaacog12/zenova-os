@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$ROOT"
+cd "$ROOT" || exit 1
 mkdir -p artifacts/full-validation
 : > artifacts/full-validation/summary-rows.md
 summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
