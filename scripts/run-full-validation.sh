@@ -42,6 +42,8 @@ run_tool_check "Yamllint" yamllint yamllint.log bash -c 'find . -type f \( -name
 run_tool_check "actionlint" actionlint actionlint.log bash -c 'find .github/workflows -type f -name "*.yml" -print0 | xargs -0 -r actionlint -color'
 run_tool_check "xmllint" xmllint xmllint.log bash -c 'find config tests -type f -name "*.xml" -print0 | xargs -0 -r -n1 xmllint --noout'
 run_tool_check "desktop-file-validate" desktop-file-validate desktop-files.log bash -c 'find config/includes.chroot/usr/share/applications -type f -name "*.desktop" -print0 | xargs -0 -r -n1 desktop-file-validate'
+# The script body is single-quoted intentionally so its variables expand in the child shell.
+# shellcheck disable=SC2016
 run_tool_check "glib-compile-schemas" glib-compile-schemas glib-schemas.log bash -c '
   set -euo pipefail
   count=0
