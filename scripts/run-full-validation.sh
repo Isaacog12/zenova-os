@@ -21,13 +21,25 @@ run_check() {
     failures=$((failures + 1))
   fi
 }
-run_check "ShellCheck" shellcheck.log bash -c 'find scripts config installer tests -type f \( -name "*.sh" -o -name "*.bash" -o -name "*.hook.chroot" \) -print0 | xargs -0 -r shellcheck'
-run_check "Pyflakes" pyflakes.log bash -c 'find installer scripts config/includes.chroot tests -type f -name "*.py" -print0 | xargs -0 -r pyflakes3'
-run_check "Yamllint" yamllint.log bash -c 'find . -type f \( -name "*.yml" -o -name "*.yaml" \) -not -path "./.git/*" -print0 | xargs -0 -r yamllint -s'
-run_check "actionlint" actionlint.log bash -c 'find .github/workflows -type f -name "*.yml" -print0 | xargs -0 -r actionlint -color'
-run_check "xmllint" xmllint.log bash -c 'find config tests -type f -name "*.xml" -print0 | xargs -0 -r -n1 xmllint --noout'
-run_check "desktop-file-validate" desktop-files.log bash -c 'find config/includes.chroot/usr/share/applications -type f -name "*.desktop" -print0 | xargs -0 -r -n1 desktop-file-validate'
-run_check "glib-compile-schemas" glib-schemas.log bash -c '
+run_tool_check() {
+  local label="$1" executable="$2" logfile="$3"
+  shift 3
+  if ! command -v "$executable" >/dev/null 2>&1; then
+    printf 'MISSING TOOL: %s (%s is not installed)\n' "$label" "$executable" | tee "artifacts/full-validation/$logfile"
+    echo "| $label | MISSING TOOL ($executable) | artifacts/full-validation/$logfile |" >> "artifacts/full-validation/summary-rows.md"
+    failures=$((failures + 1))
+    return
+  fi
+  run_check "$label" "$logfile" "$@"
+}
+run_check "Source line endings and shell continuations" line-endings.log bash scripts/check-source-line-endings.sh
+run_tool_check "ShellCheck" shellcheck shellcheck.log bash -c 'find scripts config installer tests -type f \( -name "*.sh" -o -name "*.bash" -o -name "*.hook.chroot" \) -print0 | xargs -0 -r shellcheck'
+run_tool_check "Pyflakes" pyflakes3 pyflakes.log bash -c 'find installer scripts config/includes.chroot tests -type f -name "*.py" -print0 | xargs -0 -r pyflakes3'
+run_tool_check "Yamllint" yamllint yamllint.log bash -c 'find . -type f \( -name "*.yml" -o -name "*.yaml" \) -not -path "./.git/*" -print0 | xargs -0 -r yamllint -s'
+run_tool_check "actionlint" actionlint actionlint.log bash -c 'find .github/workflows -type f -name "*.yml" -print0 | xargs -0 -r actionlint -color'
+run_tool_check "xmllint" xmllint xmllint.log bash -c 'find config tests -type f -name "*.xml" -print0 | xargs -0 -r -n1 xmllint --noout'
+run_tool_check "desktop-file-validate" desktop-file-validate desktop-files.log bash -c 'find config/includes.chroot/usr/share/applications -type f -name "*.desktop" -print0 | xargs -0 -r -n1 desktop-file-validate'
+run_tool_check "glib-compile-schemas" glib-compile-schemas glib-schemas.log bash -c '
   set -euo pipefail
   count=0
   while IFS= read -r -d "" schema_file; do
@@ -53,8 +65,8 @@ SCHEMA
     echo "PASS: glib-compile-schemas compiler smoke test (no source GSettings schemas are checked into this branch)"
   fi
 '
-run_check "Python unit tests" python-tests.log python3 -m unittest discover -s tests -v
-run_check "Existing Zenova source validators" zenova-validators.log bash scripts/validate-ci.sh
+run_tool_check "Python unit tests" python3 python-tests.log python3 -m unittest discover -s tests -v
+run_tool_check "Existing Zenova source validators" bash zenova-validators.log bash scripts/validate-ci.sh
 {
   echo "# Zenova full validation results"
   echo
@@ -62,10 +74,10 @@ run_check "Existing Zenova source validators" zenova-validators.log bash scripts
   echo "|---|---|---|"
   cat "artifacts/full-validation/summary-rows.md" 2>/dev/null || true
   echo
-  echo "**Result:** $((failures == 0 ? 0 : failures)) failing check(s)."
+  echo "**Result:** $failures failing or missing check(s)."
 } >> "$summary"
 if (( failures )); then
-  echo "Full validation failed: $failures check(s) failed. All checks were attempted; inspect artifacts/full-validation/." >&2
+  echo "Full validation failed: $failures check(s) failed or tools were missing. All checks were attempted; inspect artifacts/full-validation/." >&2
   exit 1
 fi
 echo "All requested validators and Python tests passed."
