@@ -110,6 +110,19 @@ SVG
   sed -i 's/^Inherits=.*/Inherits=Adwaita,hicolor/' "$theme/index.theme"
   gtk-update-icon-cache -f "$theme"
 done
+
+# Python's upstream desktop file uses an absolute pixmap path. Keep the
+# original icon, but also register the same artwork in the permitted hicolor
+# theme so the ISO audit can verify theme resolution without changing packages.
+PYTHON_ICON=/usr/share/pixmaps/python3.13.xpm
+if [[ -s "$PYTHON_ICON" ]]; then
+  install -D -m 0644 "$PYTHON_ICON" \
+    /usr/share/icons/hicolor/apps/scalable/python3.13.xpm
+else
+  echo "Required Python desktop icon is missing: $PYTHON_ICON" >&2
+  exit 1
+fi
+
 test -d /usr/share/icons/WhiteSur-cursors/cursors
 install -d /usr/share/icons/default
 cat > /usr/share/icons/default/index.theme <<'EOF'
