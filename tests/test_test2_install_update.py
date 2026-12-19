@@ -34,6 +34,7 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
             "config/package-lists/zenova-desktop.list.chroot"
         )
         self.assertIn("Exec=python3 /usr/lib/zenova/control_center.py", desktop)
+        self.assertIn("bluez", packages)
         for command in (
             "gnome-software", "nautilus", "gnome-text-editor", "mpv", "evince",
             "gnome-terminal", "firefox-esr", "gnome-control-center",
