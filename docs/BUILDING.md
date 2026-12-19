@@ -1,10 +1,33 @@
 # Building Zenova development images
 
 The active development branch is `test-2-copy`. Keep work off `main` and
-the original `test-2` branch. The current target is Debian 13 (Trixie),
-amd64, with GNOME Shell + Mutter.
+the original `test-2` branch. The target is Debian 13 (Trixie), amd64,
+with GNOME Shell + Mutter.
 
-## First milestone: produce an ISO
+## Supported ISO build runner
+
+**Build the ISO with GitHub Actions on a GitHub-hosted `ubuntu-latest` runner.**
+The workflow uses `sudo` for Live-build, debootstrap, and chroot operations.
+A GitHub-hosted Ubuntu runner provides a full VM with the root and kernel
+capabilities needed to create device nodes and mount the chroot filesystems.
+
+Do not use GitLab shared Kubernetes/Docker runners for the ISO build unless
+the runner administrator has explicitly confirmed and tested all required
+privileges: root execution, device-node access (including a functional
+`/dev/null` and pseudo-terminals), and the ability to mount/bind-mount the
+Live-build chroot filesystems. A project YAML setting cannot grant missing
+kernel capabilities to a shared runner. GitLab remains suitable for source
+validation; its pipeline no longer attempts the ISO build.
+
+The GitHub Actions workflow is in
+`.github/workflows/build-live-image.yml`. On pushes to `test-2-copy`, it
+runs source validation and then builds the ISO on `ubuntu-latest`. It can
+also be started manually with **Actions → Zenova staged acceptance pipeline
+→ Run workflow**, selecting `test-2-copy`. When mirroring this branch to
+another GitHub repository, mirror this workflow file as well; the workflow
+runs in whichever repository receives the push.
+
+## Local build instructions
 
 Use a disposable Debian 13 x86-64 build VM with at least 8 GB RAM and 40 GB
 free storage. Do not build on, partition, or install onto the user's physical
@@ -30,31 +53,31 @@ sudo lb build
 
 Do **not** use bare `sudo lb config` for this repository. It can fall back to
 Live-build's default distribution instead of applying Zenova's Trixie options.
-The generated options are split across Live-build's stage-specific
-configuration files; do not assume `LB_DISTRIBUTION` must be in
-`config/common`. Inspect the effective configuration with `lb config --dump`.
+Inspect the effective configuration with `lb config --dump`.
 
-## CI evidence and current failure
+## Failure diagnostics
 
-On commit `dabc781534cef4ef1944a98092241cb3bdc12253`, GitLab pipeline
-`3220316226` passed `lint-and-validate` but failed `build-iso` before
-`lb build`. Live-build reported
-`P: Updating config tree for a debian/trixie/amd64 system`; the then-current
-verifier incorrectly searched only `config/common` for `LB_DISTRIBUTION`.
+The GitHub ISO job preserves `live-build.log` on success and failure. If
+`lb build` fails, it also prints the first 60 matching error/postinst/
+permission-denied lines, saves them to `first-failure.txt`, and captures the
+last 200 lines of `chroot/var/log/dpkg.log` (plus the APT terminal log when
+available). These files are uploaded as an artifact even when the build fails.
+Use the earliest package-maintainer-script error as the starting point; later
+`dpkg: too many errors` entries are usually consequences, not root causes.
 
-Commit `047ebf36cd9cd1675b0e42ad098aefc0b266fbdb` replaced that check with
-effective `lb config --dump` inspection and cleans stale stage config before
-reconfiguration. This is a source correction, **not a verified successful
-build**: GitLab has not been synced beyond `dabc781...`, and the GitHub
-Actions run for the current audit head failed before a runner step started.
+## Current chroot configuration audit
 
-The historical source-validation result at `dabc781...` was 17 security
-checks, 74 installer checks, WhiteSur validation and 36 Python unit tests.
-Those results do not cover later audit commits.
+The only file under `config/hooks/` is
+`config/hooks/normal/010-enable-gdm.hook.chroot`. It is a normal-phase hook
+that configures GNOME and enables services after package installation; it
+does not run before the initial package configuration. The tracked
+`config/includes.chroot/` files are static configuration/application files.
+The current tree contains no include that replaces `/dev/null`, `/dev/pts`,
+`dpkg`, `sudo`, D-Bus, CA certificate stores, or AppArmor maintainer
+scripts. No package was removed or weakened to work around the runner failure.
 
-## QEMU gate
+## First ISO milestone
 
-Once the first ISO exists:
 1. Verify the ISO file and SHA-256 checksum.
 2. Boot the exact artifact in QEMU with UEFI/OVMF.
 3. Confirm the live desktop starts and the installer opens.
@@ -69,9 +92,3 @@ required before physical-hardware testing.
 Until the first ISO has built and booted in QEMU, work is limited to fixing
 build blockers, correcting CI, and keeping documentation accurate. Do not add
 features or begin updater/desktop expansion.
-
-## Failure handoff
-
-For a failed job, retain its complete trace and artifacts. Record the job name,
-pipeline URL, branch, commit SHA, and final 200 log lines. Do not infer a
-successful build from a passing source-validation stage.

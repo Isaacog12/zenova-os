@@ -31,7 +31,7 @@ jobs:
     if: >-
       github.event_name != 'pull_request' ||
       github.event.pull_request.head.repo.owner.login == 'tifebot'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Check out source
@@ -162,9 +162,9 @@ jobs:
 
   build-iso:
     name: Build and publish production ISO (manual only)
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'pull_request' && github.ref_name == 'test-2-copy'
     needs: lint-and-validate
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - name: Check out source
@@ -198,7 +198,36 @@ jobs:
           AREAS_PATTERN='LB_ARCHIVE_AREAS=.*non-free-firmware'
           grep -Eq "$DISTRO_PATTERN" "$CONFIG_LOG"
           grep -Eq "$AREAS_PATTERN" "$CONFIG_LOG"
+          report_live_build_failure() {
+            build_status=$?
+            trap - ERR
+            {
+              echo "Live-build failed with exit code: ${build_status}"
+              echo
+              echo "===== FIRST 60 matching build errors ====="
+              if [[ -s artifacts/iso/live-build.log ]]; then
+                grep -inE 'error processing|postinst|Operation not permitted|(^|[[:space:]])E:' artifacts/iso/live-build.log | head -n 60 || true
+              else
+                echo "No live-build log was produced."
+              fi
+            } | tee artifacts/iso/first-failure.txt
+
+            if sudo test -f chroot/var/log/dpkg.log; then
+              echo "===== LAST 200 LINES: chroot/var/log/dpkg.log =====" | tee artifacts/iso/dpkg-log-tail.txt
+              sudo tail -n 200 chroot/var/log/dpkg.log | tee -a artifacts/iso/dpkg-log-tail.txt
+            else
+              echo "chroot/var/log/dpkg.log was not present." | tee artifacts/iso/dpkg-log-tail.txt
+            fi
+
+            if sudo test -f chroot/var/log/apt/term.log; then
+              echo "===== LAST 120 LINES: chroot/var/log/apt/term.log =====" | tee artifacts/iso/apt-term-tail.txt
+              sudo tail -n 120 chroot/var/log/apt/term.log | tee -a artifacts/iso/apt-term-tail.txt
+            fi
+            return "${build_status}"
+          }
+          trap report_live_build_failure ERR
           sudo lb build 2>&1 | tee artifacts/iso/live-build.log
+          trap - ERR
           find_args=(
             "$GITHUB_WORKSPACE" -maxdepth 3 -type f
             -name '*.iso' ! -path '*/artifacts/*' -print -quit
@@ -226,10 +255,11 @@ jobs:
             echo "- SHA-256: ${ISO_SHA256}"
             echo "- QEMU acceptance: not run by this workflow."
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Publish ISO artifact for the separate QEMU workflow
+      - name: Upload ISO and build diagnostics
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: zenova-production-iso
+          name: zenova-production-iso-and-diagnostics
           path: artifacts/iso/
-          if-no-files-found: error
-          retention-days: 7
+          if-no-files-found: warn
+          retention-days: 14
