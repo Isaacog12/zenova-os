@@ -105,10 +105,10 @@ jobs:
               echo "| Branch isolation | PARTIAL — skipped on non-development branch | .zenova-ci.env |"
               echo "| Static validation | MISSING — not run on this branch | artifacts/validation.log |"
             elif [[ "${{ job.status }}" == "success" ]]; then
-              echo "| Shell/Python/YAML/security/installer validation and unit tests | DONE — job passed | artifacts/validation.log and artifacts/test-report.txt |"
+              echo "| ShellCheck, Pyflakes, Yamllint, actionlint, xmllint, desktop-file-validate, glib-compile-schemas and Python tests | DONE — all checks passed | artifacts/full-validation/ |"
               echo "| ISO build, QEMU boot, disk preservation and visual acceptance | MISSING — not run in this fast job | manual ISO and QEMU workflows |"
             else
-              echo "| Static validation and unit tests | MISSING — inspect failure log | artifacts/validation.log |"
+              echo "| Requested validators and Python tests | FAILED — inspect per-check results | artifacts/full-validation/ and job summary |"
               echo "| ISO build, QEMU boot, disk preservation and visual acceptance | MISSING — not run in this fast job | manual ISO and QEMU workflows |"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
