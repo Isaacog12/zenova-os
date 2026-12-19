@@ -195,7 +195,7 @@ class ControlCenter(Gtk.Application):
             ("Display settings", ["gnome-control-center", "display"]),
             ("Sound settings", ["pavucontrol"]),
             ("Network settings", ["gnome-control-center", "wifi"]),
-            ("Bluetooth", ["blueman-manager"]),
+            ("Bluetooth", ["gnome-control-center", "bluetooth"]),
         ]:
             actions.append(self.action_button(text, command))
         box.append(actions)
