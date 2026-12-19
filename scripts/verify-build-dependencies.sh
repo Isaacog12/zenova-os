@@ -10,6 +10,7 @@ if [[ "$(dpkg --print-architecture)" != amd64 ]]; then
   exit 2
 fi
 
+# shellcheck disable=SC1091
 # shellcheck source=/etc/os-release
 if ! . /etc/os-release || [[ "${VERSION_CODENAME:-}" != trixie ]]; then
   echo "ERROR: package resolution must run in Debian trixie; got ${VERSION_CODENAME:-unknown}." >&2
