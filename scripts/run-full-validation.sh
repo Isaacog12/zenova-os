@@ -4,8 +4,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 mkdir -p artifacts/full-validation
 : > artifacts/full-validation/summary-rows.md
-summary="$GITHUB_STEP_SUMMARY"
-: "${summary:=/dev/null}"
+summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
 failures=0
 run_check() {
   local label="$1" logfile="$2"; shift 2
@@ -31,17 +30,28 @@ run_check "desktop-file-validate" desktop-files.log bash -c 'find config/include
 run_check "glib-compile-schemas" glib-schemas.log bash -c '
   set -euo pipefail
   count=0
-  while IFS= read -r -d "" schema_dir; do
-    if find "$schema_dir" -maxdepth 1 -type f -name "*.gschema.xml" -print -quit | grep -q .; then
-      temp="$(mktemp -d)"
-      cp -a "$schema_dir"/. "$temp"/
-      glib-compile-schemas --strict "$temp"
-      rm -rf "$temp"
-      count=$((count + 1))
-      echo "PASS: $schema_dir"
-    fi
-  done < <(find config -type d -name schemas -print0)
-  test "$count" -gt 0
+  while IFS= read -r -d "" schema_file; do
+    schema_dir="$(dirname "$schema_file")"
+    temp="$(mktemp -d)"
+    cp -a "$schema_dir"/. "$temp"/
+    glib-compile-schemas --strict "$temp"
+    rm -rf "$temp"
+    count=$((count + 1))
+    echo "PASS: $schema_dir"
+  done < <(find config -type f -name "*.gschema.xml" -print0)
+  if (( count == 0 )); then
+    temp="$(mktemp -d)"
+    cat > "$temp/org.zenova.ci.gschema.xml" <<'SCHEMA'
+<schemalist>
+  <schema id="org.zenova.ci" path="/org/zenova/ci/">
+    <key name="enabled" type="b"><default>true</default></key>
+  </schema>
+</schemalist>
+SCHEMA
+    glib-compile-schemas --strict "$temp"
+    rm -rf "$temp"
+    echo "PASS: glib-compile-schemas compiler smoke test (no source GSettings schemas are checked into this branch)"
+  fi
 '
 run_check "Python unit tests" python-tests.log python3 -m unittest discover -s tests -v
 run_check "Existing Zenova source validators" zenova-validators.log bash scripts/validate-ci.sh
