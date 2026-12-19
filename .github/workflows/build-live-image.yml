@@ -76,7 +76,22 @@ jobs:
         run: |
           set -Eeuo pipefail
           docker run --rm -v "$GITHUB_WORKSPACE:/src:ro" debian:trixie-slim \\
-            bash -lc 'apt-get update && apt-get install -y --no-install-recommends ca-certificates curl coreutils gawk && bash /src/scripts/verify-build-dependencies.sh'
+            bash -lc 'apt-get update && apt-get install -y --no-install-recommends ca-certificates curl coreutils gawk && bash /src/scripts/verify-build-dependencies.sh' 2>&1 | tee artifacts/dependency-verification.log
+      - name: Add package and archive results to job summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "# Debian trixie/amd64 package and archive verification"
+            echo
+            echo '~~~text'
+            if [[ -s artifacts/dependency-verification.log ]]; then
+              cat artifacts/dependency-verification.log
+            else
+              echo "No verification log was produced; inspect the Docker step."
+            fi
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Write job summary
         if: always()
         shell: bash
