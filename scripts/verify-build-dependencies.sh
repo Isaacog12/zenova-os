@@ -51,7 +51,7 @@ verify_archive "Dash2Dock Lite v50.1" \
   "https://github.com/icedman/dash2dock-lite/releases/download/v50.1/dash2dock-lite%40icedman.github.com.zip" \
   "40df45f7da7672031227b0ea70ab94495c603ab92e373c09a3a1328ad31cfa64" "dash2dock.zip"
 
-if (("${#failures[@]}" > 0)); then
+if ((${#failures[@]} > 0)); then
   echo "DEPENDENCY VERIFICATION FAILED:" >&2
   printf ' - %s\n' "${failures[@]}" >&2
   exit 1

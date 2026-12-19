@@ -12,12 +12,12 @@ run_check() {
   if "$@" >"artifacts/full-validation/$logfile" 2>&1; then
     cat "artifacts/full-validation/$logfile"
     printf 'PASS: %s\n' "$label"
-    echo "| $label | PASS | `artifacts/full-validation/$logfile` |" >> "artifacts/full-validation/summary-rows.md"
+    echo "| $label | PASS | artifacts/full-validation/$logfile |" >> "artifacts/full-validation/summary-rows.md"
   else
     local status=$?
     cat "artifacts/full-validation/$logfile"
     printf 'FAIL: %s (exit %s)\n' "$label" "$status" >&2
-    echo "| $label | FAIL (exit $status) | `artifacts/full-validation/$logfile` |" >> "artifacts/full-validation/summary-rows.md"
+    echo "| $label | FAIL (exit $status) | artifacts/full-validation/$logfile |" >> "artifacts/full-validation/summary-rows.md"
     failures=$((failures + 1))
   fi
 }
