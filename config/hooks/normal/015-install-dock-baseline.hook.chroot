@@ -1,0 +1,20 @@
+#!/bin/sh
+# Register the dock component so installed systems can receive signed-by-digest
+# Zenova component releases through Update Manager without reinstalling the OS.
+set -eu
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/DEBIAN"
+cat > "$work/DEBIAN/control" <<'EOF'
+Package: zenova-dock-performance
+Version: 1.0.0
+Section: misc
+Priority: optional
+Architecture: all
+Maintainer: Zenova OS <support@zenova.name.ng>
+Description: Zenova dock performance update channel
+ Base package used to track independently downloadable dock updates.
+EOF
+chmod 0755 "$work/DEBIAN"
+dpkg-deb --build "$work" "$work/zenova-dock-performance_1.0.0_all.deb" >/dev/null
+dpkg -i "$work/zenova-dock-performance_1.0.0_all.deb"
