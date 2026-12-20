@@ -356,7 +356,7 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn("hashlib.sha256", updater)
         self.assertIn("pkexec", updater)
         self.assertIn("zenova-dock-performance_", updater)
-        self.assertIn("_all\\\\.deb", updater)
+        self.assertIn("_all\\.deb", updater)
         self.assertIn("tag_name: zenova-dock-update", workflow)
         self.assertIn("contents: write", workflow)
         self.assertIn("Version: 1.0.1", package)
