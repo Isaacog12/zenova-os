@@ -1,8 +1,8 @@
 Package: zenova-dock-performance
-Version: 1.0.7
+Version: 1.0.8
 Section: misc
 Priority: optional
 Architecture: all
 Maintainer: Zenova OS <noreply@github.com>
-Description: Zenova Settings launcher and dock controls
- Installs the Zenova Settings launcher and Control Center alongside live dock controls.
+Description: Zenova OS Settings and Software Update Manager
+ Installs the Zenova Settings Control Center and selectable OS Software Update Manager with per-package details.
