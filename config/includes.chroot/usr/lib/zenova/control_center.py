@@ -190,7 +190,7 @@ class ControlCenter(Gtk.Application):
     def on_nav(self, button, name):
         if button.get_active():
             self.stack.set_visible_child_name(name)
-            for other_name, other_button in self.nav_buttons.items():
+            for other_name, (other_button, _title) in self.nav_buttons.items():
                 if other_name != name and other_button.get_active():
                     other_button.set_active(False)
 
