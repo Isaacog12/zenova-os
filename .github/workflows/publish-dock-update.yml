@@ -23,27 +23,29 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: test-2-copy
-      - name: Build and inspect Debian package
+      - name: Validate updater and build Debian package
         shell: bash
         run: |
           set -Eeuo pipefail
+          python3 -m py_compile config/includes.chroot/usr/lib/zenova/update_manager.py
           chmod 0755 updates/dock-performance/DEBIAN/postinst updates/dock-performance/DEBIAN/postrm
           dpkg-deb --build updates/dock-performance zenova-dock-performance_1.0.1_all.deb
           dpkg-deb --info zenova-dock-performance_1.0.1_all.deb
           dpkg-deb --contents zenova-dock-performance_1.0.1_all.deb
           sha256sum zenova-dock-performance_1.0.1_all.deb > SHA256SUMS
       - name: Publish versioned component package
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: zenova-dock-update
-          name: Zenova dock component update
-          prerelease: true
-          make_latest: false
-          overwrite_files: true
-          files: |
-            zenova-dock-performance_1.0.1_all.deb
-            SHA256SUMS
-          body: |
-            Automatically published from `Isaacog12/zenova-os` branch `test-2-copy`.
-            This release is consumed by Zenova Update Manager. The package is verified
-            against the SHA-256 digest exposed by the GitHub Releases API before install.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          tag=zenova-dock-update
+          notes="Automatically published from Isaacog12/zenova-os branch test-2-copy. Zenova Update Manager verifies the GitHub Releases API SHA-256 digest before installing the package."
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" zenova-dock-performance_1.0.1_all.deb SHA256SUMS --clobber
+            gh release edit "$tag" --title "Zenova dock component update" --notes "$notes" --prerelease
+          else
+            gh release create "$tag" zenova-dock-performance_1.0.1_all.deb SHA256SUMS \
+              --target test-2-copy --title "Zenova dock component update" \
+              --notes "$notes" --prerelease
+          fi
