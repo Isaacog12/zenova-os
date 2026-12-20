@@ -191,9 +191,45 @@ class ZenovaUpdater(Gtk.Application):
                 GLib.idle_add(self.finish_check, [], "APT could not calculate the available updates.", result.stderr[-7000:])
                 return
             updates = parse_upgrade_lines(result.stdout)
+            component_note = ""
+            try:
+                request = urllib.request.Request(
+                    ZENOVA_RELEASE_API,
+                    headers={"Accept": "application/vnd.github+json", "User-Agent": "Zenova-Update-Manager"},
+                )
+                with urllib.request.urlopen(request, timeout=25) as response:
+                    release = json.loads(response.read(1_000_000).decode("utf-8"))
+                candidates = []
+                for asset in release.get("assets", []):
+                    match = re.fullmatch(r"zenova-dock-performance_([0-9][A-Za-z0-9.+:~_-]*)_all\\.deb", asset.get("name", ""))
+                    if match and asset.get("digest", "").startswith("sha256:") and asset.get("browser_download_url", "").startswith(ZENOVA_RELEASE_PREFIX):
+                        candidates.append((match.group(1), asset))
+                if candidates:
+                    target, asset = candidates[0]
+                    for candidate_version, candidate_asset in candidates[1:]:
+                        if subprocess.run(["dpkg", "--compare-versions", candidate_version, "gt", target], check=False).returncode == 0:
+                            target, asset = candidate_version, candidate_asset
+                    installed_result = subprocess.run(
+                        ["dpkg-query", "-W", "-f=" + "$" + "{Version}", "zenova-dock-performance"],
+                        text=True, capture_output=True, timeout=15, check=False,
+                    )
+                    installed = installed_result.stdout.strip() if installed_result.returncode == 0 else "0"
+                    if subprocess.run(["dpkg", "--compare-versions", target, "gt", installed], check=False).returncode == 0:
+                        updates.append({
+                            "name": "Zenova Desktop Components",
+                            "installed": installed,
+                            "version": target,
+                            "raw": f"Zenova desktop components {installed} → {target}",
+                            "kind": "zenova",
+                            "url": asset["browser_download_url"],
+                            "digest": asset["digest"].split(":", 1)[1],
+                            "release_notes": release.get("body", "") or "No release notes were published.",
+                        })
+            except (OSError, ValueError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
+                component_note = f"\\nZenova component release check unavailable: {exc}"
             GLib.idle_add(self.finish_check, updates,
-                          f"{len(updates)} system/application update(s) available." if updates else "Zenova is up to date.",
-                          "\n".join(item["raw"] for item in updates) or "No package updates are currently available.")
+                          f"{len(updates)} update(s) available." if updates else "Zenova is up to date.",
+                          "\\n".join(item["raw"] for item in updates) + component_note if updates else "No software updates are currently available." + component_note)
         except (OSError, subprocess.TimeoutExpired) as exc:
             GLib.idle_add(self.finish_check, [], "Update check failed.", str(exc))
 
@@ -251,6 +287,9 @@ class ZenovaUpdater(Gtk.Application):
         update = self.updates[index]
         self.detail_title.set_text(update["name"])
         self.detail_version.set_text(f'Installed: {update["installed"]}    Available: {update["version"]}')
+        if update.get("kind") == "zenova":
+            self.set_details("WHAT'S NEW / FIXED\\n\\n" + update.get("release_notes", "No release notes were published."))
+            return
         self.set_details("Loading package description and changelog…")
         self.run_worker(lambda: self._load_details_worker(update))
 
@@ -296,36 +335,65 @@ class ZenovaUpdater(Gtk.Application):
         self.run_worker(lambda: self._install_worker(chosen))
 
     def _install_worker(self, chosen):
+        package_path = None
+        logs = []
         try:
-            specs = pinned_specs(chosen)
-            simulation = subprocess.run(
-                ["apt-get", "-s", "--no-remove", "--only-upgrade",
-                 "--no-install-recommends", "install", "--", *specs],
-                text=True, capture_output=True, timeout=180, check=False,
-            )
-            if simulation.returncode or any(line.startswith("Remv ") for line in simulation.stdout.splitlines()):
-                GLib.idle_add(self.finish_install, False,
-                              "The selected updates cannot be installed safely without removing packages.",
-                              (simulation.stdout + "\n" + simulation.stderr)[-7000:])
-                return
-            planned = parse_upgrade_lines(simulation.stdout)
-            requested = {item["name"] for item in chosen}
-            resolved = {item["name"] for item in planned}
-            if not requested.issubset(resolved):
-                GLib.idle_add(self.finish_install, False,
-                              "APT's plan no longer matches the updates you selected. Check for updates again.",
-                              simulation.stdout[-7000:])
-                return
-            result = subprocess.run(
-                ["pkexec", "apt-get", "--no-remove", "--only-upgrade",
-                 "--no-install-recommends", "install", "-y", "--", *specs],
-                text=True, capture_output=True, timeout=3600, check=False,
-            )
-            GLib.idle_add(self.finish_install, result.returncode == 0,
-                          "Selected updates installed successfully. Restart if requested." if result.returncode == 0 else "Update installation failed.",
-                          (result.stdout + "\n" + result.stderr)[-9000:])
+            component = next((item for item in chosen if item.get("kind") == "zenova"), None)
+            apt_updates = [item for item in chosen if item.get("kind") == "apt"]
+            if component:
+                request = urllib.request.Request(component["url"], headers={"User-Agent": "Zenova-Update-Manager"})
+                with urllib.request.urlopen(request, timeout=60) as response:
+                    payload = response.read(20 * 1024 * 1024 + 1)
+                if len(payload) > 20 * 1024 * 1024:
+                    raise ValueError("The Zenova component package exceeds the 20 MiB safety limit.")
+                if hashlib.sha256(payload).hexdigest() != component["digest"]:
+                    raise ValueError("The Zenova package failed SHA-256 verification; it was not installed.")
+                with tempfile.NamedTemporaryFile(prefix="zenova-components-", suffix=".deb", delete=False) as package:
+                    package.write(payload)
+                    package_path = package.name
+                result = subprocess.run(
+                    ["pkexec", "apt-get", "install", "-y", "--no-remove", "--no-install-recommends", package_path],
+                    text=True, capture_output=True, timeout=900, check=False,
+                )
+                logs.append(result.stdout + "\\n" + result.stderr)
+                if result.returncode:
+                    GLib.idle_add(self.finish_install, False, "Zenova desktop component installation failed.", "\\n".join(logs)[-9000:])
+                    return
+            if apt_updates:
+                specs = pinned_specs(apt_updates)
+                simulation = subprocess.run(
+                    ["apt-get", "-s", "--no-remove", "--only-upgrade",
+                     "--no-install-recommends", "install", "--", *specs],
+                    text=True, capture_output=True, timeout=180, check=False,
+                )
+                if simulation.returncode or any(line.startswith("Remv ") for line in simulation.stdout.splitlines()):
+                    GLib.idle_add(self.finish_install, False,
+                                  "The selected updates cannot be installed safely without removing packages.",
+                                  (simulation.stdout + "\\n" + simulation.stderr)[-7000:])
+                    return
+                planned = parse_upgrade_lines(simulation.stdout)
+                requested = {item["name"] for item in apt_updates}
+                resolved = {item["name"] for item in planned}
+                if not requested.issubset(resolved):
+                    GLib.idle_add(self.finish_install, False,
+                                  "APT's plan no longer matches the updates you selected. Check for updates again.",
+                                  simulation.stdout[-7000:])
+                    return
+                result = subprocess.run(
+                    ["pkexec", "apt-get", "--no-remove", "--only-upgrade",
+                     "--no-install-recommends", "install", "-y", "--", *specs],
+                    text=True, capture_output=True, timeout=3600, check=False,
+                )
+                logs.append(result.stdout + "\\n" + result.stderr)
+                if result.returncode:
+                    GLib.idle_add(self.finish_install, False, "System package installation failed.", "\\n".join(logs)[-9000:])
+                    return
+            GLib.idle_add(self.finish_install, True, "Selected updates installed successfully. Restart if requested.", "\\n".join(logs)[-9000:] or "No changes were required.")
         except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
             GLib.idle_add(self.finish_install, False, "Update installation failed safely.", str(exc))
+        finally:
+            if package_path and os.path.exists(package_path):
+                os.unlink(package_path)
 
     def finish_install(self, success, status, detail):
         self.status.set_text(status)
