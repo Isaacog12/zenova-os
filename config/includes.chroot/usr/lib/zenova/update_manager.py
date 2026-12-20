@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Zenova graphical updater. APT verifies repository signatures before updates."""
+"""Zenova Update Manager: review and selectively install OS and desktop updates."""
 from __future__ import annotations
 
 import hashlib
@@ -15,38 +15,45 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk
 
-
 ZENOVA_RELEASE_API = "https://api.github.com/repos/Tifebot/zenova-os/releases/tags/zenova-dock-update"
 ZENOVA_RELEASE_PREFIX = "https://github.com/Tifebot/zenova-os/releases/download/zenova-dock-update/"
 
 
-def upgrade_lines(output: str) -> list[str]:
-    return [line for line in output.splitlines() if line.startswith("Inst ")]
+def parse_upgrade_lines(output: str) -> list[dict]:
+    updates = []
+    for line in output.splitlines():
+        if not line.startswith("Inst "):
+            continue
+        match = re.match(r"^Inst\\s+(\\S+)(?:\\s+\\[([^]]+)\\])?\\s+\\((\\S+)", line)
+        if not match:
+            continue
+        updates.append({
+            "name": match.group(1),
+            "installed": match.group(2) or "unknown",
+            "version": match.group(3),
+            "raw": line,
+            "kind": "apt",
+        })
+    return updates
 
 
-def package_names(lines: list[str]) -> list[str]:
-    return sorted({line.split()[1] for line in lines if len(line.split()) > 1})
-
-
-def pinned_package_specs(lines: list[str]) -> list[str]:
-    """Convert reviewed APT Inst lines to exact package=version requests."""
-    specs = set()
-    for line in lines:
-        fields = line.split()
-        if len(fields) < 4 or not fields[3].startswith("("):
-            raise ValueError("APT returned an upgrade line that could not be safely pinned: " + line)
-        version = fields[3][1:].rstrip(")")
-        if not version or any(char.isspace() for char in version):
-            raise ValueError("APT returned an invalid target version: " + line)
-        specs.add(f"{fields[1]}={version}")
-    return sorted(specs)
+def pinned_specs(updates: list[dict]) -> list[str]:
+    specs = []
+    for update in updates:
+        name, version = update["name"], update["version"]
+        if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9+.-]*", name):
+            raise ValueError("APT returned an unsafe package name.")
+        if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.+:~_-]*", version):
+            raise ValueError("APT returned an unsafe package version.")
+        specs.append(f"{name}={version}")
+    return sorted(set(specs))
 
 
 class ZenovaUpdater(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="name.zenova.Updater")
-        self.pending = []
-        self.reviewed_plan = []
+        self.updates = []
+        self.check_buttons = {}
         self.busy = False
         self.zenova_update = None
 
@@ -55,61 +62,115 @@ class ZenovaUpdater(Gtk.Application):
             self.window.present()
             return
         self.window = Gtk.ApplicationWindow(application=self, title="Zenova Update Manager")
-        self.window.set_default_size(720, 520)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        box.set_margin_top(24); box.set_margin_bottom(24)
-        box.set_margin_start(24); box.set_margin_end(24)
-        title = Gtk.Label(label="Zenova Software Updates")
-        title.add_css_class("title-1"); title.set_xalign(0)
-        box.append(title)
-        intro = Gtk.Label(label="Check configured Debian and Zenova APT repositories. Updates are never installed until you review the package list and approve installation.")
+        self.window.set_default_size(980, 700)
+        self.window.set_size_request(720, 520)
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        root.set_margin_top(22); root.set_margin_bottom(22)
+        root.set_margin_start(24); root.set_margin_end(24)
+
+        heading = Gtk.Label(label="Software Update")
+        heading.add_css_class("title-1"); heading.set_xalign(0)
+        root.append(heading)
+        intro = Gtk.Label(label="Keep Zenova and its applications up to date. Review each available update, read its changes, then install only the updates you choose.")
         intro.set_wrap(True); intro.set_xalign(0)
-        box.append(intro)
+        root.append(intro)
+
         self.status = Gtk.Label(label="Ready to check for updates.")
         self.status.set_xalign(0); self.status.set_wrap(True)
-        box.append(self.status)
-        self.view = Gtk.TextView(editable=False, cursor_visible=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR)
-        scroll = Gtk.ScrolledWindow(); scroll.set_vexpand(True); scroll.set_child(self.view)
-        box.append(scroll)
-        actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        self.status.add_css_class("dim-label")
+        root.append(self.status)
+
+        split = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
+        split.set_wide_handle(True)
+        split.set_vexpand(True)
+
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        list_heading = Gtk.Label(label="AVAILABLE UPDATES")
+        list_heading.add_css_class("heading"); list_heading.set_xalign(0)
+        left.append(list_heading)
+        self.count_label = Gtk.Label(label="Check for updates to see what's available.")
+        self.count_label.set_xalign(0); self.count_label.add_css_class("dim-label")
+        left.append(self.count_label)
+
+        list_scroll = Gtk.ScrolledWindow()
+        list_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        list_scroll.set_min_content_width(340)
+        self.update_list = Gtk.ListBox()
+        self.update_list.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        self.update_list.add_css_class("boxed-list")
+        self.update_list.connect("row-selected", self.on_update_selected)
+        list_scroll.set_child(self.update_list)
+        list_scroll.set_vexpand(True)
+        left.append(list_scroll)
+
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        detail_heading = Gtk.Label(label="UPDATE DETAILS")
+        detail_heading.add_css_class("heading"); detail_heading.set_xalign(0)
+        right.append(detail_heading)
+        self.detail_title = Gtk.Label(label="Select an update")
+        self.detail_title.add_css_class("title-2"); self.detail_title.set_xalign(0)
+        self.detail_title.set_wrap(True)
+        right.append(self.detail_title)
+        self.detail_version = Gtk.Label(label="Choose an update on the left to inspect it.")
+        self.detail_version.set_xalign(0); self.detail_version.set_wrap(True)
+        self.detail_version.add_css_class("dim-label")
+        right.append(self.detail_version)
+        detail_scroll = Gtk.ScrolledWindow()
+        detail_scroll.set_vexpand(True)
+        self.details = Gtk.TextView(editable=False, cursor_visible=False, wrap_mode=Gtk.WrapMode.WORD_CHAR)
+        self.details.set_left_margin(10); self.details.set_right_margin(10)
+        detail_scroll.set_child(self.details)
+        right.append(detail_scroll)
+
+        split.set_start_child(left); split.set_end_child(right)
+        split.set_resize_start_child(True); split.set_shrink_start_child(False)
+        root.append(split)
+
+        controls = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         self.check_button = Gtk.Button(label="Check for updates")
         self.check_button.connect("clicked", self.check_updates)
-        actions.append(self.check_button)
-        self.install_button = Gtk.Button(label="Install reviewed updates")
+        controls.append(self.check_button)
+        self.select_all_button = Gtk.Button(label="Select all")
+        self.select_all_button.connect("clicked", lambda *_: self.set_all_selected(True))
+        controls.append(self.select_all_button)
+        self.select_none_button = Gtk.Button(label="Select none")
+        self.select_none_button.connect("clicked", lambda *_: self.set_all_selected(False))
+        controls.append(self.select_none_button)
+        controls.append(Gtk.Box(hexpand=True))
+        self.install_button = Gtk.Button(label="Download and install selected")
         self.install_button.add_css_class("suggested-action")
         self.install_button.set_sensitive(False)
-        self.install_button.connect("clicked", self.install_updates)
-        actions.append(self.install_button)
-        self.zenova_check_button = Gtk.Button(label="Check Zenova updates")
-        self.zenova_check_button.connect("clicked", self.check_zenova_updates)
-        actions.append(self.zenova_check_button)
-        self.zenova_install_button = Gtk.Button(label="Install Zenova component update")
-        self.zenova_install_button.add_css_class("suggested-action")
-        self.zenova_install_button.set_sensitive(False)
-        self.zenova_install_button.connect("clicked", self.install_zenova_update)
-        actions.append(self.zenova_install_button)
-        box.append(actions)
-        note = Gtk.Label(label="Installation requires administrator authentication. Updates that require removing packages are blocked.")
-        note.set_wrap(True); note.set_xalign(0)
-        box.append(note)
-        self.window.set_child(box); self.window.present()
+        self.install_button.connect("clicked", self.install_selected)
+        controls.append(self.install_button)
+        root.append(controls)
+
+        note = Gtk.Label(label="Updates are installed only after you approve them. Administrator authentication may be required. Updates that would remove packages are blocked.")
+        note.set_wrap(True); note.set_xalign(0); note.add_css_class("dim-label")
+        root.append(note)
+
+        self.window.set_child(root)
+        self.window.present()
         self.check_updates()
 
-    def show_text(self, value):
-        self.view.get_buffer().set_text(value)
+    def set_details(self, value):
+        self.details.get_buffer().set_text(value)
+
+    def set_busy(self, busy):
+        self.busy = busy
+        self.check_button.set_sensitive(not busy)
+        self.install_button.set_sensitive(not busy and any(
+            button.get_active() for button in self.check_buttons.values()
+        ))
 
     def run_worker(self, fn):
         if self.busy:
             return
-        self.busy = True
-        self.check_button.set_sensitive(False)
-        self.install_button.set_sensitive(False)
-        self.zenova_check_button.set_sensitive(False)
-        self.zenova_install_button.set_sensitive(False)
+        self.set_busy(True)
         threading.Thread(target=fn, daemon=True).start()
 
     def check_updates(self, *_):
-        self.status.set_text("Refreshing signed APT metadata…")
+        self.status.set_text("Refreshing signed software repositories…")
         self.run_worker(self._check_worker)
 
     def _check_worker(self):
@@ -119,199 +180,168 @@ class ZenovaUpdater(Gtk.Application):
                 timeout=900, check=False,
             )
             if refresh.returncode:
-                detail = (refresh.stdout + "\n" + refresh.stderr)[-7000:]
-                GLib.idle_add(self._finish, "Could not refresh repositories. No updates were installed.", detail, [])
+                GLib.idle_add(self.finish_check, [], "Repository refresh failed. No updates were installed.",
+                              (refresh.stdout + "\n" + refresh.stderr)[-7000:])
                 return
-            sim = subprocess.run(
-                ["apt-get", "-s", "upgrade"], text=True, capture_output=True,
-                timeout=180, check=False,
-            )
-            if sim.returncode:
-                GLib.idle_add(self._finish, "APT could not produce a safe upgrade plan.", sim.stderr[-7000:], [])
-                return
-            lines = upgrade_lines(sim.stdout)
-            packages = package_names(lines)
-            summary = "\n".join(lines) if lines else "Your system is up to date."
-            status = f"{len(packages)} package update(s) available." if packages else "Your system is up to date."
-            GLib.idle_add(self._finish, status, summary, packages, lines)
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            GLib.idle_add(self._finish, "Update check failed.", str(exc), [])
-
-    def _finish(self, status, output, packages, plan_lines=None):
-        self.status.set_text(status)
-        self.show_text(output)
-        self.pending = list(packages)
-        self.reviewed_plan = list(plan_lines or [])
-        self.busy = False
-        self.check_button.set_sensitive(True)
-        self.install_button.set_sensitive(bool(self.pending))
-        self.zenova_check_button.set_sensitive(True)
-        self.zenova_install_button.set_sensitive(bool(self.zenova_update))
-        return GLib.SOURCE_REMOVE
-
-    def check_zenova_updates(self, *_):
-        self.status.set_text("Checking the official Zenova component release…")
-        self.run_worker(self._check_zenova_worker)
-
-    def _check_zenova_worker(self):
-        try:
-            request = urllib.request.Request(
-                ZENOVA_RELEASE_API,
-                headers={"Accept": "application/vnd.github+json", "User-Agent": "Zenova-Update-Manager"},
-            )
-            with urllib.request.urlopen(request, timeout=30) as response:
-                release = json.loads(response.read(1_000_000).decode("utf-8"))
-            if release.get("tag_name") != "zenova-dock-update" or not release.get("prerelease"):
-                raise ValueError("The Zenova dock release metadata is not the expected prerelease.")
-            candidates = []
-            for item in release.get("assets", []):
-                match = re.fullmatch(r"zenova-dock-performance_([0-9][A-Za-z0-9.+:~_-]*)_all\.deb", item.get("name", ""))
-                if match:
-                    candidates.append((match.group(1), item))
-            if not candidates:
-                raise ValueError("The published Zenova dock package is not available yet.")
-            version_result = subprocess.run(
-                ["dpkg-query", "-W", "-f=" + "$" + "{Version}", "zenova-dock-performance"],
-                text=True, capture_output=True, timeout=15, check=False,
-            )
-            installed = version_result.stdout.strip() if version_result.returncode == 0 else "0"
-            target, asset = candidates[0]
-            for candidate_version, candidate_asset in candidates[1:]:
-                newer_candidate = subprocess.run(
-                    ["dpkg", "--compare-versions", candidate_version, "gt", target],
-                    check=False, timeout=15,
-                ).returncode == 0
-                if newer_candidate:
-                    target, asset = candidate_version, candidate_asset
-            digest = asset.get("digest", "")
-            url = asset.get("browser_download_url", "")
-            if not digest.startswith("sha256:") or not url.startswith(ZENOVA_RELEASE_PREFIX):
-                raise ValueError("The release is missing a trusted SHA-256 digest or has an unexpected download URL.")
-            newer = subprocess.run(
-                ["dpkg", "--compare-versions", target, "gt", installed],
-                check=False, timeout=15,
-            ).returncode == 0
-            if newer:
-                update = {"url": url, "digest": digest.split(":", 1)[1], "version": target}
-                GLib.idle_add(
-                    self._finish_zenova,
-                    f"Zenova dock update {target} is available (installed: {installed}).",
-                    "A verified dock performance package is ready. Review and install it with administrator approval.",
-                    update,
-                )
-            else:
-                GLib.idle_add(
-                    self._finish_zenova,
-                    f"Zenova dock component is up to date ({installed}).",
-                    "No Zenova dock component update is required.",
-                    None,
-                )
-        except (OSError, ValueError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
-            GLib.idle_add(
-                self._finish_zenova,
-                "Could not check Zenova component updates.",
-                str(exc),
-                None,
-            )
-
-    def _finish_zenova(self, status, output, update):
-        self.status.set_text(status)
-        self.show_text(output)
-        self.zenova_update = update
-        self.busy = False
-        self.check_button.set_sensitive(True)
-        self.install_button.set_sensitive(bool(self.pending))
-        self.zenova_check_button.set_sensitive(True)
-        self.zenova_install_button.set_sensitive(bool(update))
-        return GLib.SOURCE_REMOVE
-
-    def install_zenova_update(self, *_):
-        if not self.zenova_update or self.busy:
-            return
-        update = dict(self.zenova_update)
-        self.status.set_text("Downloading and verifying the Zenova dock update…")
-        self.run_worker(lambda: self._install_zenova_worker(update))
-
-    def _install_zenova_worker(self, update):
-        package_path = None
-        try:
-            request = urllib.request.Request(
-                update["url"], headers={"User-Agent": "Zenova-Update-Manager"},
-            )
-            with urllib.request.urlopen(request, timeout=60) as response:
-                payload = response.read(20 * 1024 * 1024 + 1)
-            if len(payload) > 20 * 1024 * 1024:
-                raise ValueError("The Zenova component package exceeds the 20 MiB safety limit.")
-            actual = hashlib.sha256(payload).hexdigest()
-            if actual != update["digest"]:
-                raise ValueError("The downloaded package failed SHA-256 verification; it was not installed.")
-            with tempfile.NamedTemporaryFile(prefix="zenova-dock-", suffix=".deb", delete=False) as package:
-                package.write(payload)
-                package_path = package.name
             result = subprocess.run(
-                ["pkexec", "apt-get", "install", "-y", "--no-remove",
-                 "--no-install-recommends", package_path],
-                text=True, capture_output=True, timeout=900, check=False,
-            )
-            detail = (result.stdout + "\n" + result.stderr)[-9000:]
-            status = (
-                f"Zenova dock update {update['version']} installed. Log out and back in to reload GNOME Shell."
-                if result.returncode == 0
-                else "Zenova dock update installation failed. Review the output below."
-            )
-            GLib.idle_add(self._finish_zenova, status, detail, None if result.returncode == 0 else update)
-        except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
-            GLib.idle_add(self._finish_zenova, "Zenova dock update failed safely.", str(exc), update)
-        finally:
-            if package_path and os.path.exists(package_path):
-                os.unlink(package_path)
-
-    def install_updates(self, *_):
-        if not self.pending or self.busy:
-            return
-        approved_packages = list(self.pending)
-        approved_plan = list(self.reviewed_plan)
-        self.status.set_text("Requesting administrator approval to install the reviewed package list…")
-        self.run_worker(lambda: self._install_worker(approved_packages, approved_plan))
-
-    def _install_worker(self, approved_packages, approved_plan):
-        try:
-            # Recompute immediately before elevation and compare exact APT plan lines.
-            sim = subprocess.run(
                 ["apt-get", "-s", "upgrade"], text=True, capture_output=True,
                 timeout=180, check=False,
             )
-            current_plan = upgrade_lines(sim.stdout)
-            current_packages = package_names(current_plan)
-            if sim.returncode or current_plan != approved_plan:
-                detail = "\n".join(current_plan) if current_plan else sim.stderr[-7000:]
-                GLib.idle_add(
-                    self._finish,
-                    "The update plan changed. Review the refreshed list before installing.",
-                    detail, current_packages, current_plan,
-                )
+            if result.returncode:
+                GLib.idle_add(self.finish_check, [], "APT could not calculate the available updates.", result.stderr[-7000:])
                 return
-            if current_packages != approved_packages:
-                GLib.idle_add(self._finish, "The reviewed package set changed. Check updates again.", "\n".join(current_plan), current_packages, current_plan)
+            updates = parse_upgrade_lines(result.stdout)
+            GLib.idle_add(self.finish_check, updates,
+                          f"{len(updates)} system/application update(s) available." if updates else "Zenova is up to date.",
+                          "\n".join(item["raw"] for item in updates) or "No package updates are currently available.")
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            GLib.idle_add(self.finish_check, [], "Update check failed.", str(exc))
+
+    def finish_check(self, updates, status, detail):
+        self.updates = updates
+        self.check_buttons = {}
+        child = self.update_list.get_first_child()
+        while child:
+            next_child = child.get_next_sibling()
+            self.update_list.remove(child)
+            child = next_child
+        for update in updates:
+            row_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            row_box.set_margin_top(9); row_box.set_margin_bottom(9)
+            row_box.set_margin_start(9); row_box.set_margin_end(9)
+            check = Gtk.CheckButton()
+            check.set_active(True)
+            check.connect("toggled", self.on_selection_changed)
+            labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+            labels.set_hexpand(True)
+            name = Gtk.Label(label=update["name"])
+            name.set_xalign(0); name.set_ellipsize(3)
+            version = Gtk.Label(label=f'{update["installed"]}  →  {update["version"]}')
+            version.set_xalign(0); version.add_css_class("dim-label")
+            labels.append(name); labels.append(version)
+            row_box.append(check); row_box.append(labels)
+            row = Gtk.ListBoxRow()
+            row.set_child(row_box)
+            self.update_list.append(row)
+            self.check_buttons[update["name"]] = check
+        self.status.set_text(status)
+        self.count_label.set_text(f"{len(updates)} update(s) found · selected updates will be installed")
+        self.set_details(detail)
+        self.detail_title.set_text("Select an update")
+        self.detail_version.set_text("Choose an update on the left to inspect its description and changelog.")
+        self.set_busy(False)
+        self.install_button.set_sensitive(bool(updates))
+        return GLib.SOURCE_REMOVE
+
+    def on_selection_changed(self, *_):
+        selected = sum(1 for button in self.check_buttons.values() if button.get_active())
+        self.count_label.set_text(f"{len(self.updates)} update(s) found · {selected} selected")
+        self.install_button.set_sensitive(not self.busy and selected > 0)
+
+    def set_all_selected(self, selected):
+        for button in self.check_buttons.values():
+            button.set_active(selected)
+
+    def on_update_selected(self, _listbox, row):
+        if row is None:
+            return
+        index = row.get_index()
+        if index < 0 or index >= len(self.updates):
+            return
+        update = self.updates[index]
+        self.detail_title.set_text(update["name"])
+        self.detail_version.set_text(f'Installed: {update["installed"]}    Available: {update["version"]}')
+        self.set_details("Loading package description and changelog…")
+        self.run_worker(lambda: self._load_details_worker(update))
+
+    def _load_details_worker(self, update):
+        try:
+            info = subprocess.run(
+                ["apt-cache", "show", f'{update["name"]}={update["version"]}'],
+                text=True, capture_output=True, timeout=30, check=False,
+            )
+            description = []
+            in_description = False
+            for line in info.stdout.splitlines():
+                if line.startswith("Description:"):
+                    in_description = True
+                    description.append(line.partition(":")[2].strip())
+                elif in_description and (line.startswith(" ") or line.startswith(".")):
+                    description.append(line.strip() or "")
+                elif in_description:
+                    break
+            changelog = subprocess.run(
+                ["apt-get", "changelog", update["name"]],
+                text=True, capture_output=True, timeout=45, check=False,
+            )
+            body = "\n".join(description).strip() or "No package description is available from the configured repositories."
+            if changelog.returncode == 0 and changelog.stdout.strip():
+                body += "\n\nCHANGELOG / BUG FIXES\n" + changelog.stdout[-12000:]
+            else:
+                body += "\n\nCHANGELOG\nThe repository does not provide a downloadable changelog for this package. The package description above is the available release information.\n"
+                if changelog.stderr.strip():
+                    body += "\n" + changelog.stderr[-1500:]
+            GLib.idle_add(self.set_details, body)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            GLib.idle_add(self.set_details, f"Could not load update details: {exc}")
+        finally:
+            GLib.idle_add(self.set_busy, False)
+
+    def install_selected(self, *_):
+        chosen = [item for item in self.updates
+                  if item["name"] in self.check_buttons and self.check_buttons[item["name"]].get_active()]
+        if not chosen or self.busy:
+            return
+        self.status.set_text(f"Preparing to install {len(chosen)} selected update(s)…")
+        self.run_worker(lambda: self._install_worker(chosen))
+
+    def _install_worker(self, chosen):
+        try:
+            specs = pinned_specs(chosen)
+            simulation = subprocess.run(
+                ["apt-get", "-s", "--no-remove", "--only-upgrade",
+                 "--no-install-recommends", "install", "--", *specs],
+                text=True, capture_output=True, timeout=180, check=False,
+            )
+            if simulation.returncode or any(line.startswith("Remv ") for line in simulation.stdout.splitlines()):
+                GLib.idle_add(self.finish_install, False,
+                              "The selected updates cannot be installed safely without removing packages.",
+                              (simulation.stdout + "\n" + simulation.stderr)[-7000:])
                 return
-            specs = pinned_package_specs(approved_plan)
-            if not specs:
-                GLib.idle_add(self._finish, "No reviewed package updates remain.", "No packages were changed.", [])
+            planned = parse_upgrade_lines(simulation.stdout)
+            requested = {item["name"] for item in chosen}
+            resolved = {item["name"] for item in planned}
+            if not requested.issubset(resolved):
+                GLib.idle_add(self.finish_install, False,
+                              "APT's plan no longer matches the updates you selected. Check for updates again.",
+                              simulation.stdout[-7000:])
                 return
             result = subprocess.run(
                 ["pkexec", "apt-get", "--no-remove", "--only-upgrade",
                  "--no-install-recommends", "install", "-y", "--", *specs],
                 text=True, capture_output=True, timeout=3600, check=False,
             )
-            detail = (result.stdout + "\n" + result.stderr)[-9000:]
-            status = (
-                "Updates installed successfully. Restart if requested."
-                if result.returncode == 0
-                else "Update installation failed. Review the output below."
-            )
-            GLib.idle_add(self._finish, status, detail, [])
-        except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
-            GLib.idle_add(self._finish, "Update installation failed safely.", str(exc), [])
+            GLib.idle_add(self.finish_install, result.returncode == 0,
+                          "Selected updates installed successfully. Restart if requested." if result.returncode == 0 else "Update installation failed.",
+                          (result.stdout + "\n" + result.stderr)[-9000:])
+        except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+            GLib.idle_add(self.finish_install, False, "Update installation failed safely.", str(exc))
+
+    def finish_install(self, success, status, detail):
+        self.status.set_text(status)
+        self.set_details(detail)
+        self.set_busy(False)
+        if success:
+            self.updates = []
+            self.check_buttons = {}
+            child = self.update_list.get_first_child()
+            while child:
+                next_child = child.get_next_sibling()
+                self.update_list.remove(child)
+                child = next_child
+            self.count_label.set_text("Installation complete. Check again for remaining updates.")
+            self.install_button.set_sensitive(False)
+        return GLib.SOURCE_REMOVE
 
 
 if __name__ == "__main__":
