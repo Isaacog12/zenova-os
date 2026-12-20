@@ -252,7 +252,16 @@ class ControlCenter(Gtk.Application):
         """Live controls for the Dash2Dock Lite extension."""
         schema_id = "org.gnome.shell.extensions.dash2dock-lite"
         try:
-            settings = Gio.Settings.new(schema_id)
+            schema_dir = Path("/usr/share/gnome-shell/extensions/dash2dock-lite@icedman.github.com/schemas")
+            schema_source = Gio.SettingsSchemaSource.new_from_directory(
+                str(schema_dir),
+                Gio.SettingsSchemaSource.get_default(),
+                False,
+            )
+            schema = schema_source.lookup(schema_id, False)
+            if schema is None:
+                raise RuntimeError(f"Settings schema not found: {schema_id}")
+            settings = Gio.Settings.new_full(schema, None, None)
         except Exception:
             box = self.page(
                 "Dock",
@@ -317,13 +326,16 @@ class ControlCenter(Gtk.Application):
             control.set_hexpand(False)
             control.set_size_request(220, -1)
             control.set_valign(Gtk.Align.CENTER)
-            control.set_value(settings.get_double(key))
+            current_value = settings.get_double(key)
+            if key == "icon-size" and current_value == 0:
+                current_value = 40.0
+            control.set_value(current_value)
             controls.append((control, key, "double"))
             control.connect(
                 "value-changed",
                 lambda widget, setting_key=key: (
                     settings.set_double(setting_key, widget.get_value()),
-                    status.set_text("Saved."),
+                    status.set_text("Saved. Log out and back in if the dock does not refresh."),
                 ),
             )
             row.append(labels)
