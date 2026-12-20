@@ -36,9 +36,12 @@ jobs:
           chmod 0755 \
             updates/dock-performance/DEBIAN/postinst \
             updates/dock-performance/DEBIAN/postrm
-          version="$(dpkg-deb --field updates/dock-performance Version)"
+          version="$(awk -F': ' '$1 == "Version" {print $2; exit}' updates/dock-performance/DEBIAN/control)"
+          test -n "$version"
           asset="zenova-dock-performance_${version}_all.deb"
           dpkg-deb --build updates/dock-performance "$asset"
+          built_version="$(dpkg-deb --field "$asset" Version)"
+          test "$built_version" = "$version"
           dpkg-deb --info "$asset"
           dpkg-deb --contents "$asset"
           sha256sum "$asset" > SHA256SUMS
