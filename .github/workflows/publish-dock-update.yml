@@ -3,7 +3,7 @@ name: Publish Zenova dock component update
 
 "on":
   push:
-    branches: [test-2-copy]
+    branches: [main]
     paths:
       - 'updates/dock-performance/**'
       - '.github/workflows/publish-dock-update.yml'
@@ -23,10 +23,10 @@ jobs:
   build-and-publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out test-2-copy
+      - name: Check out main
         uses: actions/checkout@v4
         with:
-          ref: test-2-copy
+          ref: main
       - name: Validate updater and build Debian package
         shell: bash
         run: |
@@ -55,7 +55,7 @@ jobs:
           tag="$tag_name"
           notes="$(cat <<'NOTES'
           Automatically published from Isaacog12/zenova-os branch
-          test-2-copy. Zenova Update Manager verifies the GitHub Releases
+          main. Zenova Update Manager verifies the GitHub Releases
           API SHA-256 digest before installing the package.
           NOTES
           )"
@@ -66,7 +66,7 @@ jobs:
               --notes "$notes" --prerelease
           else
             gh release create "$tag" "$ASSET" SHA256SUMS \
-              --target test-2-copy \
+              --target main \
               --title "Zenova dock component update" \
               --notes "$notes" --prerelease
           fi
