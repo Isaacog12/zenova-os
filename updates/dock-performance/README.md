@@ -7,7 +7,7 @@ This Debian package updates the Zenova Control Center and installs its applicati
 - Source branch: `main`
 - Release tag: `zenova-dock-update` (GitHub prerelease)
 - Package: `zenova-dock-performance`
-- Current target version: `1.0.7`
+- Current target version: `1.0.9`
 - Includes the Zenova Settings launcher, Control Center and live Dash2Dock Lite controls.
 - The publishing workflow builds the Debian package, records its SHA-256 checksum, and uploads both assets to the prerelease.
 - Zenova Update Manager verifies the GitHub Releases API SHA-256 digest before requesting administrator approval to install the package.
