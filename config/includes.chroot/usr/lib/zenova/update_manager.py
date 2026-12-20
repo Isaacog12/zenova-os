@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 import tempfile
 import threading
@@ -16,7 +17,6 @@ from gi.repository import GLib, Gtk
 
 
 ZENOVA_RELEASE_API = "https://api.github.com/repos/Isaacog12/zenova-os/releases/tags/zenova-dock-update"
-ZENOVA_DOCK_ASSET = "zenova-dock-performance_1.0.1_all.deb"
 ZENOVA_RELEASE_PREFIX = "https://github.com/Isaacog12/zenova-os/releases/download/zenova-dock-update/"
 
 
@@ -163,19 +163,30 @@ class ZenovaUpdater(Gtk.Application):
                 release = json.loads(response.read(1_000_000).decode("utf-8"))
             if release.get("tag_name") != "zenova-dock-update" or not release.get("prerelease"):
                 raise ValueError("The Zenova dock release metadata is not the expected prerelease.")
-            asset = next((item for item in release.get("assets", []) if item.get("name") == ZENOVA_DOCK_ASSET), None)
-            if not asset:
+            candidates = []
+            for item in release.get("assets", []):
+                match = re.fullmatch(r"zenova-dock-performance_([0-9][A-Za-z0-9.+:~_-]*)_all\\.deb", item.get("name", ""))
+                if match:
+                    candidates.append((match.group(1), item))
+            if not candidates:
                 raise ValueError("The published Zenova dock package is not available yet.")
-            digest = asset.get("digest", "")
-            url = asset.get("browser_download_url", "")
-            if not digest.startswith("sha256:") or not url.startswith(ZENOVA_RELEASE_PREFIX):
-                raise ValueError("The release is missing a trusted SHA-256 digest or has an unexpected download URL.")
             version_result = subprocess.run(
                 ["dpkg-query", "-W", "-f=" + "$" + "{Version}", "zenova-dock-performance"],
                 text=True, capture_output=True, timeout=15, check=False,
             )
             installed = version_result.stdout.strip() if version_result.returncode == 0 else "0"
-            target = "1.0.1"
+            target, asset = candidates[0]
+            for candidate_version, candidate_asset in candidates[1:]:
+                newer_candidate = subprocess.run(
+                    ["dpkg", "--compare-versions", candidate_version, "gt", target],
+                    check=False, timeout=15,
+                ).returncode == 0
+                if newer_candidate:
+                    target, asset = candidate_version, candidate_asset
+            digest = asset.get("digest", "")
+            url = asset.get("browser_download_url", "")
+            if not digest.startswith("sha256:") or not url.startswith(ZENOVA_RELEASE_PREFIX):
+                raise ValueError("The release is missing a trusted SHA-256 digest or has an unexpected download URL.")
             newer = subprocess.run(
                 ["dpkg", "--compare-versions", target, "gt", installed],
                 check=False, timeout=15,
