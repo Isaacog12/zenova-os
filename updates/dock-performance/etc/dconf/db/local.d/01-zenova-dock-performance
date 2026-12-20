@@ -1,0 +1,13 @@
+[org/gnome/shell/extensions/dash2dock-lite]
+animate-icons=false
+animate-icons-unmute=false
+open-app-animation=false
+lamp-app-animation=false
+autohide-speed=0.22
+animation-magnify=0.16
+animation-fps=30
+icon-size=56.0
+background-color=(0.0,0.0,0.0,0.38)
+border-radius=16.0
+dock-padding=0.5
+icon-spacing=0.5
