@@ -24,7 +24,7 @@ def parse_upgrade_lines(output: str) -> list[dict]:
     for line in output.splitlines():
         if not line.startswith("Inst "):
             continue
-        match = re.match(r"^Inst\\s+(\\S+)(?:\\s+\\[([^]]+)\\])?\\s+\\((\\S+)", line)
+        match = re.match(r"^Inst\s+(\S+)(?:\s+\[([^]]+)\])?\s+\((\S+)", line)
         if not match:
             continue
         updates.append({
