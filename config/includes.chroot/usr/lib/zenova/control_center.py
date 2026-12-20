@@ -413,21 +413,48 @@ class ControlCenter(Gtk.Application):
             control.set_size_request(220, -1)
             control.set_valign(Gtk.Align.CENTER)
             current_value = settings.get_double(key)
-            if key == "icon-size" and current_value == 0:
-                current_value = 40.0
             control.set_value(current_value)
             controls.append((control, key, "double"))
             control.connect(
                 "value-changed",
                 lambda widget, setting_key=key: (
                     settings.set_double(setting_key, widget.get_value()),
-                    status.set_text("Saved. Log out and back in if the dock does not refresh."),
+                    status.set_text("Saved. The Dock extension receives this change immediately."),
                 ),
             )
             row.append(labels)
             row.append(control)
             content.append(row)
             content.append(Gtk.Separator())
+
+        # Position values are confirmed by Dash2Dock Lite's installed preferences UI:
+        # 0=Bottom, 1=Left, 2=Right, 3=Top.
+        position_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=18)
+        position_labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+        position_labels.set_hexpand(True)
+        position_title = Gtk.Label(label="Dock position")
+        position_title.set_xalign(0)
+        position_detail = Gtk.Label(label="Choose which screen edge holds the Dock.")
+        position_detail.set_xalign(0)
+        position_detail.set_wrap(True)
+        position_detail.add_css_class("muted")
+        position_labels.append(position_title)
+        position_labels.append(position_detail)
+        position = Gtk.DropDown.new_from_strings(["Bottom", "Left", "Right", "Top"])
+        position.set_selected(max(0, min(3, settings.get_int("dock-location"))))
+        position.set_valign(Gtk.Align.CENTER)
+        controls.append((position, "dock-location", "integer"))
+        position.connect(
+            "notify::selected",
+            lambda widget, _pspec: (
+                settings.set_int("dock-location", widget.get_selected()),
+                status.set_text("Saved. The Dock is repositioned by the extension."),
+            ),
+        )
+        position_row.append(position_labels)
+        position_row.append(position)
+        content.append(position_row)
+        content.append(Gtk.Separator())
 
         add_scale("Icon size", "Smaller icons use less screen space. Recommended: 36–44 px.", "icon-size", 24, 64, 1, 0)
         add_scale("Hover magnification", "How much icons grow when the pointer moves over the dock.", "animation-magnify", 0, 0.8, 0.05)
@@ -457,7 +484,7 @@ class ControlCenter(Gtk.Application):
     def reset_dock_settings(self, settings, status, controls):
         keys = [
             "icon-size", "animation-magnify", "animation-bounce-height",
-            "icon-spacing", "dock-padding", "autohide-speed",
+            "icon-spacing", "dock-padding", "autohide-speed", "dock-location",
             "animate-icons", "animate-icons-unmute", "open-app-animation",
             "autohide-dash", "trash-icon",
         ]
@@ -466,6 +493,8 @@ class ControlCenter(Gtk.Application):
         for widget, key, kind in controls:
             if kind == "boolean":
                 widget.set_active(settings.get_boolean(key))
+            elif kind == "integer":
+                widget.set_selected(settings.get_int(key))
             else:
                 widget.set_value(settings.get_double(key))
         status.set_text("Dock defaults restored.")
