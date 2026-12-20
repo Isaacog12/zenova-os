@@ -33,6 +33,7 @@ jobs:
           set -Eeuo pipefail
           python3 -m py_compile \
             config/includes.chroot/usr/lib/zenova/update_manager.py \
+            config/includes.chroot/usr/lib/zenova/update_core.py \
             config/includes.chroot/usr/lib/zenova/control_center.py \
             updates/dock-performance/usr/lib/zenova/update_manager.py \
             updates/dock-performance/usr/lib/zenova/control_center.py
