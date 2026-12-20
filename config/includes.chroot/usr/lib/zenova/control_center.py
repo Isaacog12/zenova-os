@@ -42,7 +42,7 @@ scale slider { background: #ffffff; border: 2px solid #0878e8; min-width: 16px; 
 switch:checked { background: #0878e8; }
 entry, searchentry { background: #e9e9ed; color: #222226; border: 1px solid #dedee3; border-radius: 8px; }
 scrolledwindow { background: transparent; }
-}""";
+""";
 
 
 def read_mem_gib() -> str:
@@ -118,6 +118,10 @@ class ControlCenter(Gtk.Application):
         brand_sub.add_css_class("nav-subtitle")
         brand_sub.set_xalign(0)
         nav.append(brand_sub)
+        self.nav_search = Gtk.SearchEntry()
+        self.nav_search.set_placeholder_text("Search Settings")
+        self.nav_search.connect("search-changed", self.filter_navigation)
+        nav.append(self.nav_search)
 
         section = Gtk.Label(label="PERSONALIZATION")
         section.add_css_class("nav-section")
@@ -132,6 +136,8 @@ class ControlCenter(Gtk.Application):
             ("overview", "Overview", self.overview_page()),
             ("appearance", "Appearance", self.appearance_page()),
             ("dock", "Dock", self.dock_page()),
+            ("network", "Network", self.network_page()),
+            ("software", "Software Update", self.software_page()),
             ("hardware", "Hardware", self.hardware_page()),
             ("security", "Security", self.security_page()),
             ("about", "About Zenova", self.about_page()),
@@ -190,7 +196,7 @@ class ControlCenter(Gtk.Application):
     def on_nav(self, button, name):
         if button.get_active():
             self.stack.set_visible_child_name(name)
-            for other_name, (other_button, _title) in self.nav_buttons.items():
+            for other_name, other_button in self.nav_buttons.items():
                 if other_name != name and other_button.get_active():
                     other_button.set_active(False)
 
