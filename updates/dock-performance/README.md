@@ -1,19 +1,19 @@
-# Zenova dock component
+# Zenova Settings and dock component
 
-This Debian package delivers the balanced Dash2Dock profile and the Dock page in Zenova Control Center. The settings page writes directly to the Dash2Dock Lite user settings and applies changes immediately.
+This Debian package updates the Zenova Control Center and installs its application-menu launcher as **Zenova Settings**. The launcher starts `/usr/lib/zenova/control_center.py` rather than the separate GNOME Settings application.
 
 ## Release channel
 
 - Source branch: `main`
 - Release tag: `zenova-dock-update` (GitHub prerelease)
 - Package: `zenova-dock-performance`
-- Current target version: `1.0.4`
-- Includes compact 40 px dock defaults, smooth hover magnification, launch animation, and configurable icon size, magnification, bounce, spacing, padding, auto-hide, animation toggles and trash icon.
+- Current target version: `1.0.7`
+- Includes the Zenova Settings launcher, Control Center and live Dash2Dock Lite controls.
 - The publishing workflow builds the Debian package, records its SHA-256 checksum, and uploads both assets to the prerelease.
 - Zenova Update Manager verifies the GitHub Releases API SHA-256 digest before requesting administrator approval to install the package.
 
 ## Existing installations
 
-The package updates `/usr/lib/zenova/control_center.py` in place. The existing Control Center launcher already points to that file, so supported installations do not need a new ISO. The GNOME Shell session may need to be logged out and back in for dock profile changes to reload.
+The package updates the Control Center and installs the matching desktop launcher. Open **Zenova Settings** from the applications menu; the separate GNOME **Settings** application remains available for GNOME-specific pages such as Wi-Fi, Bluetooth and display configuration. No ISO rebuild is required for supported installations.
 
-The package expects the existing Zenova Update Manager and Dash2Dock Lite extension. Older images without the compatible updater need a bootstrap update or refreshed ISO.
+The package expects the existing Zenova Update Manager and Dash2Dock Lite extension.
