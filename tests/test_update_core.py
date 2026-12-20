@@ -31,8 +31,8 @@ class UpdateCoreTests(unittest.TestCase):
 
     def test_release_network_failure_is_reported(self):
         request = object()
-        with patch("zenova_update_core.urllib.request.urlopen",
-                   side_effect=URLError("offline")):
+        with patch.object(CORE.urllib.request, "urlopen",
+                          side_effect=URLError("offline")):
             with self.assertRaises(URLError):
                 CORE.fetch_release_json(request)
 
