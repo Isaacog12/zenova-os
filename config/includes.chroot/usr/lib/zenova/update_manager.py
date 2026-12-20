@@ -165,7 +165,7 @@ class ZenovaUpdater(Gtk.Application):
                 raise ValueError("The Zenova dock release metadata is not the expected prerelease.")
             candidates = []
             for item in release.get("assets", []):
-                match = re.fullmatch(r"zenova-dock-performance_([0-9][A-Za-z0-9.+:~_-]*)_all\\.deb", item.get("name", ""))
+                match = re.fullmatch(r"zenova-dock-performance_([0-9][A-Za-z0-9.+:~_-]*)_all\.deb", item.get("name", ""))
                 if match:
                     candidates.append((match.group(1), item))
             if not candidates:
