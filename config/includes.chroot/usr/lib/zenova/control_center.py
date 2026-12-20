@@ -9,7 +9,7 @@ from pathlib import Path
 
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gdk, Gtk
+from gi.repository import Gdk, Gio, Gtk
 
 
 CSS = b"""
@@ -101,6 +101,7 @@ class ControlCenter(Gtk.Application):
         pages = [
             ("overview", "Overview", self.overview_page()),
             ("appearance", "Appearance", self.appearance_page()),
+            ("dock", "Dock", self.dock_page()),
             ("hardware", "Hardware", self.hardware_page()),
             ("security", "Security", self.security_page()),
             ("about", "About Zenova", self.about_page()),
@@ -246,6 +247,122 @@ class ControlCenter(Gtk.Application):
         note.set_xalign(0)
         box.append(note)
         return box
+
+    def dock_page(self):
+        """Live controls for the Dash2Dock Lite extension."""
+        schema_id = "org.gnome.shell.extensions.dash2dock-lite"
+        try:
+            settings = Gio.Settings.new(schema_id)
+        except Exception:
+            box = self.page(
+                "Dock",
+                "The Zenova dock settings schema is not available. Make sure Dash2Dock Lite is installed.",
+            )
+            box.append(self.card("Dock settings unavailable", "The dock extension or its settings schema could not be found."))
+            return box
+
+        content = self.page(
+            "Dock",
+            "Personalize the floating dock. Changes are saved immediately to your user settings.",
+        )
+        status = Gtk.Label(label="Changes apply immediately.")
+        status.add_css_class("muted")
+        status.set_xalign(0)
+        content.append(status)
+
+        def add_switch(title, description, key):
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=18)
+            labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+            labels.set_hexpand(True)
+            name = Gtk.Label(label=title)
+            name.set_xalign(0)
+            detail = Gtk.Label(label=description)
+            detail.set_xalign(0)
+            detail.set_wrap(True)
+            detail.add_css_class("muted")
+            labels.append(name)
+            labels.append(detail)
+            control = Gtk.Switch()
+            control.set_valign(Gtk.Align.CENTER)
+            control.set_active(settings.get_boolean(key))
+            control.connect(
+                "notify::active",
+                lambda widget, _pspec, setting_key=key: (
+                    settings.set_boolean(setting_key, widget.get_active()),
+                    status.set_text("Saved."),
+                ),
+            )
+            row.append(labels)
+            row.append(control)
+            content.append(row)
+            content.append(Gtk.Separator())
+
+        def add_scale(title, description, key, minimum, maximum, step, digits=2):
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=18)
+            labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+            labels.set_hexpand(True)
+            name = Gtk.Label(label=title)
+            name.set_xalign(0)
+            detail = Gtk.Label(label=description)
+            detail.set_xalign(0)
+            detail.set_wrap(True)
+            detail.add_css_class("muted")
+            labels.append(name)
+            labels.append(detail)
+            control = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, minimum, maximum, step)
+            control.set_digits(digits)
+            control.set_draw_value(True)
+            control.set_hexpand(False)
+            control.set_size_request(220, -1)
+            control.set_valign(Gtk.Align.CENTER)
+            control.set_value(settings.get_double(key))
+            control.connect(
+                "value-changed",
+                lambda widget, setting_key=key: (
+                    settings.set_double(setting_key, widget.get_value()),
+                    status.set_text("Saved."),
+                ),
+            )
+            row.append(labels)
+            row.append(control)
+            content.append(row)
+            content.append(Gtk.Separator())
+
+        add_scale("Icon size", "Smaller icons use less screen space. Recommended: 36–44 px.", "icon-size", 24, 64, 1, 0)
+        add_scale("Hover magnification", "How much icons grow when the pointer moves over the dock.", "animation-magnify", 0, 0.8, 0.05)
+        add_scale("Launch bounce", "Adjust the bounce height when opening an application.", "animation-bounce-height", 0, 1.5, 0.05)
+        add_scale("Dock spacing", "Space between dock icons.", "icon-spacing", 0, 1.5, 0.05)
+        add_scale("Dock padding", "Space around the icons inside the dock.", "dock-padding", 0, 1.5, 0.05)
+        add_scale("Auto-hide speed", "How quickly the dock hides and appears.", "autohide-speed", 0.05, 1.0, 0.05)
+
+        content.append(Gtk.Separator())
+        add_switch("Enable dock animations", "Master switch for dock animations and effects.", "animate-icons")
+        add_switch("Hover icon animation", "Animate and magnify icons when you point at them.", "animate-icons-unmute")
+        add_switch("Application launch animation", "Play an animation when an application opens.", "open-app-animation")
+        add_switch("Automatically hide dock", "Hide the dock until you move the pointer to its screen edge.", "autohide-dash")
+        add_switch("Show trash icon", "Display the dynamic trash icon in the dock.", "trash-icon")
+
+        reset = Gtk.Button(label="Restore dock defaults")
+        reset.add_css_class("action")
+        reset.set_halign(Gtk.Align.START)
+        reset.connect("clicked", lambda _button: self.reset_dock_settings(settings, status))
+        content.append(reset)
+
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroller.set_child(content)
+        return scroller
+
+    def reset_dock_settings(self, settings, status):
+        keys = [
+            "icon-size", "animation-magnify", "animation-bounce-height",
+            "icon-spacing", "dock-padding", "autohide-speed",
+            "animate-icons", "animate-icons-unmute", "open-app-animation",
+            "autohide-dash", "trash-icon",
+        ]
+        for key in keys:
+            settings.reset(key)
+        status.set_text("Dock defaults restored.")
 
     def hardware_page(self):
         return self.info_page("Hardware", "Detected runtime information. Driver and device diagnostics will be expanded in later releases.", [
