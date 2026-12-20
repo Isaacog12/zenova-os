@@ -90,6 +90,15 @@ NTFS partition and its placeholder EFI files were preserved.
 
 ## Updater tests — deferred until after first ISO/QEMU boot
 
+The online dock component channel is published by `.github/workflows/publish-dock-update.yml` from `test-2-copy` as the `zenova-dock-update` prerelease. A fresh ISO installs the `zenova-dock-performance` 1.0.0 baseline package. Zenova Update Manager checks the fixed GitHub release endpoint, requires the release asset's API-provided SHA-256 digest, downloads only the expected package URL, verifies the digest before elevation, and installs with APT `--no-remove`. The dock profile is delivered as a small Debian package and applied through the system dconf database; it does not replace the ISO or GNOME Shell extension.
+
+Additional online component-channel checks:
+- Confirm the release workflow publishes `zenova-dock-performance_1.0.1_all.deb` and the API exposes its SHA-256 digest.
+- On a disposable installed VM with baseline version 1.0.0, check Zenova updates and confirm version 1.0.1 is offered.
+- Change the asset digest or download URL in a test response and confirm installation is refused before administrator authentication.
+- Install the valid package, verify the package version and effective dconf values, then log out/in and measure dock hover frame pacing.
+- Confirm a second check reports the dock component as up to date.
+
 1. Open Zenova Update Manager in an installed disposable VM.
 2. Verify it starts without Python or GTK errors.
 3. Check for updates and inspect the package plan and versions.
