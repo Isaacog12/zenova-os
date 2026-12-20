@@ -13,19 +13,36 @@ from gi.repository import Gdk, Gio, Gtk
 
 
 CSS = b"""
-window { background: #0b1020; color: #e8edff; }
-headerbar { background: #101629; color: #edf1ff; border-bottom: 1px solid #283453; }
-.navigation { background: #101629; padding: 14px; }
-.nav-title { color: #a9a7ff; font-size: 19px; font-weight: 700; padding: 12px 8px 20px; }
-.nav-button { color: #dce4ff; background: transparent; border-radius: 8px; padding: 10px; }
-.nav-button:hover, .nav-button:checked { background: #29345a; }
-.content { padding: 26px; }
-.page-title { font-size: 25px; font-weight: 700; color: #ffffff; }
-.muted { color: #aab6d5; }
-.panel { background: #141e35; border: 1px solid #293653; border-radius: 13px; padding: 17px; }
-.metric { font-size: 21px; font-weight: 700; color: #ffffff; }
-.action { background: #303d70; color: #ffffff; border-radius: 9px; padding: 10px 14px; }
-"""
+window { background: #0b1020; color: #edf1ff; }
+.navigation { background: #0e1528; padding: 22px 14px 16px; border-right: 1px solid #202c47; }
+.nav-title { color: #f4f5ff; font-size: 20px; font-weight: 800; padding: 10px 12px 3px; letter-spacing: 1px; }
+.nav-subtitle { color: #8492b5; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; padding: 0 12px 24px; }
+.nav-section { color: #7886a8; font-size: 10px; font-weight: 800; letter-spacing: 1.3px; padding: 12px 12px 5px; }
+.nav-button { color: #aebbd8; background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 11px 12px; min-height: 42px; font-weight: 600; }
+.nav-button:hover { color: #f4f5ff; background: #182541; }
+.nav-button:checked { color: #ffffff; background: #27365d; border: 1px solid #3b4d7b; }
+.sidebar-footer { color: #7f8baa; font-size: 11px; padding: 12px; }
+.main-area { background: #0b1020; }
+.topbar { background: #0e1528; border-bottom: 1px solid #202c47; padding: 15px 28px; }
+.topbar-title { color: #f4f5ff; font-size: 13px; font-weight: 800; letter-spacing: 1.5px; }
+.topbar-hint { color: #7f8baa; font-size: 11px; }
+.content { padding: 30px 34px; }
+.page-title { font-size: 29px; font-weight: 800; color: #f7f8ff; }
+.page-subtitle { color: #9ba9c8; font-size: 13px; }
+.muted { color: #9ba9c8; }
+.panel { background: #121e36; border: 1px solid #263653; border-radius: 16px; padding: 19px; }
+.metric { font-size: 19px; font-weight: 750; color: #ffffff; }
+.action { background: #344879; color: #ffffff; border: 1px solid #435b91; border-radius: 10px; padding: 10px 15px; font-weight: 650; }
+.action:hover { background: #40588d; }
+.card-label { color: #91a0c1; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
+section, .content separator { color: #293754; }
+scale trough { background: #253452; border-radius: 99px; min-height: 6px; }
+scale highlight { background: #8d8bff; border-radius: 99px; }
+scale slider { background: #f4f4ff; border: 2px solid #8d8bff; min-width: 16px; min-height: 16px; }
+switch:checked { background: #6969d8; }
+entry { background: #172440; color: #f4f5ff; border: 1px solid #2b3b5c; border-radius: 9px; }
+scrolledwindow { background: transparent; }
+""";
 
 
 def read_mem_gib() -> str:
@@ -85,17 +102,30 @@ class ControlCenter(Gtk.Application):
         if display:
             Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
-        self.window = Gtk.ApplicationWindow(application=self, title="Zenova Control Center")
-        self.window.set_default_size(1000, 680)
+        self.window = Gtk.ApplicationWindow(application=self, title="Zenova Settings")
+        self.window.set_default_size(1120, 760)
+        self.window.set_size_request(760, 560)
         shell = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
-        nav = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
+
+        nav = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
         nav.add_css_class("navigation")
-        nav.set_size_request(210, -1)
-        brand = Gtk.Label(label="◆  ZENOVA")
+        nav.set_size_request(226, -1)
+        brand = Gtk.Label(label="ZENOVA")
         brand.add_css_class("nav-title")
         brand.set_xalign(0)
         nav.append(brand)
+        brand_sub = Gtk.Label(label="CONTROL CENTRE")
+        brand_sub.add_css_class("nav-subtitle")
+        brand_sub.set_xalign(0)
+        nav.append(brand_sub)
+
+        section = Gtk.Label(label="PERSONALIZATION")
+        section.add_css_class("nav-section")
+        section.set_xalign(0)
+        nav.append(section)
+
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        self.stack.set_transition_duration(160)
         self.stack.set_hexpand(True)
         self.stack.set_vexpand(True)
         pages = [
@@ -106,32 +136,63 @@ class ControlCenter(Gtk.Application):
             ("security", "Security", self.security_page()),
             ("about", "About Zenova", self.about_page()),
         ]
-        for name, title, page in pages:
-            self.stack.add_named(page, name)
+        self.nav_buttons = {}
+        for index, (name, title, page) in enumerate(pages):
+            if name == "hardware":
+                section = Gtk.Label(label="SYSTEM")
+                section.add_css_class("nav-section")
+                section.set_xalign(0)
+                nav.append(section)
+            if name == "about":
+                section = Gtk.Label(label="INFORMATION")
+                section.add_css_class("nav-section")
+                section.set_xalign(0)
+                nav.append(section)
+            scroller = Gtk.ScrolledWindow()
+            scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            scroller.set_child(page)
+            self.stack.add_named(scroller, name)
             button = Gtk.ToggleButton(label=title)
             button.add_css_class("nav-button")
+            button.set_halign(Gtk.Align.FILL)
             button.set_active(name == "overview")
             button.connect("toggled", self.on_nav, name)
+            self.nav_buttons[name] = button
             nav.append(button)
+
         nav.append(Gtk.Box(vexpand=True))
-        version = Gtk.Label(label="A New Era of Computing")
-        version.add_css_class("muted")
-        nav.append(version)
+        footer = Gtk.Label(label="A NEW ERA OF COMPUTING")
+        footer.add_css_class("sidebar-footer")
+        footer.set_xalign(0)
+        nav.append(footer)
+
+        main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        main.add_css_class("main-area")
+        main.set_hexpand(True)
+        topbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        topbar.add_css_class("topbar")
+        top_label = Gtk.Label(label="SYSTEM SETTINGS")
+        top_label.add_css_class("topbar-title")
+        top_label.set_xalign(0)
+        topbar.append(top_label)
+        topbar.append(Gtk.Box(hexpand=True))
+        hint = Gtk.Label(label="Configure your Zenova experience")
+        hint.add_css_class("topbar-hint")
+        topbar.append(hint)
+        main.append(topbar)
+        main.append(self.stack)
+
         shell.append(nav)
-        shell.append(self.stack)
+        shell.append(main)
         self.window.set_child(shell)
         self.window.present()
 
     def on_nav(self, button, name):
         if button.get_active():
             self.stack.set_visible_child_name(name)
-            parent = button.get_parent()
-            child = parent.get_first_child() if parent else None
-            while child is not None:
-                next_child = child.get_next_sibling()
-                if isinstance(child, Gtk.ToggleButton) and child is not button:
-                    child.set_active(False)
-                child = next_child
+            for other_name, (other_button, _title) in self.nav_buttons.items():
+                if other_name != name and other_button.get_active():
+                    other_button.set_active(False)
 
     def page(self, title: str, subtitle: str = ""):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
@@ -142,18 +203,19 @@ class ControlCenter(Gtk.Application):
         box.append(heading)
         if subtitle:
             sub = Gtk.Label(label=subtitle)
-            sub.add_css_class("muted")
+            sub.add_css_class("page-subtitle")
             sub.set_xalign(0)
             sub.set_wrap(True)
+            sub.set_max_width_chars(100)
             box.append(sub)
         return box
 
     def card(self, heading: str, detail: str):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
         box.add_css_class("panel")
-        title = Gtk.Label(label=heading)
+        title = Gtk.Label(label=heading.upper())
         title.set_xalign(0)
-        title.add_css_class("muted")
+        title.add_css_class("card-label")
         value = Gtk.Label(label=detail)
         value.set_xalign(0)
         value.set_wrap(True)
@@ -165,6 +227,7 @@ class ControlCenter(Gtk.Application):
     def action_button(self, label: str, command: list[str]):
         button = Gtk.Button(label=label)
         button.add_css_class("action")
+        button.set_tooltip_text(label)
         button.set_halign(Gtk.Align.START)
         button.connect("clicked", lambda _button: launch(command))
         return button
