@@ -345,5 +345,25 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertNotIn("trusted=yes", source)
 
 
+    def test_online_zenova_dock_update_is_versioned_and_digest_verified(self):
+        updater = self.read("config/includes.chroot/usr/lib/zenova/update_manager.py")
+        workflow = self.read(".github/workflows/publish-dock-update.yml")
+        package = self.read("updates/dock-performance/DEBIAN/control")
+        dock = self.read("updates/dock-performance/etc/dconf/db/local.d/01-zenova-dock-performance")
+        baseline = self.read("config/hooks/normal/015-install-dock-baseline.hook.chroot")
+        self.assertIn("releases/tags/zenova-dock-update", updater)
+        self.assertIn("sha256:", updater)
+        self.assertIn("hashlib.sha256", updater)
+        self.assertIn("pkexec", updater)
+        self.assertIn("zenova-dock-performance_1.0.1_all.deb", updater)
+        self.assertIn("tag_name: zenova-dock-update", workflow)
+        self.assertIn("contents: write", workflow)
+        self.assertIn("Version: 1.0.1", package)
+        self.assertIn("animation-fps=30", dock)
+        self.assertIn("animation-magnify=0.16", dock)
+        self.assertIn("animate-icons=false", dock)
+        self.assertIn("Version: 1.0.0", baseline)
+
+
 if __name__ == "__main__":
     unittest.main()
