@@ -16,5 +16,5 @@ Description: Zenova dock performance update channel
  Base package used to track independently downloadable dock updates.
 EOF
 chmod 0755 "$work/DEBIAN"
-dpkg-deb --build "$work" "$work/zenova-dock-performance_1.0.0_all.deb" >/dev/null
-dpkg -i "$work/zenova-dock-performance_1.0.0_all.deb"
+dpkg-deb --build "$work" "${work}.deb" >/dev/null
+dpkg -i "${work}.deb"
