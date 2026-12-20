@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Zenova Settings
+GenericName=System Settings
+Comment=Configure Zenova system settings
+Exec=python3 /usr/lib/zenova/control_center.py
+Icon=zenova-control-center
+Terminal=false
+StartupNotify=true
+StartupWMClass=name.zenova.ControlCenter
+Categories=Settings;System;
