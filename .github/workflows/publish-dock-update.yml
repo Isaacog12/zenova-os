@@ -31,7 +31,8 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          python3 -m py_compile config/includes.chroot/usr/lib/zenova/update_manager.py
+          python3 -m py_compile \
+            config/includes.chroot/usr/lib/zenova/update_manager.py
           chmod 0755 \
             updates/dock-performance/DEBIAN/postinst \
             updates/dock-performance/DEBIAN/postrm
