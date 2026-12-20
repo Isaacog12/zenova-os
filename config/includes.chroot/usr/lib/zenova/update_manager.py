@@ -2,12 +2,22 @@
 """Zenova graphical updater. APT verifies repository signatures before updates."""
 from __future__ import annotations
 
+import hashlib
+import json
+import os
 import subprocess
+import tempfile
 import threading
+import urllib.request
 
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk
+
+
+ZENOVA_RELEASE_API = "https://api.github.com/repos/Isaacog12/zenova-os/releases/tags/zenova-dock-update"
+ZENOVA_DOCK_ASSET = "zenova-dock-performance_1.0.1_all.deb"
+ZENOVA_RELEASE_PREFIX = "https://github.com/Isaacog12/zenova-os/releases/download/zenova-dock-update/"
 
 
 def upgrade_lines(output: str) -> list[str]:
@@ -38,6 +48,7 @@ class ZenovaUpdater(Gtk.Application):
         self.pending = []
         self.reviewed_plan = []
         self.busy = False
+        self.zenova_update = None
 
     def do_activate(self):
         if getattr(self, "window", None):
@@ -69,6 +80,14 @@ class ZenovaUpdater(Gtk.Application):
         self.install_button.set_sensitive(False)
         self.install_button.connect("clicked", self.install_updates)
         actions.append(self.install_button)
+        self.zenova_check_button = Gtk.Button(label="Check Zenova updates")
+        self.zenova_check_button.connect("clicked", self.check_zenova_updates)
+        actions.append(self.zenova_check_button)
+        self.zenova_install_button = Gtk.Button(label="Install Zenova component update")
+        self.zenova_install_button.add_css_class("suggested-action")
+        self.zenova_install_button.set_sensitive(False)
+        self.zenova_install_button.connect("clicked", self.install_zenova_update)
+        actions.append(self.zenova_install_button)
         box.append(actions)
         note = Gtk.Label(label="Installation requires administrator authentication. Updates that require removing packages are blocked.")
         note.set_wrap(True); note.set_xalign(0)
@@ -85,6 +104,8 @@ class ZenovaUpdater(Gtk.Application):
         self.busy = True
         self.check_button.set_sensitive(False)
         self.install_button.set_sensitive(False)
+        self.zenova_check_button.set_sensitive(False)
+        self.zenova_install_button.set_sensitive(False)
         threading.Thread(target=fn, daemon=True).start()
 
     def check_updates(self, *_):
@@ -124,7 +145,115 @@ class ZenovaUpdater(Gtk.Application):
         self.busy = False
         self.check_button.set_sensitive(True)
         self.install_button.set_sensitive(bool(self.pending))
+        self.zenova_check_button.set_sensitive(True)
+        self.zenova_install_button.set_sensitive(bool(self.zenova_update))
         return GLib.SOURCE_REMOVE
+
+    def check_zenova_updates(self, *_):
+        self.status.set_text("Checking the official Zenova component release…")
+        self.run_worker(self._check_zenova_worker)
+
+    def _check_zenova_worker(self):
+        try:
+            request = urllib.request.Request(
+                ZENOVA_RELEASE_API,
+                headers={"Accept": "application/vnd.github+json", "User-Agent": "Zenova-Update-Manager"},
+            )
+            with urllib.request.urlopen(request, timeout=30) as response:
+                release = json.loads(response.read(1_000_000).decode("utf-8"))
+            if release.get("tag_name") != "zenova-dock-update" or not release.get("prerelease"):
+                raise ValueError("The Zenova dock release metadata is not the expected prerelease.")
+            asset = next((item for item in release.get("assets", []) if item.get("name") == ZENOVA_DOCK_ASSET), None)
+            if not asset:
+                raise ValueError("The published Zenova dock package is not available yet.")
+            digest = asset.get("digest", "")
+            url = asset.get("browser_download_url", "")
+            if not digest.startswith("sha256:") or not url.startswith(ZENOVA_RELEASE_PREFIX):
+                raise ValueError("The release is missing a trusted SHA-256 digest or has an unexpected download URL.")
+            version_result = subprocess.run(
+                ["dpkg-query", "-W", "-f=" + "$" + "{Version}", "zenova-dock-performance"],
+                text=True, capture_output=True, timeout=15, check=False,
+            )
+            installed = version_result.stdout.strip() if version_result.returncode == 0 else "0"
+            target = "1.0.1"
+            newer = subprocess.run(
+                ["dpkg", "--compare-versions", target, "gt", installed],
+                check=False, timeout=15,
+            ).returncode == 0
+            if newer:
+                update = {"url": url, "digest": digest.split(":", 1)[1], "version": target}
+                GLib.idle_add(
+                    self._finish_zenova,
+                    f"Zenova dock update {target} is available (installed: {installed}).",
+                    "A verified dock performance package is ready. Review and install it with administrator approval.",
+                    update,
+                )
+            else:
+                GLib.idle_add(
+                    self._finish_zenova,
+                    f"Zenova dock component is up to date ({installed}).",
+                    "No Zenova dock component update is required.",
+                    None,
+                )
+        except (OSError, ValueError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
+            GLib.idle_add(
+                self._finish_zenova,
+                "Could not check Zenova component updates.",
+                str(exc),
+                None,
+            )
+
+    def _finish_zenova(self, status, output, update):
+        self.status.set_text(status)
+        self.show_text(output)
+        self.zenova_update = update
+        self.busy = False
+        self.check_button.set_sensitive(True)
+        self.install_button.set_sensitive(bool(self.pending))
+        self.zenova_check_button.set_sensitive(True)
+        self.zenova_install_button.set_sensitive(bool(update))
+        return GLib.SOURCE_REMOVE
+
+    def install_zenova_update(self, *_):
+        if not self.zenova_update or self.busy:
+            return
+        update = dict(self.zenova_update)
+        self.status.set_text("Downloading and verifying the Zenova dock update…")
+        self.run_worker(lambda: self._install_zenova_worker(update))
+
+    def _install_zenova_worker(self, update):
+        package_path = None
+        try:
+            request = urllib.request.Request(
+                update["url"], headers={"User-Agent": "Zenova-Update-Manager"},
+            )
+            with urllib.request.urlopen(request, timeout=60) as response:
+                payload = response.read(20 * 1024 * 1024 + 1)
+            if len(payload) > 20 * 1024 * 1024:
+                raise ValueError("The Zenova component package exceeds the 20 MiB safety limit.")
+            actual = hashlib.sha256(payload).hexdigest()
+            if actual != update["digest"]:
+                raise ValueError("The downloaded package failed SHA-256 verification; it was not installed.")
+            with tempfile.NamedTemporaryFile(prefix="zenova-dock-", suffix=".deb", delete=False) as package:
+                package.write(payload)
+                package_path = package.name
+            result = subprocess.run(
+                ["pkexec", "apt-get", "install", "-y", "--no-remove",
+                 "--no-install-recommends", package_path],
+                text=True, capture_output=True, timeout=900, check=False,
+            )
+            detail = (result.stdout + "\n" + result.stderr)[-9000:]
+            status = (
+                f"Zenova dock update {update['version']} installed. Log out and back in to reload GNOME Shell."
+                if result.returncode == 0
+                else "Zenova dock update installation failed. Review the output below."
+            )
+            GLib.idle_add(self._finish_zenova, status, detail, None if result.returncode == 0 else update)
+        except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+            GLib.idle_add(self._finish_zenova, "Zenova dock update failed safely.", str(exc), update)
+        finally:
+            if package_path and os.path.exists(package_path):
+                os.unlink(package_path)
 
     def install_updates(self, *_):
         if not self.pending or self.busy:
