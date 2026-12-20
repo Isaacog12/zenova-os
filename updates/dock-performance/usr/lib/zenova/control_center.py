@@ -13,34 +13,34 @@ from gi.repository import Gdk, Gio, Gtk
 
 
 CSS = b"""
-window { background: #0b1020; color: #edf1ff; }
-.navigation { background: #0e1528; padding: 22px 14px 16px; border-right: 1px solid #202c47; }
-.nav-title { color: #f4f5ff; font-size: 20px; font-weight: 800; padding: 10px 12px 3px; letter-spacing: 1px; }
-.nav-subtitle { color: #8492b5; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; padding: 0 12px 24px; }
-.nav-section { color: #7886a8; font-size: 10px; font-weight: 800; letter-spacing: 1.3px; padding: 12px 12px 5px; }
-.nav-button { color: #aebbd8; background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 11px 12px; min-height: 42px; font-weight: 600; }
-.nav-button:hover { color: #f4f5ff; background: #182541; }
-.nav-button:checked { color: #ffffff; background: #27365d; border: 1px solid #3b4d7b; }
-.sidebar-footer { color: #7f8baa; font-size: 11px; padding: 12px; }
-.main-area { background: #0b1020; }
-.topbar { background: #0e1528; border-bottom: 1px solid #202c47; padding: 15px 28px; }
-.topbar-title { color: #f4f5ff; font-size: 13px; font-weight: 800; letter-spacing: 1.5px; }
-.topbar-hint { color: #7f8baa; font-size: 11px; }
+window { background: #f5f5f7; color: #1d1d1f; }
+.navigation { background: #f2f2f4; padding: 22px 14px 16px; border-right: 1px solid #dedee3; }
+.nav-title { color: #1d1d1f; font-size: 22px; font-weight: 800; padding: 10px 12px 3px; letter-spacing: .5px; }
+.nav-subtitle { color: #77777d; font-size: 10px; font-weight: 700; letter-spacing: 1.4px; padding: 0 12px 18px; }
+.nav-section { color: #8a8a90; font-size: 10px; font-weight: 800; letter-spacing: 1px; padding: 14px 12px 5px; }
+.nav-button { color: #333338; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 9px 12px; min-height: 38px; font-weight: 550; }
+.nav-button:hover { color: #111114; background: #e6e6ea; }
+.nav-button:checked { color: #ffffff; background: #0878e8; border: 1px solid #0878e8; }
+.sidebar-footer { color: #88888e; font-size: 10px; padding: 12px; }
+.main-area { background: #ffffff; }
+.topbar { background: #ffffff; border-bottom: 1px solid #e7e7eb; padding: 16px 30px; }
+.topbar-title { color: #202024; font-size: 12px; font-weight: 750; letter-spacing: 1px; }
+.topbar-hint { color: #85858b; font-size: 11px; }
 .content { padding: 30px 34px; }
-.page-title { font-size: 29px; font-weight: 800; color: #f7f8ff; }
-.page-subtitle { color: #9ba9c8; font-size: 13px; }
-.muted { color: #9ba9c8; }
-.panel { background: #121e36; border: 1px solid #263653; border-radius: 16px; padding: 19px; }
-.metric { font-size: 19px; font-weight: 750; color: #ffffff; }
-.action { background: #344879; color: #ffffff; border: 1px solid #435b91; border-radius: 10px; padding: 10px 15px; font-weight: 650; }
-.action:hover { background: #40588d; }
-.card-label { color: #91a0c1; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
-section, .content separator { color: #293754; }
-scale trough { background: #253452; border-radius: 99px; min-height: 6px; }
-scale highlight { background: #8d8bff; border-radius: 99px; }
-scale slider { background: #f4f4ff; border: 2px solid #8d8bff; min-width: 16px; min-height: 16px; }
-switch:checked { background: #6969d8; }
-entry { background: #172440; color: #f4f5ff; border: 1px solid #2b3b5c; border-radius: 9px; }
+.page-title { font-size: 29px; font-weight: 750; color: #1d1d1f; }
+.page-subtitle { color: #6e6e73; font-size: 13px; }
+.muted { color: #6e6e73; }
+.panel { background: #f5f5f7; border: 1px solid #e5e5e9; border-radius: 13px; padding: 19px; }
+.metric { font-size: 18px; font-weight: 650; color: #242428; }
+.action { background: #0878e8; color: #ffffff; border: 1px solid #0878e8; border-radius: 9px; padding: 9px 15px; font-weight: 600; }
+.action:hover { background: #0068d7; }
+.card-label { color: #77777d; font-size: 10px; font-weight: 750; letter-spacing: .8px; }
+section, .content separator { color: #e5e5e9; }
+scale trough { background: #dedee3; border-radius: 99px; min-height: 6px; }
+scale highlight { background: #0878e8; border-radius: 99px; }
+scale slider { background: #ffffff; border: 2px solid #0878e8; min-width: 16px; min-height: 16px; }
+switch:checked { background: #0878e8; }
+entry, searchentry { background: #e9e9ed; color: #222226; border: 1px solid #dedee3; border-radius: 8px; }
 scrolledwindow { background: transparent; }
 """;
 
@@ -118,6 +118,10 @@ class ControlCenter(Gtk.Application):
         brand_sub.add_css_class("nav-subtitle")
         brand_sub.set_xalign(0)
         nav.append(brand_sub)
+        self.nav_search = Gtk.SearchEntry()
+        self.nav_search.set_placeholder_text("Search Settings")
+        self.nav_search.connect("search-changed", self.filter_navigation)
+        nav.append(self.nav_search)
 
         section = Gtk.Label(label="PERSONALIZATION")
         section.add_css_class("nav-section")
@@ -132,13 +136,15 @@ class ControlCenter(Gtk.Application):
             ("overview", "Overview", self.overview_page()),
             ("appearance", "Appearance", self.appearance_page()),
             ("dock", "Dock", self.dock_page()),
+            ("network", "Network", self.network_page()),
+            ("software", "Software Update", self.software_page()),
             ("hardware", "Hardware", self.hardware_page()),
             ("security", "Security", self.security_page()),
             ("about", "About Zenova", self.about_page()),
         ]
         self.nav_buttons = {}
         for index, (name, title, page) in enumerate(pages):
-            if name == "hardware":
+            if name in ("network", "software", "hardware"):
                 section = Gtk.Label(label="SYSTEM")
                 section.add_css_class("nav-section")
                 section.set_xalign(0)
@@ -190,9 +196,26 @@ class ControlCenter(Gtk.Application):
     def on_nav(self, button, name):
         if button.get_active():
             self.stack.set_visible_child_name(name)
-            for other_name, (other_button, _title) in self.nav_buttons.items():
+            for other_name, other_button in self.nav_buttons.items():
                 if other_name != name and other_button.get_active():
                     other_button.set_active(False)
+
+    def filter_navigation(self, entry):
+        query = entry.get_text().strip().lower()
+        for name, button in self.nav_buttons.items():
+            button.set_visible(not query or query in name.lower() or query in button.get_label().lower())
+
+    def network_page(self):
+        box = self.page("Network", "Manage Wi-Fi, wired connections, VPN and network devices.")
+        box.append(self.card("Network settings", "Open the system network panel to connect to Wi-Fi, configure wired networking and manage VPN connections."))
+        box.append(self.action_button("Open Network Settings", ["gnome-control-center", "wifi"]))
+        return box
+
+    def software_page(self):
+        box = self.page("Software Update", "Keep Zenova, its desktop components and installed applications secure and up to date.")
+        box.append(self.card("Zenova Update Manager", "Check configured software repositories, review available updates, read package descriptions and changelogs, and select exactly which updates to install."))
+        box.append(self.action_button("Open Software Update", ["/usr/bin/python3", "/usr/lib/zenova/update_manager.py"]))
+        return box
 
     def page(self, title: str, subtitle: str = ""):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
