@@ -1,6 +1,7 @@
+---
 name: Publish Zenova dock component update
 
-on:
+"on":
   push:
     branches: [test-2-copy]
     paths:
@@ -10,6 +11,9 @@ on:
 
 permissions:
   contents: write
+
+env:
+  tag_name: zenova-dock-update
 
 concurrency:
   group: zenova-dock-update-release
@@ -28,7 +32,9 @@ jobs:
         run: |
           set -Eeuo pipefail
           python3 -m py_compile config/includes.chroot/usr/lib/zenova/update_manager.py
-          chmod 0755 updates/dock-performance/DEBIAN/postinst updates/dock-performance/DEBIAN/postrm
+          chmod 0755 \
+            updates/dock-performance/DEBIAN/postinst \
+            updates/dock-performance/DEBIAN/postrm
           version="$(dpkg-deb --field updates/dock-performance Version)"
           asset="zenova-dock-performance_${version}_all.deb"
           dpkg-deb --build updates/dock-performance "$asset"
@@ -42,13 +48,21 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          tag=zenova-dock-update
-          notes="Automatically published from Isaacog12/zenova-os branch test-2-copy. Zenova Update Manager verifies the GitHub Releases API SHA-256 digest before installing the package."
+          tag="$tag_name"
+          notes="$(cat <<'NOTES'
+          Automatically published from Isaacog12/zenova-os branch
+          test-2-copy. Zenova Update Manager verifies the GitHub Releases
+          API SHA-256 digest before installing the package.
+          NOTES
+          )"
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$ASSET" SHA256SUMS --clobber
-            gh release edit "$tag" --title "Zenova dock component update" --notes "$notes" --prerelease
+            gh release edit "$tag" \
+              --title "Zenova dock component update" \
+              --notes "$notes" --prerelease
           else
             gh release create "$tag" "$ASSET" SHA256SUMS \
-              --target test-2-copy --title "Zenova dock component update" \
+              --target test-2-copy \
+              --title "Zenova dock component update" \
               --notes "$notes" --prerelease
           fi
