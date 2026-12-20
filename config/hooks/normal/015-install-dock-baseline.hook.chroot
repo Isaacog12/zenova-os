@@ -11,7 +11,7 @@ Version: 1.0.0
 Section: misc
 Priority: optional
 Architecture: all
-Maintainer: Zenova OS <support@zenova.name.ng>
+Maintainer: Zenova OS <noreply@github.com>
 Description: Zenova dock performance update channel
  Base package used to track independently downloadable dock updates.
 EOF
