@@ -15,15 +15,15 @@ enabled-extensions=['dash2dock-lite@icedman.github.com', 'blur-my-shell@aunetx',
 favorite-apps=['org.gnome.Nautilus.desktop', 'firefox-esr.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.Settings.desktop', 'org.gnome.Software.desktop', 'zenova-launchpad.desktop']
 
 [org/gnome/shell/extensions/dash2dock-lite]
-animate-icons=true
-animate-icons-unmute=true
-open-app-animation=true
-lamp-app-animation=true
+animate-icons=false
+animate-icons-unmute=false
+open-app-animation=false
+lamp-app-animation=false
 autohide-dash=true
-autohide-speed=0.35
-animation-magnify=0.35
-animation-fps=60
-icon-size=64.0
+autohide-speed=0.12
+animation-magnify=0.0
+animation-fps=30
+icon-size=48.0
 background-color=(0.0,0.0,0.0,0.38)
 border-radius=16.0
 dock-padding=0.5
