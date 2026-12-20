@@ -1,8 +1,8 @@
 Package: zenova-dock-performance
-Version: 1.0.5
+Version: 1.0.6
 Section: misc
 Priority: optional
 Architecture: all
 Maintainer: Zenova OS <noreply@github.com>
-Description: Zenova dock profile and Dock Settings controls
- Includes a balanced Dash2Dock profile and live dock controls in Zenova Control Center.
+Description: Zenova Settings redesign and dock controls
+ Includes a macOS-inspired Zenova Settings interface, Software Update entry and live dock controls.
