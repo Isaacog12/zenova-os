@@ -16,8 +16,8 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk
 
 
-ZENOVA_RELEASE_API = "https://api.github.com/repos/Isaacog12/zenova-os/releases/tags/zenova-dock-update"
-ZENOVA_RELEASE_PREFIX = "https://github.com/Isaacog12/zenova-os/releases/download/zenova-dock-update/"
+ZENOVA_RELEASE_API = "https://api.github.com/repos/Tifebot/zenova-os/releases/tags/zenova-dock-update"
+ZENOVA_RELEASE_PREFIX = "https://github.com/Tifebot/zenova-os/releases/download/zenova-dock-update/"
 
 
 def upgrade_lines(output: str) -> list[str]:
