@@ -15,8 +15,10 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk
 
-ZENOVA_RELEASE_API = "https://api.github.com/repos/Tifebot/zenova-os/releases/tags/zenova-dock-update"
-ZENOVA_RELEASE_PREFIX = "https://github.com/Tifebot/zenova-os/releases/download/zenova-dock-update/"
+from update_core import fetch_release_json, is_newer_version, verify_sha256
+
+ZENOVA_RELEASE_API = "https://api.github.com/repos/Isaacog12/zenova-os/releases/tags/zenova-dock-update"
+ZENOVA_RELEASE_PREFIX = "https://github.com/Isaacog12/zenova-os/releases/download/zenova-dock-update/"
 
 
 def parse_upgrade_lines(output: str) -> list[dict]:
@@ -197,8 +199,7 @@ class ZenovaUpdater(Gtk.Application):
                     ZENOVA_RELEASE_API,
                     headers={"Accept": "application/vnd.github+json", "User-Agent": "Zenova-Update-Manager"},
                 )
-                with urllib.request.urlopen(request, timeout=25) as response:
-                    release = json.loads(response.read(1_000_000).decode("utf-8"))
+                release = fetch_release_json(request)
                 candidates = []
                 for asset in release.get("assets", []):
                     match = re.fullmatch(r"zenova-dock-performance_([0-9][A-Za-z0-9.+:~_-]*)_all\.deb", asset.get("name", ""))
@@ -207,14 +208,14 @@ class ZenovaUpdater(Gtk.Application):
                 if candidates:
                     target, asset = candidates[0]
                     for candidate_version, candidate_asset in candidates[1:]:
-                        if subprocess.run(["dpkg", "--compare-versions", candidate_version, "gt", target], check=False).returncode == 0:
+                        if is_newer_version(candidate_version, target):
                             target, asset = candidate_version, candidate_asset
                     installed_result = subprocess.run(
                         ["dpkg-query", "-W", "-f=" + "$" + "{Version}", "zenova-dock-performance"],
                         text=True, capture_output=True, timeout=15, check=False,
                     )
                     installed = installed_result.stdout.strip() if installed_result.returncode == 0 else "0"
-                    if subprocess.run(["dpkg", "--compare-versions", target, "gt", installed], check=False).returncode == 0:
+                    if is_newer_version(target, installed):
                         updates.append({
                             "name": "Zenova Desktop Components",
                             "installed": installed,
@@ -346,7 +347,7 @@ class ZenovaUpdater(Gtk.Application):
                     payload = response.read(20 * 1024 * 1024 + 1)
                 if len(payload) > 20 * 1024 * 1024:
                     raise ValueError("The Zenova component package exceeds the 20 MiB safety limit.")
-                if hashlib.sha256(payload).hexdigest() != component["digest"]:
+                if not verify_sha256(payload, component["digest"]):
                     raise ValueError("The Zenova package failed SHA-256 verification; it was not installed.")
                 with tempfile.NamedTemporaryFile(prefix="zenova-components-", suffix=".deb", delete=False) as package:
                     package.write(payload)
