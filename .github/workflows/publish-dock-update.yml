@@ -1,5 +1,5 @@
 ---
-name: Publish Zenova dock component update
+name: Publish Zenova OS component update
 
 "on":
   push:
@@ -69,7 +69,7 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$ASSET" SHA256SUMS --clobber
             gh release edit "$tag" \
-              --title "Zenova dock component update" \
+              --title "Zenova OS component update" \
               --notes "$notes" --prerelease
           else
             gh release create "$tag" "$ASSET" SHA256SUMS \
