@@ -201,7 +201,7 @@ class ZenovaUpdater(Gtk.Application):
                     release = json.loads(response.read(1_000_000).decode("utf-8"))
                 candidates = []
                 for asset in release.get("assets", []):
-                    match = re.fullmatch(r"zenova-dock-performance_([0-9][A-Za-z0-9.+:~_-]*)_all\\.deb", asset.get("name", ""))
+                    match = re.fullmatch(r"zenova-dock-performance_([0-9][A-Za-z0-9.+:~_-]*)_all\.deb", asset.get("name", ""))
                     if match and asset.get("digest", "").startswith("sha256:") and asset.get("browser_download_url", "").startswith(ZENOVA_RELEASE_PREFIX):
                         candidates.append((match.group(1), asset))
                 if candidates:
@@ -226,10 +226,10 @@ class ZenovaUpdater(Gtk.Application):
                             "release_notes": release.get("body", "") or "No release notes were published.",
                         })
             except (OSError, ValueError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
-                component_note = f"\\nZenova component release check unavailable: {exc}"
+                component_note = f"\nZenova component release check unavailable: {exc}"
             GLib.idle_add(self.finish_check, updates,
                           f"{len(updates)} update(s) available." if updates else "Zenova is up to date.",
-                          "\\n".join(item["raw"] for item in updates) + component_note if updates else "No software updates are currently available." + component_note)
+                          "\n".join(item["raw"] for item in updates) + component_note if updates else "No software updates are currently available." + component_note)
         except (OSError, subprocess.TimeoutExpired) as exc:
             GLib.idle_add(self.finish_check, [], "Update check failed.", str(exc))
 
@@ -288,7 +288,7 @@ class ZenovaUpdater(Gtk.Application):
         self.detail_title.set_text(update["name"])
         self.detail_version.set_text(f'Installed: {update["installed"]}    Available: {update["version"]}')
         if update.get("kind") == "zenova":
-            self.set_details("WHAT'S NEW / FIXED\\n\\n" + update.get("release_notes", "No release notes were published."))
+            self.set_details("WHAT'S NEW / FIXED\n\n" + update.get("release_notes", "No release notes were published."))
             return
         self.set_details("Loading package description and changelog…")
         self.run_worker(lambda: self._load_details_worker(update))
@@ -355,9 +355,9 @@ class ZenovaUpdater(Gtk.Application):
                     ["pkexec", "apt-get", "install", "-y", "--no-remove", "--no-install-recommends", package_path],
                     text=True, capture_output=True, timeout=900, check=False,
                 )
-                logs.append(result.stdout + "\\n" + result.stderr)
+                logs.append(result.stdout + "\n" + result.stderr)
                 if result.returncode:
-                    GLib.idle_add(self.finish_install, False, "Zenova desktop component installation failed.", "\\n".join(logs)[-9000:])
+                    GLib.idle_add(self.finish_install, False, "Zenova desktop component installation failed.", "\n".join(logs)[-9000:])
                     return
             if apt_updates:
                 specs = pinned_specs(apt_updates)
@@ -369,7 +369,7 @@ class ZenovaUpdater(Gtk.Application):
                 if simulation.returncode or any(line.startswith("Remv ") for line in simulation.stdout.splitlines()):
                     GLib.idle_add(self.finish_install, False,
                                   "The selected updates cannot be installed safely without removing packages.",
-                                  (simulation.stdout + "\\n" + simulation.stderr)[-7000:])
+                                  (simulation.stdout + "\n" + simulation.stderr)[-7000:])
                     return
                 planned = parse_upgrade_lines(simulation.stdout)
                 requested = {item["name"] for item in apt_updates}
@@ -384,11 +384,11 @@ class ZenovaUpdater(Gtk.Application):
                      "--no-install-recommends", "install", "-y", "--", *specs],
                     text=True, capture_output=True, timeout=3600, check=False,
                 )
-                logs.append(result.stdout + "\\n" + result.stderr)
+                logs.append(result.stdout + "\n" + result.stderr)
                 if result.returncode:
-                    GLib.idle_add(self.finish_install, False, "System package installation failed.", "\\n".join(logs)[-9000:])
+                    GLib.idle_add(self.finish_install, False, "System package installation failed.", "\n".join(logs)[-9000:])
                     return
-            GLib.idle_add(self.finish_install, True, "Selected updates installed successfully. Restart if requested.", "\\n".join(logs)[-9000:] or "No changes were required.")
+            GLib.idle_add(self.finish_install, True, "Selected updates installed successfully. Restart if requested.", "\n".join(logs)[-9000:] or "No changes were required.")
         except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
             GLib.idle_add(self.finish_install, False, "Update installation failed safely.", str(exc))
         finally:
