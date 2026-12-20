@@ -266,6 +266,7 @@ class ControlCenter(Gtk.Application):
             "Personalize the floating dock. Changes are saved immediately to your user settings.",
         )
         status = Gtk.Label(label="Changes apply immediately.")
+        controls = []
         status.add_css_class("muted")
         status.set_xalign(0)
         content.append(status)
@@ -285,6 +286,7 @@ class ControlCenter(Gtk.Application):
             control = Gtk.Switch()
             control.set_valign(Gtk.Align.CENTER)
             control.set_active(settings.get_boolean(key))
+            controls.append((control, key, "boolean"))
             control.connect(
                 "notify::active",
                 lambda widget, _pspec, setting_key=key: (
@@ -316,6 +318,7 @@ class ControlCenter(Gtk.Application):
             control.set_size_request(220, -1)
             control.set_valign(Gtk.Align.CENTER)
             control.set_value(settings.get_double(key))
+            controls.append((control, key, "double"))
             control.connect(
                 "value-changed",
                 lambda widget, setting_key=key: (
@@ -345,7 +348,7 @@ class ControlCenter(Gtk.Application):
         reset = Gtk.Button(label="Restore dock defaults")
         reset.add_css_class("action")
         reset.set_halign(Gtk.Align.START)
-        reset.connect("clicked", lambda _button: self.reset_dock_settings(settings, status))
+        reset.connect("clicked", lambda _button: self.reset_dock_settings(settings, status, controls))
         content.append(reset)
 
         scroller = Gtk.ScrolledWindow()
@@ -353,7 +356,7 @@ class ControlCenter(Gtk.Application):
         scroller.set_child(content)
         return scroller
 
-    def reset_dock_settings(self, settings, status):
+    def reset_dock_settings(self, settings, status, controls):
         keys = [
             "icon-size", "animation-magnify", "animation-bounce-height",
             "icon-spacing", "dock-padding", "autohide-speed",
@@ -362,6 +365,11 @@ class ControlCenter(Gtk.Application):
         ]
         for key in keys:
             settings.reset(key)
+        for widget, key, kind in controls:
+            if kind == "boolean":
+                widget.set_active(settings.get_boolean(key))
+            else:
+                widget.set_value(settings.get_double(key))
         status.set_text("Dock defaults restored.")
 
     def hardware_page(self):
