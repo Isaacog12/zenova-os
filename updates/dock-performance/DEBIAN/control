@@ -1,8 +1,8 @@
 Package: zenova-dock-performance
-Version: 1.0.2
+Version: 1.0.3
 Section: misc
 Priority: optional
 Architecture: all
 Maintainer: Zenova OS <noreply@github.com>
-Description: Low-latency Dash2Dock Lite settings for Zenova
- A reduced-animation dock profile for responsive hover and auto-hide on modest GPUs.
+Description: Balanced macOS-style Dash2Dock profile for Zenova
+ Compact icons with smooth hover magnification and lightweight launch animations.
