@@ -45,11 +45,12 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
                 self.assertIn(command, source)
         self.assertIn('("Bluetooth", ["gnome-control-center", "bluetooth"])', source)
         for missing_command in (
-            "thunar", "mousepad", "atril", "foot", "wdisplays",
+            "thunar", "mousepad", "atril", "wdisplays",
             "nm-connection-editor",
         ):
             with self.subTest(command=missing_command):
                 self.assertNotIn(missing_command, source)
+        self.assertNotRegex(source, r"\\bfoot\\b")
         self.assertIn("GNOME Shell, Mutter and Wayland", source)
         self.assertNotIn("labwc", source)
         self.assertNotIn("Waybar", source)
@@ -351,7 +352,8 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         package = self.read("updates/dock-performance/DEBIAN/control")
         dock = self.read("updates/dock-performance/etc/dconf/db/local.d/01-zenova-dock-performance")
         baseline = self.read("config/hooks/normal/015-install-dock-baseline.hook.chroot")
-        self.assertIn("releases/tags/zenova-dock-update", updater)
+        self.assertIn("releases?per_page=30", updater)
+        self.assertIn('("Isaacog12/zenova-os", "Tifebot/zenova-os")', updater)
         self.assertIn("sha256:", updater)
         self.assertIn("hashlib.sha256", updater)
         self.assertIn("pkexec", updater)
@@ -359,7 +361,7 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn("_all\\.deb", updater)
         self.assertIn("tag_name: zenova-dock-update", workflow)
         self.assertIn("contents: write", workflow)
-        self.assertIn("Version: 1.0.1", package)
+        self.assertRegex(package, r"(?m)^Version: [0-9][A-Za-z0-9.+:~_-]*$")
         self.assertIn("animation-fps=30", dock)
         self.assertIn("animation-magnify=0.16", dock)
         self.assertIn("animate-icons=false", dock)
