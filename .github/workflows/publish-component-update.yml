@@ -1,0 +1,55 @@
+name: Publish Zenova component update
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/publish-component-update.yml"
+      - "config/includes.chroot/usr/lib/zenova/update_manager.py"
+      - "updates/dock-performance/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build Debian component package
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE_DIR="updates/dock-performance"
+          PACKAGE_NAME="$(dpkg-deb -f "$PACKAGE_DIR" Package)"
+          VERSION="$(dpkg-deb -f "$PACKAGE_DIR" Version)"
+          ARCH="$(dpkg-deb -f "$PACKAGE_DIR" Architecture)"
+          DEB="$PACKAGE_NAME_${VERSION}_${ARCH}.deb"
+          mkdir -p dist
+          dpkg-deb --build "$PACKAGE_DIR" "dist/$DEB"
+          sha256sum "dist/$DEB" > dist/SHA256SUMS
+          echo "deb=dist/$DEB" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Publish stable component release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEB: ${{ steps.package.outputs.deb }}
+          VERSION: ${{ steps.package.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="zenova-dock-update"
+          NOTES="$(mktemp)"
+          printf 'Zenova desktop components %s. Package SHA-256 is published with the release asset.\n' "$VERSION" > "$NOTES"
+          if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$DEB" dist/SHA256SUMS --repo "${GITHUB_REPOSITORY}" --clobber
+            gh release edit "$TAG" --repo "${GITHUB_REPOSITORY}" --title "Zenova desktop components" --notes-file "$NOTES"
+          else
+            gh release create "$TAG" "$DEB" dist/SHA256SUMS --repo "${GITHUB_REPOSITORY}" --title "Zenova desktop components" --notes-file "$NOTES"
+          fi
