@@ -100,3 +100,16 @@ These are source changes. They are not evidence of a successful Debian package i
 ## Runtime evidence log
 
 Add dated command output, test logs and QEMU screenshots here. Do not mark a page or setting Working without an executed test on the target environment.
+
+
+## macOS-style Settings sidebar update (1.2.0)
+
+- Reordered the sidebar to place Search first and a Google Account entry immediately below it.
+- Added the macOS-style category names and grouping: Connectivity, System, Notifications & Focus, Security, Hardware and Zenova.
+- Added symbolic category icons, compact navigation rows, a selected-row treatment, a centered page title and back/forward navigation history.
+- Added search filtering across page names and keywords.
+- Added a Google Account landing page that delegates sign-in to GNOME Online Accounts. The sidebar currently shows a generic account icon and sign-in/manage prompt; live Google profile name, email, avatar and service toggles are not implemented in this release.
+- Existing Dock controls are now presented under **Desktop & Dock**. Pages backed by GNOME Control Center launch the corresponding system panel. Features without a native backend display **Not available in this version** rather than fake controls.
+- The source and packaged Control Center files are kept byte-identical.
+
+This is a source/package update only. It has not yet been built, installed or visually verified on the laptop. The 1.2.0 package must pass CI and then be installed through Zenova Update Manager before runtime acceptance testing.
