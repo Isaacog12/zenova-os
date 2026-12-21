@@ -17,8 +17,50 @@ from gi.repository import GLib, Gtk
 
 from update_core import fetch_release_json, is_newer_version, verify_sha256
 
-ZENOVA_RELEASE_API = "https://api.github.com/repos/Isaacog12/zenova-os/releases/tags/zenova-dock-update"
-ZENOVA_RELEASE_PREFIX = "https://github.com/Isaacog12/zenova-os/releases/download/zenova-dock-update/"
+ZENOVA_RELEASE_REPOS = ("Isaacog12/zenova-os", "Tifebot/zenova-os")
+ZENOVA_COMPONENT_ASSET = re.compile(r"zenova-dock-performance_([0-9][A-Za-z0-9.+:~_-]*)_all\\.deb")
+
+
+def find_component_release():
+    """Find the newest verified component package across the known publisher repos."""
+    candidates = []
+    errors = []
+    for repository in ZENOVA_RELEASE_REPOS:
+        api = f"https://api.github.com/repos/{repository}/releases?per_page=30"
+        request = urllib.request.Request(
+            api,
+            headers={"Accept": "application/vnd.github+json", "User-Agent": "Zenova-Update-Manager"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=25) as response:
+                payload = response.read(2_000_001)
+            if len(payload) > 2_000_000:
+                raise ValueError(f"Release metadata from {repository} exceeds the 2 MiB safety limit.")
+            releases = json.loads(payload.decode("utf-8"))
+            if not isinstance(releases, list):
+                raise ValueError(f"GitHub returned an unexpected release list for {repository}.")
+            prefix = f"https://github.com/{repository}/releases/download/"
+            for release in releases:
+                if not isinstance(release, dict) or release.get("draft"):
+                    continue
+                for asset in release.get("assets", []):
+                    if not isinstance(asset, dict):
+                        continue
+                    match = ZENOVA_COMPONENT_ASSET.fullmatch(asset.get("name", ""))
+                    digest = asset.get("digest", "")
+                    url = asset.get("browser_download_url", "")
+                    if match and digest.startswith("sha256:") and url.startswith(prefix):
+                        candidates.append((match.group(1), release, asset, repository))
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            errors.append(f"{repository}: {exc}")
+    if not candidates:
+        detail = "; ".join(errors) if errors else "No published release contains a SHA-256-verifiable zenova-dock-performance .deb asset."
+        raise RuntimeError(detail)
+    newest = candidates[0]
+    for candidate in candidates[1:]:
+        if is_newer_version(candidate[0], newest[0]):
+            newest = candidate
+    return newest
 
 
 def parse_upgrade_lines(output: str) -> list[dict]:
@@ -195,42 +237,31 @@ class ZenovaUpdater(Gtk.Application):
             updates = parse_upgrade_lines(result.stdout)
             component_note = ""
             try:
-                request = urllib.request.Request(
-                    ZENOVA_RELEASE_API,
-                    headers={"Accept": "application/vnd.github+json", "User-Agent": "Zenova-Update-Manager"},
+                target, release, asset, publisher = find_component_release()
+                installed_result = subprocess.run(
+                    ["dpkg-query", "-W", "-f=" + "$" + "{Version}", "zenova-dock-performance"],
+                    text=True, capture_output=True, timeout=15, check=False,
                 )
-                release = fetch_release_json(request)
-                candidates = []
-                for asset in release.get("assets", []):
-                    match = re.fullmatch(r"zenova-dock-performance_([0-9][A-Za-z0-9.+:~_-]*)_all\.deb", asset.get("name", ""))
-                    if match and asset.get("digest", "").startswith("sha256:") and asset.get("browser_download_url", "").startswith(ZENOVA_RELEASE_PREFIX):
-                        candidates.append((match.group(1), asset))
-                if candidates:
-                    target, asset = candidates[0]
-                    for candidate_version, candidate_asset in candidates[1:]:
-                        if is_newer_version(candidate_version, target):
-                            target, asset = candidate_version, candidate_asset
-                    installed_result = subprocess.run(
-                        ["dpkg-query", "-W", "-f=" + "$" + "{Version}", "zenova-dock-performance"],
-                        text=True, capture_output=True, timeout=15, check=False,
-                    )
-                    installed = installed_result.stdout.strip() if installed_result.returncode == 0 else "0"
-                    if is_newer_version(target, installed):
-                        updates.append({
-                            "name": "Zenova Desktop Components",
-                            "installed": installed,
-                            "version": target,
-                            "raw": f"Zenova desktop components {installed} → {target}",
-                            "kind": "zenova",
-                            "url": asset["browser_download_url"],
-                            "digest": asset["digest"].split(":", 1)[1],
-                            "release_notes": release.get("body", "") or "No release notes were published.",
-                        })
-            except (OSError, ValueError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
-                component_note = f"\nZenova component release check unavailable: {exc}"
-            GLib.idle_add(self.finish_check, updates,
-                          f"{len(updates)} update(s) available." if updates else "Zenova is up to date.",
-                          "\n".join(item["raw"] for item in updates) + component_note if updates else "No software updates are currently available." + component_note)
+                installed = installed_result.stdout.strip() if installed_result.returncode == 0 else "0"
+                if is_newer_version(target, installed):
+                    updates.append({
+                        "name": "Zenova Desktop Components",
+                        "installed": installed,
+                        "version": target,
+                        "raw": f"Zenova desktop components {installed} → {target}",
+                        "kind": "zenova",
+                        "url": asset["browser_download_url"],
+                        "digest": asset["digest"].split(":", 1)[1],
+                        "release_notes": release.get("body", "") or "No release notes were published.",
+                    })
+            except (OSError, ValueError, RuntimeError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
+                component_note = f"\\nZenova component release check unavailable: {exc}"
+            status = f"{len(updates)} update(s) available." if updates else (
+                "Update check incomplete — the Zenova component feed could not be checked." if component_note
+                else "Zenova is up to date."
+            )
+            detail = "\\n".join(item["raw"] for item in updates) if updates else "No software updates are currently available."
+            GLib.idle_add(self.finish_check, updates, status, detail + component_note)
         except (OSError, subprocess.TimeoutExpired) as exc:
             GLib.idle_add(self.finish_check, [], "Update check failed.", str(exc))
 
