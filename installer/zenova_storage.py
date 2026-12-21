@@ -325,6 +325,7 @@ def _prepare_free_space_locked(disk: str, start: int, end: int, locked_fd: int):
         raise StorageError("SAFETY ABORT: existing partition metadata changed before formatting.")
     _assert_locked_path(disk, locked_fd)
     command(["mkfs.ext4", "-F", "-L", "ZenovaRoot", root["path"]], timeout=180)
+    command(["udevadm", "settle"], timeout=30)
 
     final_node = _get_disk(disk)
     final_parts = _snapshot(final_node)
@@ -356,9 +357,20 @@ def _prepare_free_space_locked(disk: str, start: int, end: int, locked_fd: int):
 
 
 def load_verified_plan(plan_path: Path = PLAN_PATH):
+    path = Path(plan_path)
     try:
-        plan = json.loads(Path(plan_path).read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        raw = path.read_text(encoding="utf-8")
+    except FileNotFoundError as exc:
+        raise StorageError(
+            f"Zenova partition plan not found at {path}. "
+            "Start the installation using 'Install Zenova' (zenova-disk-picker) "
+            "and complete disk selection before launching Calamares."
+        ) from exc
+    except OSError as exc:
+        raise StorageError(f"Could not read Zenova partition plan at {path}: {exc}") from exc
+    try:
+        plan = json.loads(raw)
+    except json.JSONDecodeError as exc:
         raise StorageError("No valid Zenova disk selection was found. Restart the installer.") from exc
     if plan.get("schema") != "zenova.install-plan.v1":
         raise StorageError("Unsupported Zenova installation plan.")

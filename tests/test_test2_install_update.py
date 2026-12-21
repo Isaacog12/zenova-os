@@ -365,6 +365,63 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn("animate-icons=false", dock)
         self.assertIn("Version: 1.0.0", baseline)
 
+    def test_qemu_acceptance_downloads_matching_iso_artifact_name(self):
+        build_wf = self.read(".github/workflows/build-live-image.yml")
+        qemu_wf = self.read(".github/workflows/zenova-qemu-acceptance.yml")
+        self.assertIn("name: zenova-production-iso-and-diagnostics", build_wf)
+        self.assertIn("--name zenova-production-iso-and-diagnostics", qemu_wf)
+
+    def test_grub_wrapper_matches_efi_path_case_insensitively(self):
+        wrapper = ROOT / "config/includes.chroot/usr/local/sbin/zenova-grub-install"
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            esp = temp / "esp"
+            esp.mkdir()
+            slash = chr(92)
+            state = temp / "efi-state.txt"
+            state.write_text("Boot0000* Windows Boot Manager HD(1,GPT,abc)/File("
+                             + slash + "EFI" + slash + "Microsoft" + slash + "Boot"
+                             + slash + "bootmgfw.efi)\n")
+            efi_calls = temp / "efi-calls.txt"
+            fake_efi = temp / "efibootmgr"
+            fake_efi.write_text(
+                '#!/usr/bin/env python3\n'
+                'import os,sys\n'
+                'from pathlib import Path\n'
+                'with open(os.environ["ZENOVA_EFI_CALLS"], "a") as log:\n'
+                ' log.write(" ".join(sys.argv[1:]) + "\\n")\n'
+                'p=Path(os.environ["ZENOVA_EFI_STATE"])\n'
+                'if sys.argv[1:] == ["-v"]:\n'
+                ' print(p.read_text(), end=""); sys.exit(0)\n'
+                'sys.exit(2)\n'
+            )
+            fake_grub = temp / "grub-install"
+            fake_grub.write_text(
+                '#!/usr/bin/env python3\n'
+                'import os,sys\n'
+                'from pathlib import Path\n'
+                'esp=Path(next(a.split("=",1)[1] for a in sys.argv[1:] if a.startswith("--efi-directory=")))\n'
+                '(esp/"EFI"/"Zenova").mkdir(parents=True, exist_ok=True)\n'
+                '(esp/"EFI"/"Zenova"/"grub.cfg").write_text("search --fs-uuid\\n")\n'
+                'p=Path(os.environ["ZENOVA_EFI_STATE"])\n'
+                'slash=chr(92)\n'
+                'p.write_text(p.read_text()+"Boot0001* Zenova HD(1,GPT,abc)/File("+slash+"EFI"+slash+"zenova"+slash+"shimx64.efi)\\n")\n'
+            )
+            fake_efi.chmod(0o755)
+            fake_grub.chmod(0o755)
+            env = os.environ.copy()
+            env["ZENOVA_GRUB_INSTALL_BIN"] = str(fake_grub)
+            env["ZENOVA_EFIBOOTMGR_BIN"] = str(fake_efi)
+            env["ZENOVA_EFI_STATE"] = str(state)
+            env["ZENOVA_EFI_CALLS"] = str(efi_calls)
+            result = subprocess.run(
+                ["bash", str(wrapper), "--target=x86_64-efi", f"--efi-directory={esp}",
+                 "--bootloader-id=Zenova", "--force"],
+                check=False, env=env, capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertNotIn("-L Zenova", efi_calls.read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

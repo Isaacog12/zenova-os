@@ -231,6 +231,34 @@ class GuidedStorageTests(unittest.TestCase):
             with self.assertRaisesRegex(storage.StorageError, "already locked"):
                 storage.prepare_free_space(self.disk, self.extent["start"], self.extent["end"])
 
+    def test_udevadm_settle_runs_after_mkfs_before_verifying_root(self):
+        root_blank = part("/dev/vda3", self.extent["start"],
+                          (self.extent["end"] - self.extent["start"] + 1) * 512,
+                          partuuid="new-root-partuuid")
+        root_ready = dict(root_blank, fstype="ext4", uuid="root-filesystem-uuid")
+        snapshots = [self.before + [root_blank], self.before + [root_blank],
+                     self.before + [root_ready]]
+        with tempfile.TemporaryDirectory() as temp:
+            with patch.object(storage, "_get_disk", return_value=self.node), \
+                 patch.object(storage, "_assert_safe_disk",
+                              return_value=("gpt", self.before, [self.extent], self.esp, 512)), \
+                 patch.object(storage, "_require_esp_capacity", return_value=40 * 1024**2), \
+                 patch.object(storage, "_snapshot", side_effect=snapshots), \
+                 patch.object(storage, "_parted_layout", return_value=("gpt", [], 512)), \
+                 patch.object(storage, "command") as run, \
+                 patch.object(storage.time, "sleep"), \
+                 patch.object(storage, "PLAN_PATH", Path(temp) / "plan.json"):
+                storage.prepare_free_space(self.disk, self.extent["start"], self.extent["end"])
+            calls = [call.args[0] for call in run.call_args_list]
+            mkfs_idx = next(i for i, cmd in enumerate(calls) if cmd[0] == "mkfs.ext4")
+            self.assertEqual(calls[mkfs_idx + 1], ["udevadm", "settle"])
+
+    def test_missing_partition_plan_reports_actionable_error(self):
+        with tempfile.TemporaryDirectory() as temp:
+            missing = Path(temp) / "partition-plan.json"
+            with self.assertRaisesRegex(storage.StorageError, "zenova-disk-picker"):
+                storage.load_verified_plan(missing)
+
 
 
 if __name__ == "__main__":

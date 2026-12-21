@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Install signed Debian GRUB into Debian's required vendor directory and brand only the
-# newly-created firmware entry as Zenova. Used by Calamares inside the target.
+# Install signed Debian GRUB into EFI/Zenova with a local grub.cfg and ensure
+# the newly-created firmware entry is labelled Zenova. Used by Calamares inside the target.
 set -Eeuo pipefail
 
 real_grub="${ZENOVA_GRUB_INSTALL_BIN:-/usr/sbin/grub-install}"
@@ -39,9 +39,9 @@ before="$("$real_efi" -v)" || {
 # Never overwrite another Linux distribution's EFI/Zenova directory.
 # Reinstallation is allowed only when that path already belongs to Zenova.
 existing_zenova=false
-if grep -Fq "$shim_path" <<< "$before" && grep -Fq "Zenova" <<< "$before"; then
+if grep -Fiq "$shim_path" <<< "$before" && grep -Fiq "Zenova" <<< "$before"; then
   existing_zenova=true
-elif grep -Fq "$grub_path" <<< "$before" && grep -Fq "Zenova" <<< "$before"; then
+elif grep -Fiq "$grub_path" <<< "$before" && grep -Fiq "Zenova" <<< "$before"; then
   existing_zenova=true
 fi
 if [[ -e "$efi_dir/EFI/Zenova" && "$existing_zenova" != true ]]; then
@@ -89,6 +89,7 @@ while IFS= read -r line; do
   fi
 done <<< "$before"
 
+shopt -s nocasematch
 while IFS= read -r line; do
   if [[ "$line" =~ $entry_re ]]; then
     id="${BASH_REMATCH[1]}"
@@ -96,14 +97,19 @@ while IFS= read -r line; do
       continue
     fi
     if [[ "$line" == *"$shim_path"* || "$line" == *"$grub_path"* ]]; then
-      "$real_efi" -b "$id" -L Zenova
+      if [[ "$line" != *"Zenova"* ]]; then
+        # Standard Linux efibootmgr cannot reliably rename an existing entry
+        # with -b/-L alone; only attempt it if grub-install omitted the label.
+        "$real_efi" -b "$id" -L Zenova || true
+      fi
     fi
   fi
 done <<< "$after"
+shopt -u nocasematch
 
 final="$("$real_efi" -v)"
-if ! { grep -F "$shim_path" <<< "$final" | grep -Fq "Zenova"; } &&
-   ! { grep -F "$grub_path" <<< "$final" | grep -Fq "Zenova"; }; then
+if ! { grep -Fi "$shim_path" <<< "$final" | grep -Fiq "Zenova"; } &&
+   ! { grep -Fi "$grub_path" <<< "$final" | grep -Fiq "Zenova"; }; then
   echo "Zenova installer: grub-install did not leave a Zenova firmware entry pointing into EFI/Zenova." >&2
   exit 6
 fi

@@ -81,7 +81,8 @@ jobs:
           fi
           mkdir -p artifacts/iso
           DOWNLOAD_ARGS=(run download "$ISO_BUILD_RUN_ID"
-            --repo "$GITHUB_REPOSITORY" --name zenova-production-iso
+            --repo "$GITHUB_REPOSITORY"
+            --name zenova-production-iso-and-diagnostics
             --dir artifacts/iso)
           gh "${DOWNLOAD_ARGS[@]}"
           ISO="$GITHUB_WORKSPACE/artifacts/iso/zenova-production.iso"

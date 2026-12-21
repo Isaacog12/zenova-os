@@ -18,11 +18,11 @@ def run():
         partitions = [
             {
                 "device": root["device"], "fs": "ext4", "mountPoint": "/",
-                "uuid": root["uuid"], "claimed": True,
+                "uuid": root["uuid"], "claimed": True, "format": False,
             },
             {
                 "device": efi["device"], "fs": "fat32", "mountPoint": "/boot/efi",
-                "uuid": efi["uuid"], "claimed": True,
+                "uuid": efi["uuid"], "claimed": True, "format": False,
             },
         ]
         # These are the same global-storage contracts consumed by Calamares'
