@@ -29,7 +29,7 @@ jobs:
           PACKAGE_NAME="$(dpkg-deb -f "$PACKAGE_DIR" Package)"
           VERSION="$(dpkg-deb -f "$PACKAGE_DIR" Version)"
           ARCH="$(dpkg-deb -f "$PACKAGE_DIR" Architecture)"
-          DEB="$PACKAGE_NAME_${VERSION}_${ARCH}.deb"
+          DEB="${PACKAGE_NAME}_${VERSION}_${ARCH}.deb"
           mkdir -p dist
           dpkg-deb --build "$PACKAGE_DIR" "dist/$DEB"
           sha256sum "dist/$DEB" > dist/SHA256SUMS
