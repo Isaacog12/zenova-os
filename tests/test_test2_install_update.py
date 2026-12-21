@@ -50,7 +50,7 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         ):
             with self.subTest(command=missing_command):
                 self.assertNotIn(missing_command, source)
-        self.assertNotRegex(source, r"\\bfoot\\b")
+        self.assertNotRegex(source, r"\bfoot\b")
         self.assertIn("GNOME Shell, Mutter and Wayland", source)
         self.assertNotIn("labwc", source)
         self.assertNotIn("Waybar", source)
