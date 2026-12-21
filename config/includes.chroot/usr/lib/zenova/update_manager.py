@@ -364,9 +364,10 @@ class ZenovaUpdater(Gtk.Application):
         if not chosen or self.busy:
             return
         self.status.set_text(f"Preparing to install {len(chosen)} selected update(s)…")
-        self.run_worker(lambda: self._install_worker(chosen))
+        approved_plan = [item["raw"] for item in chosen if item.get("kind") == "apt"]
+        self.run_worker(lambda: self._install_worker(chosen, approved_plan))
 
-    def _install_worker(self, chosen):
+    def _install_worker(self, chosen, approved_plan):
         package_path = None
         logs = []
         try:
@@ -392,6 +393,25 @@ class ZenovaUpdater(Gtk.Application):
                     GLib.idle_add(self.finish_install, False, "Zenova desktop component installation failed.", "\n".join(logs)[-9000:])
                     return
             if apt_updates:
+                # Recompute the selected upgrade lines immediately before elevation.
+                # Any change invalidates the user's previously reviewed package plan.
+                current_simulation = subprocess.run(
+                    ["apt-get", "-s", "upgrade"], text=True, capture_output=True,
+                    timeout=180, check=False,
+                )
+                selected_names = {item["name"] for item in apt_updates}
+                current_plan = [
+                    item["raw"] for item in parse_upgrade_lines(current_simulation.stdout)
+                    if item["name"] in selected_names
+                ]
+                if current_simulation.returncode or current_plan != approved_plan:
+                    detail = (current_simulation.stdout + "\\n" + current_simulation.stderr)[-7000:]
+                    GLib.idle_add(
+                        self.finish_install, False,
+                        "The update plan changed since it was reviewed. Check for updates and review it again.",
+                        detail,
+                    )
+                    return
                 specs = pinned_specs(apt_updates)
                 simulation = subprocess.run(
                     ["apt-get", "-s", "--no-remove", "--only-upgrade",
