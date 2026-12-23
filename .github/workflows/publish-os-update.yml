@@ -22,7 +22,6 @@ jobs:
           if [ -n "$FEED_SIGNING_KEY" ]; then
             echo "$FEED_SIGNING_KEY" | gpg --batch --import
             gpg --batch --yes --armor --detach-sign dist/SHA256SUMS
-            gpg --dearmor < dist/SHA256SUMS.asc > /dev/null
           fi
           gh release view zenova-os-update >/dev/null 2>&1 || gh release create zenova-os-update --title "Zenova OS updates" --notes "System updates" --prerelease
           gh release upload zenova-os-update dist/* --clobber

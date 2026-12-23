@@ -202,7 +202,7 @@ class ControlCenter(Gtk.Application):
         self.nav_buttons["google-account"] = account_button
         self.nav_search_terms["google-account"] = "google account profile sign in"
 
-        nav_scroll = Gtk.ScrolledWindow()
+        nav_scroll = Gtk.ScrolledWindow(vexpand=True)
         nav_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         nav_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
         group_labels = dict(self.nav_group_order)
