@@ -1,0 +1,28 @@
+name: Publish Zenova OS update
+"on":
+  push:
+    branches: [main]
+    paths: ["config/includes.chroot/usr/**", "config/includes.chroot/etc/default/**", ".github/workflows/publish-os-update.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir dist
+          v="0.1.${GITHUB_RUN_NUMBER}"
+          sh config/includes.chroot/usr/share/zenova/make-system-deb.sh "$v" config/includes.chroot "dist/zenova-system_${v}_all.deb"
+          (cd dist && sha256sum *.deb > SHA256SUMS)
+          if [ -n "$FEED_SIGNING_KEY" ]; then
+            echo "$FEED_SIGNING_KEY" | gpg --batch --import
+            gpg --batch --yes --armor --detach-sign dist/SHA256SUMS
+            gpg --dearmor < dist/SHA256SUMS.asc > /dev/null
+          fi
+          gh release view zenova-os-update >/dev/null 2>&1 || gh release create zenova-os-update --title "Zenova OS updates" --notes "System updates" --prerelease
+          gh release upload zenova-os-update dist/* --clobber

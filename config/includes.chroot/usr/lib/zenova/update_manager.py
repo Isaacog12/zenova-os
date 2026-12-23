@@ -16,49 +16,41 @@ from gi.repository import GLib, Gtk
 
 from update_core import is_newer_version, verify_sha256
 
-ZENOVA_RELEASE_REPOS = ("Isaacog12/zenova-os", "Tifebot/zenova-os")
-ZENOVA_COMPONENT_ASSET = re.compile(r"zenova-dock-performance_([0-9][A-Za-z0-9.+:~_-]*)_all\.deb")
+OS_BASE = "https://github.com/Isaacog12/zenova-os/releases/download/zenova-os-update/"
+OS_KEY = "/usr/share/zenova/update-key.gpg"
+OS_ASSET = re.compile(r"zenova-system_([0-9][A-Za-z0-9.+~-]*)_all\.deb")
 
 
-def find_component_release():
-    """Find the newest verified component package across the known publisher repos."""
-    candidates = []
-    errors = []
-    for repository in ZENOVA_RELEASE_REPOS:
-        api = f"https://api.github.com/repos/{repository}/releases?per_page=30"
-        request = urllib.request.Request(
-            api,
-            headers={"Accept": "application/vnd.github+json", "User-Agent": "Zenova-Update-Manager"},
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=25) as response:
-                payload = response.read(2_000_001)
-            if len(payload) > 2_000_000:
-                raise ValueError(f"Release metadata from {repository} exceeds the 2 MiB safety limit.")
-            releases = json.loads(payload.decode("utf-8"))
-            if not isinstance(releases, list):
-                raise ValueError(f"GitHub returned an unexpected release list for {repository}.")
-            prefix = f"https://github.com/{repository}/releases/download/"
-            for release in releases:
-                if not isinstance(release, dict) or release.get("draft"):
-                    continue
-                for asset in release.get("assets", []):
-                    if not isinstance(asset, dict):
-                        continue
-                    match = ZENOVA_COMPONENT_ASSET.fullmatch(asset.get("name", ""))
-                    digest = asset.get("digest", "")
-                    url = asset.get("browser_download_url", "")
-                    if match and digest.startswith("sha256:") and url.startswith(prefix):
-                        candidates.append((match.group(1), release, asset, repository))
-        except (OSError, ValueError, json.JSONDecodeError) as exc:
-            errors.append(f"{repository}: {exc}")
-    if not candidates:
-        detail = "; ".join(errors) if errors else "No published release contains a SHA-256-verifiable zenova-dock-performance .deb asset."
-        raise RuntimeError(detail)
-    newest = candidates[0]
-    for candidate in candidates[1:]:
-        if is_newer_version(candidate[0], newest[0]):
-            newest = candidate
+def _download(url: str, limit: int) -> bytes:
+    request = urllib.request.Request(url, headers={"User-Agent": "Zenova-Update-Manager"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        payload = response.read(limit + 1)
+    if len(payload) > limit:
+        raise ValueError("The update download exceeds the safety limit.")
+    return payload
+
+
+def find_os_release():
+    """Newest (version, url, sha256) of the Zenova system package."""
+    sums = _download(OS_BASE + "SHA256SUMS", 64_000)
+    if os.path.exists(OS_KEY):
+        with tempfile.TemporaryDirectory() as folder:
+            data, sig = os.path.join(folder, "sums"), os.path.join(folder, "sig")
+            with open(data, "wb") as handle:
+                handle.write(sums)
+            with open(sig, "wb") as handle:
+                handle.write(_download(OS_BASE + "SHA256SUMS.asc", 16_000))
+            if subprocess.run(["gpgv", "--keyring", OS_KEY, sig, data],
+                              capture_output=True, timeout=30, check=False).returncode:
+                raise ValueError("The Zenova update signature is not valid.")
+    newest = None
+    for line in sums.decode("utf-8").splitlines():
+        parts = line.split()
+        match = OS_ASSET.fullmatch(parts[1].lstrip("*")) if len(parts) == 2 else None
+        if match and (newest is None or is_newer_version(match.group(1), newest[0])):
+            newest = (match.group(1), OS_BASE + match.group(0), parts[0])
+    if newest is None:
+        raise RuntimeError("No Zenova system update has been published.")
     return newest
 
 
@@ -107,7 +99,11 @@ class ZenovaUpdater(Gtk.Application):
         self.window = Gtk.ApplicationWindow(application=self, title="Zenova Update Manager")
         self.window.set_default_size(980, 700)
         self.window.set_size_request(720, 520)
+        self.window.set_child(self.build_ui())
+        self.window.present()
+        self.check_updates()
 
+    def build_ui(self):
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         root.set_margin_top(22); root.set_margin_bottom(22)
         root.set_margin_start(24); root.set_margin_end(24)
@@ -192,9 +188,7 @@ class ZenovaUpdater(Gtk.Application):
         note.set_wrap(True); note.set_xalign(0); note.add_css_class("dim-label")
         root.append(note)
 
-        self.window.set_child(root)
-        self.window.present()
-        self.check_updates()
+        return root
 
     def set_details(self, value):
         self.details.get_buffer().set_text(value)
@@ -236,22 +230,22 @@ class ZenovaUpdater(Gtk.Application):
             updates = parse_upgrade_lines(result.stdout)
             component_note = ""
             try:
-                target, release, asset, publisher = find_component_release()
+                target, url, digest = find_os_release()
                 installed_result = subprocess.run(
-                    ["dpkg-query", "-W", "-f=" + "$" + "{Version}", "zenova-dock-performance"],
+                    ["dpkg-query", "-W", "-f=" + "$" + "{Version}", "zenova-system"],
                     text=True, capture_output=True, timeout=15, check=False,
                 )
                 installed = installed_result.stdout.strip() if installed_result.returncode == 0 else "0"
                 if is_newer_version(target, installed):
                     updates.append({
-                        "name": "Zenova Desktop Components",
+                        "name": "Zenova OS",
                         "installed": installed,
                         "version": target,
-                        "raw": f"Zenova desktop components {installed} → {target}",
+                        "raw": f"Zenova OS {installed} → {target}",
                         "kind": "zenova",
-                        "url": asset["browser_download_url"],
-                        "digest": asset["digest"].split(":", 1)[1],
-                        "release_notes": release.get("body", "") or "No release notes were published.",
+                        "url": url,
+                        "digest": digest,
+                        "release_notes": "Updates to Zenova's desktop, Settings and boot screen.",
                     })
             except (OSError, ValueError, RuntimeError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
                 component_note = f"\\nZenova component release check unavailable: {exc}"
@@ -388,7 +382,7 @@ class ZenovaUpdater(Gtk.Application):
                 )
                 logs.append(result.stdout + "\n" + result.stderr)
                 if result.returncode:
-                    GLib.idle_add(self.finish_install, False, "Zenova desktop component installation failed.", "\n".join(logs)[-9000:])
+                    GLib.idle_add(self.finish_install, False, "Zenova OS installation failed.", "\n".join(logs)[-9000:])
                     return
             if apt_updates:
                 specs = pinned_specs(apt_updates)
@@ -403,9 +397,9 @@ class ZenovaUpdater(Gtk.Application):
                                   (simulation.stdout + "\n" + simulation.stderr)[-7000:])
                     return
                 planned = parse_upgrade_lines(simulation.stdout)
-                requested = {item["name"] for item in apt_updates}
-                resolved = {item["name"] for item in planned}
-                if not requested.issubset(resolved):
+                approved_plan = {(item["name"], item["version"]) for item in apt_updates}
+                current_plan = {(item["name"], item["version"]) for item in planned}
+                if current_plan != approved_plan:
                     GLib.idle_add(self.finish_install, False,
                                   "APT's plan no longer matches the updates you selected. Check for updates again.",
                                   simulation.stdout[-7000:])

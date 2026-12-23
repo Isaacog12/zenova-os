@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+sh /usr/share/zenova/make-system-deb.sh 0.1.0 / /tmp/zenova-system.deb
+dpkg -i /tmp/zenova-system.deb
+rm /tmp/zenova-system.deb

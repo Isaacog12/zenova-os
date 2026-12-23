@@ -94,6 +94,9 @@ def launch(command: list[str]) -> None:
         pass
 
 
+from update_manager import ZenovaUpdater
+
+
 class ControlCenter(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="name.zenova.ControlCenter")
@@ -139,7 +142,6 @@ class ControlCenter(Gtk.Application):
             ("general", "General", "preferences-system-symbolic", "system storage date language", "system"),
             ("accessibility", "Accessibility", "preferences-desktop-accessibility-symbolic", "vision hearing motor", "system"),
             ("appearance", "Appearance", "preferences-desktop-appearance-symbolic", "theme style", "system"),
-            ("control-centre", "Control Centre", "preferences-system-symbolic", "menu bar controls", "system"),
             ("desktop-dock", "Desktop & Dock", "view-grid-symbolic", "dock desktop icons", "system"),
             ("displays", "Displays", "video-display-symbolic", "monitor resolution", "system"),
             ("screen-saver", "Screen Saver", "preferences-desktop-screensaver-symbolic", "idle lock", "system"),
@@ -148,7 +150,6 @@ class ControlCenter(Gtk.Application):
             ("notifications", "Notifications", "preferences-system-notifications-symbolic", "alerts", "notifications"),
             ("sound", "Sound", "audio-volume-high-symbolic", "audio output input", "notifications"),
             ("focus", "Focus", "preferences-system-notifications-symbolic", "do not disturb", "notifications"),
-            ("screen-time", "Screen Time", "appointment-soon-symbolic", "usage limits", "notifications"),
             ("lock-screen", "Lock Screen", "system-lock-screen-symbolic", "screen lock", "security"),
             ("privacy-security", "Privacy & Security", "security-high-symbolic", "permissions firewall privacy", "security"),
             ("users-groups", "Users & Groups", "system-users-symbolic", "accounts users", "security"),
@@ -326,7 +327,7 @@ class ControlCenter(Gtk.Application):
                 ("Memory", read_mem_gib()),
             ])
         if name == "accessibility":
-            return self.external_settings_page(title, "Configure the accessibility features provided by GNOME.", "universal-access")
+            return self.external_settings_page(title, "Configure the accessibility features built into Zenova.", "universal-access")
         if name == "appearance":
             return self.appearance_page()
         if name == "control-centre":
@@ -338,15 +339,15 @@ class ControlCenter(Gtk.Application):
         if name == "screen-saver":
             return self.external_settings_page(title, "Configure screen blanking and screen lock options.", "screen")
         if name == "spotlight":
-            return self.unavailable_settings_page(title)
+            return self.external_settings_page(title, "Choose what appears in search results.", "search")
         if name == "wallpaper":
             return self.external_settings_page(title, "Change the desktop background and wallpaper.", "background")
         if name == "notifications":
             return self.external_settings_page(title, "Choose which applications can send notifications.", "notifications")
         if name == "sound":
             return self.external_settings_page(title, "Configure audio input, output and volume.", "sound")
-        if name in ("focus", "screen-time"):
-            return self.unavailable_settings_page(title)
+        if name == "focus":
+            return self.focus_page()
         if name == "lock-screen":
             return self.external_settings_page(title, "Configure screen locking and privacy while locked.", "privacy")
         if name == "privacy-security":
@@ -369,7 +370,7 @@ class ControlCenter(Gtk.Application):
 
     def external_settings_page(self, title, description, panel):
         box = self.page(title, description)
-        box.append(self.card("System settings", f"{title} is managed by GNOME on this build."))
+        box.append(self.card("System settings", f"{title} is managed by Zenova."))
         box.append(self.action_button(f"Open {title} Settings", ["gnome-control-center", panel]))
         return box
 
@@ -392,9 +393,20 @@ class ControlCenter(Gtk.Application):
         return box
 
     def software_page(self):
-        box = self.page("Software Update", "Keep Zenova, its desktop components and installed applications secure and up to date.")
-        box.append(self.card("Zenova Update Manager", "Check configured software repositories, review available updates, read package descriptions and changelogs, and select exactly which updates to install."))
-        box.append(self.action_button("Open Software Update", ["/usr/bin/python3", "/usr/lib/zenova/update_manager.py"]))
+        self.updater = ZenovaUpdater()
+        root = self.updater.build_ui()
+        root.connect("map", lambda *_: self.updater.updates or self.updater.check_updates())
+        return root
+
+    def focus_page(self):
+        box = self.page("Focus", "Silence notification banners while you work.")
+        row = Gtk.Box(spacing=12)
+        row.append(Gtk.Label(label="Do Not Disturb", hexpand=True, xalign=0))
+        settings = Gio.Settings.new("org.gnome.desktop.notifications")
+        switch = Gtk.Switch(active=not settings.get_boolean("show-banners"))
+        switch.connect("notify::active", lambda w, _p: settings.set_boolean("show-banners", not w.get_active()))
+        row.append(switch)
+        box.append(row)
         return box
 
     def page(self, title: str, subtitle: str = ""):
@@ -706,8 +718,8 @@ class ControlCenter(Gtk.Application):
     def about_page(self):
         return self.info_page("About", "Zenova OS — A New Era of Computing.", [
             ("Release channel", "Development / pre-alpha"),
-            ("Base system", "Debian 13 (Trixie)"),
-            ("Desktop foundation", "GNOME Shell, Mutter and Wayland"),
+            ("Version", os_name()),
+            ("Desktop foundation", "Zenova Desktop"),
             ("Project", "Zenova OS"),
         ])
 
