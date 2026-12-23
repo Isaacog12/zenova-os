@@ -27,9 +27,11 @@ jobs:
         run: |
           set -euo pipefail
           PACKAGE_DIR="updates/dock-performance"
-          PACKAGE_NAME="$(dpkg-deb -f "$PACKAGE_DIR" Package)"
-          VERSION="$(dpkg-deb -f "$PACKAGE_DIR" Version)"
-          ARCH="$(dpkg-deb -f "$PACKAGE_DIR" Architecture)"
+          CONTROL_FILE="$PACKAGE_DIR/DEBIAN/control"
+          PACKAGE_NAME="$(awk -F': ' '$1 == "Package" {print $2; exit}' "$CONTROL_FILE")"
+          VERSION="$(awk -F': ' '$1 == "Version" {print $2; exit}' "$CONTROL_FILE")"
+          ARCH="$(awk -F': ' '$1 == "Architecture" {print $2; exit}' "$CONTROL_FILE")"
+          test -n "$PACKAGE_NAME" && test -n "$VERSION" && test -n "$ARCH"
           DEB="${PACKAGE_NAME}_${VERSION}_${ARCH}.deb"
           mkdir -p dist
           dpkg-deb --build "$PACKAGE_DIR" "dist/$DEB"
@@ -45,7 +47,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TAG="zenova-dock-update"
+          TAG="zenova-dock-update-${VERSION}"
           NOTES="$(mktemp)"
           printf 'Zenova desktop components %s. Package SHA-256 is published with the release asset.\n' "$VERSION" > "$NOTES"
           if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
