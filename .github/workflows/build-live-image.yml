@@ -14,7 +14,7 @@ name: Zenova staged acceptance pipeline
       - "docs/**"
       - ".gitlab-ci.yml"
   pull_request:
-    branches: ["test-2-copy"]
+    branches: ["main"]
     types: [opened, synchronize, reopened]
   workflow_dispatch:
 
@@ -162,7 +162,7 @@ jobs:
 
   build-iso:
     name: Build and publish production ISO (manual only)
-    if: github.event_name != 'pull_request' && github.ref_name == 'test-2-copy'
+    if: github.event_name != 'pull_request' && github.ref_name == 'main'
     needs: lint-and-validate
     runs-on: ubuntu-latest
     timeout-minutes: 120

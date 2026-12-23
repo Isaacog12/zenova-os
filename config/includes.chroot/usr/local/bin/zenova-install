@@ -1,0 +1,8 @@
+#!/bin/sh
+# Start the installer as root inside the live desktop session.
+# xhost lets root open the window ("no authorization protocol" error), and the
+# session bus address is passed through ("Session DBus not running" error).
+xhost +si:localuser:root >/dev/null 2>&1
+exec sudo -n env DISPLAY="${DISPLAY:-:0}" XAUTHORITY="$XAUTHORITY" \
+  XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+  QT_QPA_PLATFORM=xcb calamares -d

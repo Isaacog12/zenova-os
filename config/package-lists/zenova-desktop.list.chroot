@@ -87,3 +87,4 @@ xdg-desktop-portal-gnome
 dbus-user-session
 pkexec
 fonts-noto-color-emoji
+x11-xserver-utils cryptsetup-bin

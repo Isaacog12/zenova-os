@@ -1,5 +1,0 @@
----
-name: zenova-partition
-type: job
-interface: python
-script: main.py

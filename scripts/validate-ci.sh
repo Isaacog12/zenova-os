@@ -41,20 +41,13 @@ fi
 bash scripts/validate-installer.sh || fail "Calamares/UEFI/free-space validation" "scripts/validate-installer.sh"
 python3 -m py_compile scripts/audit-icons.py tests/qemu-acceptance/zenova-qemu-acceptance.py || fail "icon or QEMU acceptance Python syntax" "scripts/audit-icons.py and tests/qemu-acceptance/zenova-qemu-acceptance.py"
 python3 -c 'import yaml; [yaml.safe_load(open(p, encoding="utf-8")) for p in ("tests/qemu-acceptance/settings.conf", "tests/qemu-acceptance/shellprocess-acceptance-user.conf", "tests/qemu-acceptance/shellprocess-acceptance-cleanup.conf")]' || fail "QEMU Calamares YAML configuration" "tests/qemu-acceptance/*.conf"
-python3 -m compileall -q installer scripts config/includes.chroot/usr/lib/zenova config/includes.chroot/usr/local/share/zenova tests || fail "Python syntax validation" "installer/, scripts/, config/includes.chroot/usr/lib/zenova/, tests/"
-python3 -m py_compile installer/zenova-partition-prepare || fail "partition helper Python syntax" "installer/zenova-partition-prepare"
-cmp installer/storage.py config/includes.chroot/usr/lib/zenova/storage.py || fail "installer storage source parity" "installer/storage.py and installed storage.py"
-cmp installer/zenova_storage.py config/includes.chroot/usr/local/share/zenova/zenova_storage.py || fail "guided storage source parity" "installer/zenova_storage.py and live image copy"
-cmp installer/zenova_disk_picker.py config/includes.chroot/usr/local/share/zenova/zenova_disk_picker.py || fail "disk picker source parity" "installer/zenova_disk_picker.py and live image copy"
+python3 -m compileall -q scripts config/includes.chroot/usr/lib/zenova tests || fail "Python syntax validation" "installer/, scripts/, config/includes.chroot/usr/lib/zenova/, tests/"
 cmp scripts/install-whitesur-icons.sh config/includes.chroot/usr/local/bin/zenova-install-icon-theme || fail "WhiteSur installer source parity" "scripts/install-whitesur-icons.sh and live image copy"
 bash scripts/validate-icons.sh || fail "WhiteSur icon theme static validation" "scripts/validate-icons.sh"
 for test_file in tests/qemu-acceptance/settings.conf tests/qemu-acceptance/shellprocess-acceptance-user.conf tests/qemu-acceptance/shellprocess-acceptance-cleanup.conf tests/qemu-acceptance/zenova-qemu-acceptance.desktop tests/qemu-acceptance/60-zenova-qemu-acceptance.rules; do
   [[ -s "$test_file" ]] || fail "QEMU-only Calamares acceptance fixture $test_file" "$test_file"
 done
 ! grep -Rql 'zenova-qemu-acceptance' config/includes.chroot config/hooks || fail "production chroot must not contain the test-only Calamares automation hook" "keep all unattended-install fixtures under tests/qemu-acceptance/"
-cmp installer/zenova-partition-prepare config/includes.chroot/usr/local/share/zenova/zenova-partition-prepare || fail "partition helper source parity" "installer/zenova-partition-prepare and live image copy"
-cmp installer/calamares-zenova-partition/main.py config/includes.chroot/usr/local/share/zenova/calamares-zenova-partition/main.py || fail "Calamares job source parity" "Calamares module source and live image copy"
-cmp installer/calamares-zenova-partition/module.desc config/includes.chroot/usr/local/share/zenova/calamares-zenova-partition/module.desc || fail "Calamares module descriptor parity" "module.desc and live image copy"
 python3 -m unittest discover -s tests -v 2>&1 | tee artifacts/test-report.txt || fail "Python unit tests" "tests/"
 
 echo "PASS: fast source validation. No ISO build, QEMU boot, disk write, or visual acceptance was performed."

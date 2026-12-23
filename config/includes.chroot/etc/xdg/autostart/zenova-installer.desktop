@@ -2,8 +2,8 @@
 Type=Application
 Name=Zenova Setup
 Icon=zenova-installer
-Comment=Choose a disk and install Zenova into free space
-Exec=/usr/local/bin/zenova-disk-picker
+Comment=Install Zenova on this computer
+Exec=/usr/local/bin/zenova-install
 OnlyShowIn=GNOME;
 X-GNOME-Autostart-enabled=true
 X-GNOME-Autostart-Delay=8

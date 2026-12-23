@@ -7,8 +7,12 @@ windowSize: 980px,640px
 windowPlacement: center
 sidebar: widget
 navigation: widget
-slideshow: "show.qml"
-slideshowAPI: 2
+slideshow:
+  - "logo.png"
+images:
+  productLogo: "logo.png"
+  productIcon: "logo.png"
+  productWelcome: "logo.png"
 strings:
   productName: Zenova OS
   shortProductName: Zenova
@@ -20,5 +24,5 @@ strings:
 style:
   SidebarBackground: "#101629"
   SidebarText: "#eef0ff"
-  SidebarTextCurrent: "#101629"
-  SidebarBackgroundCurrent: "#6c5ce7"
+  SidebarTextCurrent: "#ffffff"
+  SidebarBackgroundCurrent: "#0a64d8"
