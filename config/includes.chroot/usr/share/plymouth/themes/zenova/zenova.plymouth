@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Zenova
+Description=Zenova OS boot screen
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/zenova
+ScriptFile=/usr/share/plymouth/themes/zenova/zenova.script

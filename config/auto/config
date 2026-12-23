@@ -17,4 +17,4 @@ lb config noauto \
   --archive-areas "main contrib non-free non-free-firmware" \
   --firmware-chroot true \
   --apt-secure true \
-  --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor quiet splash"
+  --bootappend-live "boot=live components hostname=zenova username=zenova locales=en_US.UTF-8 keyboard-layouts=us apparmor=1 security=apparmor quiet splash loglevel=3 systemd.show_status=false vt.global_cursor_default=0 splash"

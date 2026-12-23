@@ -1,0 +1,67 @@
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+
+logo = Image("logo.png");
+logo_h = Math.Int(screen_h * 0.42);
+logo_w = Math.Int(logo.GetWidth() * logo_h / logo.GetHeight());
+logo = logo.Scale(logo_w, logo_h);
+logo_sprite = Sprite(logo);
+logo_sprite.SetPosition((screen_w - logo_w) / 2, screen_h * 0.22, 1);
+
+bar_w = Math.Int(screen_w * 0.14);
+if (bar_w < 200) bar_w = 200;
+bar_h = 6;
+bar_x = Math.Int((screen_w - bar_w) / 2);
+bar_y = Math.Int(screen_h * 0.72);
+
+track = Sprite(Image("track.png").Scale(bar_w, bar_h));
+track.SetPosition(bar_x, bar_y, 2);
+full = Image("bar.png").Scale(bar_w, bar_h);
+fill = Sprite();
+fill.SetPosition(bar_x, bar_y, 3);
+
+shown = 0;
+fun show_progress(value) {
+    if (value > 1) value = 1;
+    if (value <= shown) return;
+    shown = value;
+    width = Math.Int(bar_w * value);
+    if (width >= bar_h) fill.SetImage(full.Crop(0, 0, width, bar_h));
+}
+
+# Move steadily even when the system reports no progress yet (first boot).
+ticks = 0;
+boot_progress = 0;
+fun refresh() {
+    ticks++;
+    estimate = ticks / (ticks + 500);
+    if (boot_progress > estimate) estimate = boot_progress;
+    show_progress(shown + (estimate - shown) * 0.2);
+}
+Plymouth.SetRefreshFunction(refresh);
+
+fun on_progress(time, progress) { boot_progress = progress; }
+Plymouth.SetBootProgressFunction(on_progress);
+
+# Disk password and other prompts must stay visible.
+message = Sprite();
+message.SetPosition(bar_x, bar_y + 30, 5);
+fun show_text(text) {
+    image = Image.Text(text, 0.85, 0.85, 0.87);
+    message.SetImage(image);
+    message.SetX((screen_w - image.GetWidth()) / 2);
+}
+fun on_password(prompt, bullets) {
+    dots = "";
+    for (i = 0; i < bullets; i++) dots += "•";
+    show_text(prompt + "  " + dots);
+}
+fun on_question(prompt, entry) { show_text(prompt + "  " + entry); }
+fun on_normal() { message.SetImage(Image.Text("", 0, 0, 0)); }
+Plymouth.SetDisplayPasswordFunction(on_password);
+Plymouth.SetDisplayQuestionFunction(on_question);
+Plymouth.SetDisplayNormalFunction(on_normal);
+Plymouth.SetMessageFunction(show_text);

@@ -84,3 +84,6 @@ dbus-user-session
 fonts-noto-color-emoji
 x11-xserver-utils
 cryptsetup-bin
+plymouth
+plymouth-themes
+plymouth-label
