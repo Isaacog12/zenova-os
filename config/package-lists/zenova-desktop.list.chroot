@@ -6,7 +6,6 @@ gnome-session-bin
 gnome-session-common
 mutter
 gdm3
-sudo
 gnome-control-center
 gnome-settings-daemon
 gnome-terminal
@@ -33,7 +32,6 @@ gnome-screenshot
 fonts-inter
 adwaita-icon-theme
 libgtk-3-bin
-curl
 git
 unzip
 dconf-cli
@@ -73,9 +71,7 @@ libfuse2t64
 fuse3
 python3-gi
 gir1.2-gtk-4.0
-pipewire
 pipewire-pulse
-wireplumber
 pavucontrol
 blueman
 brightnessctl
@@ -85,6 +81,6 @@ wl-clipboard
 xdg-desktop-portal
 xdg-desktop-portal-gnome
 dbus-user-session
-pkexec
 fonts-noto-color-emoji
-x11-xserver-utils cryptsetup-bin
+x11-xserver-utils
+cryptsetup-bin
