@@ -26,9 +26,9 @@ do not create duplicate applications where a package already exists.
 | Control Center | Zenova GTK4 Control Center | Real quick-setting backends for network, Bluetooth, audio, brightness, power and Focus; clear unavailable/error states |
 | Mission Control | GNOME Shell/Mutter overview and workspaces | Zenova keybindings, overview/workspace presentation and multi-monitor acceptance |
 | Quick Look | Zenova Files plus Loupe/Evince/MPV | In-app Space preview for images, text, PDF and video with safe size/type limits |
-| Widgets | Zenova lock-screen extension with date/weather/battery cards | Configurable desktop widget host, placement, persistence and provider permissions |
+| Widgets | Date/weather/battery cards in the Zenova Lock Screen app | Configurable desktop widget host, placement, persistence and provider permissions |
 | Finder-style Files | Zenova Files with grid/list/column views | Gallery preview, tags/colours, metadata, better selection/context menus and preview |
-| Lock screen | Zenova GNOME Shell lock-screen extension | Validate extension lifecycle, responsive layout, offline weather fallback and accessibility |
+| Lock screen | `zenova-lock-screen` Store package with a GNOME Shell extension and GTK4/Libadwaita settings app | Validate extension lifecycle, responsive layout, offline weather fallback and accessibility |
 | Preview | Loupe and Evince packages | A unified Zenova Preview identity/interface only if it adds value beyond existing viewers |
 | Screenshot | GNOME Screenshot and Wayland capture utilities | Zenova capture UI, annotation/crop, recording and clipboard/save destinations |
 | Activity Monitor | GNOME System Monitor | Zenova-branded process/resource view only if required data/actions are missing |
@@ -45,8 +45,11 @@ do not create duplicate applications where a package already exists.
    available. Controls must reflect real state and report unsupported hardware.
 2. Mission Control: configure and test GNOME overview/workspace shortcuts,
    workspace thumbnails, window selection and multi-monitor behavior.
-3. Lock screen: retain the existing GNOME unlock flow; harden the extension and
-   test clock, notifications, battery and weather with network unavailable.
+3. Lock screen: ship `zenova-lock-screen` as an independently installable Store
+   package. Its package installs the GNOME Shell extension, enables it for active
+   sessions and future logins, and removes its activation on uninstall. Retain
+   GNOME's native unlock/authentication flow; test clock, notifications, battery
+   and weather with network unavailable.
 4. Desktop widgets: build a user-configurable host with persisted placement,
    resize/remove actions, accessibility and no unsolicited network access.
 
@@ -93,5 +96,10 @@ do not create duplicate applications where a package already exists.
 
 ## Current status
 
-This document records the audited baseline and delivery plan. It does not claim
-that the features above have been implemented or runtime-tested.
+Implementation update (2026-12-23): `zenova-lock-screen` 1.0.x has been added
+as an installable Store package with an activation helper, GNOME autostart
+registration and a GTK4/Libadwaita settings launcher. The OS image no longer
+ships the extension files or enables the extension globally. Tifebot CI and
+Store publication results are tracked against the exact Store commit; runtime
+validation on a booted Zenova laptop is still outstanding. All other features
+remain planned and are not claimed as implemented.
