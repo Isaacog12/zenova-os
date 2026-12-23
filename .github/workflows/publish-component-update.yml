@@ -1,6 +1,7 @@
+---
 name: Publish Zenova component update
 
-on:
+"on":
   push:
     branches:
       - main
