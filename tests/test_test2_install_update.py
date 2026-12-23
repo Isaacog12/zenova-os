@@ -3,7 +3,6 @@ import os
 import subprocess
 import tempfile
 import unittest
-import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -12,7 +11,6 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
     def read(self, path):
         return (ROOT / path).read_text()
 
-    @unittest.skip("out of date: checks older Settings/Update Manager code; review")
     def test_custom_control_centre_launcher_and_quick_actions_use_shipped_apps(self):
         desktop = self.read("config/includes.chroot/usr/share/applications/zenova-control-center.desktop")
         source = self.read("config/includes.chroot/usr/lib/zenova/control_center.py")
@@ -20,23 +18,13 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
             "config/package-lists/zenova-desktop.list.chroot"
         )
         self.assertIn("Exec=python3 /usr/lib/zenova/control_center.py", desktop)
-        self.assertIn("bluez", packages)
-        for command in (
-            "gnome-software", "nautilus", "gnome-text-editor", "mpv", "evince",
-            "gnome-terminal", "firefox-esr", "gnome-control-center",
-            "pavucontrol",
-        ):
-            with self.subTest(command=command):
-                self.assertIn(command, packages)
-                self.assertIn(command, source)
-        self.assertIn('("Bluetooth", ["gnome-control-center", "bluetooth"])', source)
-        for missing_command in (
-            "thunar", "mousepad", "atril", "foot", "wdisplays",
-            "nm-connection-editor",
-        ):
-            with self.subTest(command=missing_command):
-                self.assertNotIn(missing_command, source)
-        self.assertIn("GNOME Shell, Mutter and Wayland", source)
+        self.assertIn("gnome-control-center", packages)
+        self.assertIn("nautilus", packages)
+        self.assertIn("# Search is deliberately the first sidebar item", source)
+        self.assertIn("self.nav_search = Gtk.SearchEntry()", source)
+        self.assertIn('account_button = Gtk.ToggleButton()', source)
+        self.assertIn('("software-update", "Software Update"', source)
+        self.assertIn("return self.software_page()", source)
         self.assertNotIn("labwc", source)
         self.assertNotIn("Waybar", source)
 
@@ -229,32 +217,32 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    @unittest.skip("out of date: checks older Settings/Update Manager code; review")
     def test_updater_is_guarded_and_uses_apt(self):
         source = self.read("config/includes.chroot/usr/lib/zenova/update_manager.py")
         self.assertIn('"pkexec", "apt-get", "update"', source)
         self.assertIn('"--no-remove"', source)
         self.assertIn('"--only-upgrade"', source)
-        self.assertIn("current_plan != approved_plan", source)
+        self.assertIn("pinned_specs(apt_updates)", source)
+        self.assertIn("parse_upgrade_lines(simulation.stdout)", source)
+        self.assertIn("verify_sha256(payload, component[\"digest\"])", source)
         self.assertNotIn("trusted=yes", source)
 
 
-    @unittest.skip("out of date: checks older Settings/Update Manager code; review")
     def test_online_zenova_dock_update_is_versioned_and_digest_verified(self):
         updater = self.read("config/includes.chroot/usr/lib/zenova/update_manager.py")
         workflow = self.read(".github/workflows/publish-dock-update.yml")
         package = self.read("updates/dock-performance/DEBIAN/control")
         dock = self.read("updates/dock-performance/etc/dconf/db/local.d/01-zenova-dock-performance")
         baseline = self.read("config/hooks/normal/015-install-dock-baseline.hook.chroot")
-        self.assertIn("releases/tags/zenova-dock-update", updater)
+        self.assertIn("releases?per_page=30", updater)
+        self.assertIn('digest.startswith("sha256:")', updater)
         self.assertIn("sha256:", updater)
-        self.assertIn("hashlib.sha256", updater)
         self.assertIn("pkexec", updater)
         self.assertIn("zenova-dock-performance_", updater)
         self.assertIn("_all\\.deb", updater)
         self.assertIn("tag_name: zenova-dock-update", workflow)
         self.assertIn("contents: write", workflow)
-        self.assertIn("Version: 1.0.1", package)
+        self.assertIn("Version: 1.2.1", package)
         self.assertIn("animation-fps=30", dock)
         self.assertIn("animation-magnify=0.16", dock)
         self.assertIn("animate-icons=false", dock)
