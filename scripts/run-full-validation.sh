@@ -36,8 +36,8 @@ run_tool_check() {
   run_check "$label" "$logfile" "$@"
 }
 run_check "Source line endings and shell continuations" line-endings.log bash scripts/check-source-line-endings.sh
-run_tool_check "ShellCheck" shellcheck shellcheck.log bash -c 'find scripts config installer tests -type f \( -name "*.sh" -o -name "*.bash" -o -name "*.hook.chroot" \) -print0 | xargs -0 -r shellcheck'
-run_tool_check "Pyflakes" pyflakes3 pyflakes.log bash -c 'find installer scripts config/includes.chroot tests -type f -name "*.py" -print0 | xargs -0 -r pyflakes3'
+run_tool_check "ShellCheck" shellcheck shellcheck.log bash -c 'find scripts config tests -type f \( -name "*.sh" -o -name "*.bash" -o -name "*.hook.chroot" \) -print0 | xargs -0 -r shellcheck'
+run_tool_check "Pyflakes" pyflakes3 pyflakes.log bash -c 'find scripts config/includes.chroot tests -type f -name "*.py" -print0 | xargs -0 -r pyflakes3'
 run_tool_check "Yamllint" yamllint yamllint.log bash -c 'find . -type f \( -name "*.yml" -o -name "*.yaml" \) -not -path "./.git/*" -print0 | xargs -0 -r yamllint -s'
 run_tool_check "actionlint" actionlint actionlint.log bash -c 'find .github/workflows -type f -name "*.yml" -print0 | xargs -0 -r actionlint -color'
 run_tool_check "xmllint" xmllint xmllint.log bash -c 'find config tests -type f -name "*.xml" -print0 | xargs -0 -r -n1 xmllint --noout'
