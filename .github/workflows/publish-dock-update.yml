@@ -3,7 +3,7 @@ name: Publish Zenova OS component update
 
 "on":
   push:
-    branches: [ main ]
+    branches: [main]
     paths:
       - 'updates/dock-performance/**'
       - '.github/workflows/publish-dock-update.yml'
@@ -31,21 +31,21 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          python3 -m py_compile \
-            config/includes.chroot/usr/lib/zenova/update_manager.py \
-            config/includes.chroot/usr/lib/zenova/update_core.py \
-            config/includes.chroot/usr/lib/zenova/control_center.py \
-            updates/dock-performance/usr/lib/zenova/update_manager.py \
+          python3 -m py_compile \\
+            config/includes.chroot/usr/lib/zenova/update_manager.py \\
+            config/includes.chroot/usr/lib/zenova/update_core.py \\
+            config/includes.chroot/usr/lib/zenova/control_center.py \\
+            updates/dock-performance/usr/lib/zenova/update_manager.py \\
             updates/dock-performance/usr/lib/zenova/control_center.py
-          cmp -s config/includes.chroot/usr/lib/zenova/update_manager.py \
+          cmp -s config/includes.chroot/usr/lib/zenova/update_manager.py \\
             updates/dock-performance/usr/lib/zenova/update_manager.py
-          cmp -s config/includes.chroot/usr/lib/zenova/control_center.py \
+          cmp -s config/includes.chroot/usr/lib/zenova/control_center.py \\
             updates/dock-performance/usr/lib/zenova/control_center.py
-          cmp -s config/includes.chroot/usr/lib/zenova/update_core.py \
+          cmp -s config/includes.chroot/usr/lib/zenova/update_core.py \\
             updates/dock-performance/usr/lib/zenova/update_core.py
           python3 -m unittest tests.test_update_core
-          chmod 0755 \
-            updates/dock-performance/DEBIAN/postinst \
+          chmod 0755 \\
+            updates/dock-performance/DEBIAN/postinst \\
             updates/dock-performance/DEBIAN/postrm
           version="$(awk -F': ' '$1 == "Version" {print $2; exit}' updates/dock-performance/DEBIAN/control)"
           test -n "$version"
@@ -72,12 +72,12 @@ jobs:
           )"
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$ASSET" SHA256SUMS --clobber
-            gh release edit "$tag" \
-              --title "Zenova OS component update" \
+            gh release edit "$tag" \\
+              --title "Zenova OS component update" \\
               --notes "$notes" --prerelease
           else
-            gh release create "$tag" "$ASSET" SHA256SUMS \
-              --target main \
-              --title "Zenova dock component update" \
+            gh release create "$tag" "$ASSET" SHA256SUMS \\
+              --target main \\
+              --title "Zenova dock component update" \\
               --notes "$notes" --prerelease
           fi
