@@ -11,7 +11,7 @@ enable-animations=true
 button-layout='close,minimize,maximize:'
 
 [org/gnome/shell]
-enabled-extensions=['dash2dock-lite@icedman.github.com', 'blur-my-shell@aunetx', 'ubuntu-appindicators@ubuntu.com']
+enabled-extensions=['dash2dock-lite@icedman.github.com', 'blur-my-shell@aunetx', 'ubuntu-appindicators@ubuntu.com', 'lockscreen@zenova']
 favorite-apps=['org.gnome.Nautilus.desktop', 'firefox-esr.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.Settings.desktop', 'org.gnome.Software.desktop', 'zenova-launchpad.desktop']
 
 [org/gnome/shell/extensions/dash2dock-lite]
@@ -30,3 +30,9 @@ border-radius=14.0
 dock-padding=0.3
 icon-spacing=0.3
 trash-icon=true
+
+[org/gnome/desktop/notifications]
+show-in-lock-screen=true
+
+[org/gnome/shell/extensions/blur-my-shell/lockscreen]
+blur=false
