@@ -38,18 +38,9 @@ systemctl enable apparmor.service
 systemctl enable firewalld.service
 dconf update
 
-# Live session launches the unprivileged picker; only the transaction helper
-# and Calamares are authorized through the narrow live-user Polkit rule.
-install -d /usr/local/bin /usr/local/sbin /usr/local/lib/zenova
-install -m 0755 /usr/local/share/zenova/zenova_disk_picker.py /usr/local/bin/zenova-disk-picker
-install -m 0755 /usr/local/share/zenova/zenova-partition-prepare /usr/local/sbin/zenova-partition-prepare
-install -m 0644 /usr/local/share/zenova/zenova_storage.py /usr/local/lib/zenova/zenova_storage.py
-CALAMARES_MODULE_DIR="/usr/lib/$(python3 -c 'import sysconfig; print(sysconfig.get_config_var("MULTIARCH"))')/calamares/modules/zenova-partition"
-install -d "$CALAMARES_MODULE_DIR"
-install -m 0644 /usr/local/share/zenova/calamares-zenova-partition/module.desc "$CALAMARES_MODULE_DIR/module.desc"
-install -m 0644 /usr/local/share/zenova/calamares-zenova-partition/main.py "$CALAMARES_MODULE_DIR/main.py"
-chmod 0755 /usr/local/sbin/zenova-partition-prepare
-chmod 0755 /usr/local/sbin/zenova-grub-install
+# The installer uses the stock Calamares partition module configured in
+# /etc/calamares/settings.conf. Do not install the retired custom partition
+# helpers here: they are not shipped in this image's chroot includes.
 
 GDM_CONF="/etc/gdm3/daemon.conf"
 install -d /etc/gdm3
