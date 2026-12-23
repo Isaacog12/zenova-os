@@ -32,6 +32,7 @@ jobs:
           VERSION="$(awk -F': ' '$1 == "Version" {print $2; exit}' "$CONTROL_FILE")"
           ARCH="$(awk -F': ' '$1 == "Architecture" {print $2; exit}' "$CONTROL_FILE")"
           test -n "$PACKAGE_NAME" && test -n "$VERSION" && test -n "$ARCH"
+          chmod 0755 "$PACKAGE_DIR/DEBIAN/postinst" "$PACKAGE_DIR/DEBIAN/postrm"
           DEB="${PACKAGE_NAME}_${VERSION}_${ARCH}.deb"
           mkdir -p dist
           dpkg-deb --build "$PACKAGE_DIR" "dist/$DEB"
