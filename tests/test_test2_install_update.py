@@ -243,9 +243,9 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
         self.assertIn("tag_name: zenova-dock-update", workflow)
         self.assertIn("contents: write", workflow)
         self.assertIn("Version: 1.2.1", package)
-        self.assertIn("animation-fps=30", dock)
-        self.assertIn("animation-magnify=0.16", dock)
-        self.assertIn("animate-icons=false", dock)
+        self.assertIn("animation-fps=0", dock)
+        self.assertIn("animation-magnify=0.25", dock)
+        self.assertIn("animate-icons=true", dock)
         self.assertIn("Version: 1.0.0", baseline)
 
 
