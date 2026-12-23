@@ -3,7 +3,7 @@ name: Publish Zenova OS component update
 
 "on":
   push:
-    branches: [main]
+    branches: [ main ]
     paths:
       - 'updates/dock-performance/**'
       - '.github/workflows/publish-dock-update.yml'
