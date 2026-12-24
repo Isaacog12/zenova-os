@@ -5,7 +5,7 @@ cd "$ROOT"
 failures=()
 mapfile -t entries < <(awk 'NF && $1 !~ /^#/ {print $1}' config/package-lists/zenova-base.list.chroot config/package-lists/zenova-desktop.list.chroot)
 mapfile -t packages < <(printf "%s\n" "${entries[@]}" | sort -u)
-EXPECTED_UNIQUE_PACKAGES=123
+EXPECTED_UNIQUE_PACKAGES=126
 if [[ "${#packages[@]}" -ne "$EXPECTED_UNIQUE_PACKAGES" ]]; then
   echo "ERROR: expected $EXPECTED_UNIQUE_PACKAGES unique package names, found ${#packages[@]}." >&2
   printf 'Unique package names:\n%s\n' "${packages[@]}" >&2
