@@ -107,6 +107,22 @@ SVG
   while IFS= read -r -d '' file; do
     if grep -Eiq 'Apple Inc\.|Apple Computer|Safari Browser|FaceTime|iMessage' "$file"; then rm -f "$file"; fi
   done < <(find "$theme" -type f -name '*.svg' -print0)
+  # Zenova apps wear the matching WhiteSur icon.
+  for pair in Store:softwarecenter Files:file-manager Browser:web-browser \
+    Notes:accessories-text-editor Gallery:org.gnome.Loupe Music:gnome-music Battery:org.gnome.PowerStats \
+    DataSaver:utilities-system-monitor Recovery:deja-dup ControlCenter:preferences-system \
+    LockScreen:lock-screen MissionControl:preferences-system-windows \
+    DesktopWidgets:preferences-system-time; do
+    source="$(find -L "$theme/apps" -name "${pair#*:}.svg" -print -quit)"
+    if [[ -n "$source" ]]; then
+      low="$(echo "${pair%:*}" | sed 's/[A-Z]/-\L&/g')"
+      for name in "name.zenova.${pair%:*}" "zenova${low}"; do
+        cp -L --remove-destination "$source" "$theme/apps/scalable/$name.svg"
+      done
+    else
+      echo "note: no WhiteSur icon for ${pair%:*}"
+    fi
+  done
   sed -i 's/^Inherits=.*/Inherits=Adwaita,hicolor/' "$theme/index.theme"
   gtk-update-icon-cache -f "$theme"
 done
