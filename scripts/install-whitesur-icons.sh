@@ -115,6 +115,7 @@ SVG
     DesktopWidgets:preferences-system-time; do
     source="$(find -L "$theme/apps" -name "${pair#*:}.svg" -print -quit)"
     if [[ -n "$source" ]]; then
+      # shellcheck disable=SC2001
       low="$(echo "${pair%:*}" | sed 's/[A-Z]/-\L&/g')"
       for name in "name.zenova.${pair%:*}" "zenova${low}"; do
         cp -L --remove-destination "$source" "$theme/apps/scalable/$name.svg"

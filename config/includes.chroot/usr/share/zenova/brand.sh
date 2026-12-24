@@ -17,7 +17,7 @@ LOGO=zenova
 HOME_URL="https://github.com/Isaacog12/zenova-os"
 OS
 ln -sf ../usr/lib/os-release /etc/os-release
-echo 'Zenova OS 0.1 \\n \\l' > /etc/issue
+printf '%s\n' 'Zenova OS 0.1 \n \l' > /etc/issue
 echo 'Zenova OS 0.1' > /etc/issue.net
 : > /etc/motd
 install -Dm644 /usr/share/plymouth/themes/zenova/logo.png /usr/share/pixmaps/zenova.png
