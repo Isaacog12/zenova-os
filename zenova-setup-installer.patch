@@ -1,0 +1,2194 @@
+diff --git a/README.md b/README.md
+index 3853bc1..fffaf50 100644
+--- a/README.md
++++ b/README.md
+@@ -22,8 +22,7 @@ desktop direction.
+ | Debian platform | Debian 13 Trixie, amd64 Live-build configuration | **PROVEN BY CI** — Live-build reported Trixie during configuration; ISO build has not completed |
+ | Desktop | GNOME Shell, Mutter, GDM, Wayland, GNOME settings and core apps | **PROVEN BY CI** — static desktop configuration validation only |
+ | Icon and cursor theme | Pinned WhiteSur theme/cursors, Zenova app artwork, WhiteSur GTK/GNOME defaults; Papirus removed | **PROVEN BY CI** — icon validator passed; not yet inspected in a built ISO |
+-| Guided installer | Zenova disk picker selects an unallocated free-space extent, validates disk/ESP state, prepares one new ext4 root partition, then hands off to Calamares | **PROVEN BY CI** — 74 static installer checks and unit tests passed; no QEMU disk-write test yet |
+-| Advanced installer | Separate Calamares configuration exposes manual partitioning | **PROVEN BY CI** — configuration checks only |
++| Installer (Zenova Setup) | Own Windows-style installer, no Calamares: lists every drive and partition (full ones too), formats the one you pick (or uses unallocated space), then installs Zenova with signed GRUB in `EFI/Zenova` | **IN SOURCE** — unit tests of the partition rules pass; no QEMU disk-write test yet |
+ | Security baseline | AppArmor, firewalld, Debian security updates, signed APT verification and no automatic reboot | **PROVEN BY CI** — 17 static security checks passed |
+ | Update Manager | GTK4 APT update preview and guarded upgrade flow | **PROVEN BY CI** — source/unit checks only; no installed-VM update test |
+ | Zenova utilities | Control Centre, Launchpad, wallpaper service and update manager | **IN SOURCE** — runtime UI has not been tested from an ISO |
+@@ -64,10 +63,7 @@ and free extent, and is designed to create only one new ext4 root partition
+ inside the selected unallocated range. The existing EFI partition is reused
+ at `/boot/efi` and must not be formatted.
+ 
+-The **Advanced partitioning** action opens a separate Calamares configuration
+-with the manual partition editor. The guided path does not resize Windows
+-partitions. The complete installer has not yet passed QEMU runtime acceptance;
+-do not use it on a physical disk.
++Zenova Setup is Zenova's own installer (`config/includes.chroot/usr/lib/zenova/installer/`). Pages: Install now, a Windows-style list of drives and partitions, username and password, confirmation, progress. You choose either a partition (it is **formatted**; everything on it is deleted) or unallocated space (a new partition is created). All other partitions are left as they are and the EFI partition is never formatted. It has not yet passed QEMU runtime acceptance; do not use it on a physical disk you care about.
+ 
+ ## Application compatibility
+ 
+@@ -101,9 +97,8 @@ physical-hardware installation.
+ 
+ ## Repository map
+ 
+-- `config/`: Live-build configuration, package profiles, Calamares settings,
++- `config/`: Live-build configuration, package profiles, installer,
+   system defaults, hooks and branding
+-- `installer/`: guided disk picker, storage validation and Calamares integration
+ - `docs/`: architecture, feature evidence, desktop, security, hardware and installer requirements
+ - `scripts/`: build validation, ISO audit and optional compatibility helpers
+ - `tests/`: storage, installer and updater tests
+diff --git a/config/hooks/normal/010-enable-gdm.hook.chroot b/config/hooks/normal/010-enable-gdm.hook.chroot
+index 994db16..7de178f 100644
+--- a/config/hooks/normal/010-enable-gdm.hook.chroot
++++ b/config/hooks/normal/010-enable-gdm.hook.chroot
+@@ -38,9 +38,8 @@ systemctl enable apparmor.service
+ systemctl enable firewalld.service
+ dconf update
+ 
+-# The installer uses the stock Calamares partition module configured in
+-# /etc/calamares/settings.conf. Do not install the retired custom partition
+-# helpers here: they are not shipped in this image's chroot includes.
++# Zenova Setup (installer) lives in /usr/lib/zenova/installer and is started by /usr/local/bin/zenova-install.
++chmod 0755 /usr/local/bin/zenova-install /usr/local/sbin/zenova-grub-install
+ 
+ GDM_CONF="/etc/gdm3/daemon.conf"
+ install -d /etc/gdm3
+diff --git a/config/includes.chroot/etc/calamares/branding/zenova/branding.desc b/config/includes.chroot/etc/calamares/branding/zenova/branding.desc
+deleted file mode 100644
+index d275a99..0000000
+--- a/config/includes.chroot/etc/calamares/branding/zenova/branding.desc
++++ /dev/null
+@@ -1,28 +0,0 @@
+----
+-componentName: zenova
+-welcomeStyleCalamares: false
+-welcomeExpandingLogo: true
+-windowExpanding: fullscreen
+-windowSize: 980px,640px
+-windowPlacement: center
+-sidebar: widget
+-navigation: widget
+-slideshow:
+-  - "logo.png"
+-images:
+-  productLogo: "logo.png"
+-  productIcon: "logo.png"
+-  productWelcome: "logo.png"
+-strings:
+-  productName: Zenova OS
+-  shortProductName: Zenova
+-  version: 0.1.0
+-  shortVersion: 0.1
+-  versionedName: Zenova OS 0.1.0
+-  shortVersionedName: Zenova 0.1
+-  bootloaderEntryName: Zenova
+-style:
+-  SidebarBackground: "#101629"
+-  SidebarText: "#eef0ff"
+-  SidebarTextCurrent: "#ffffff"
+-  SidebarBackgroundCurrent: "#0a64d8"
+diff --git a/config/includes.chroot/etc/calamares/branding/zenova/logo.png b/config/includes.chroot/etc/calamares/branding/zenova/logo.png
+deleted file mode 100644
+index e82c1cc1338f374877f2590641a38c143f74a11e..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 4257
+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
+E8xY5vCjbBd
+
+diff --git a/config/includes.chroot/etc/calamares/modules/bootloader.conf b/config/includes.chroot/etc/calamares/modules/bootloader.conf
+deleted file mode 100644
+index 9699a94..0000000
+--- a/config/includes.chroot/etc/calamares/modules/bootloader.conf
++++ /dev/null
+@@ -1,13 +0,0 @@
+----
+-# Debian's current signed GRUB searches beside its EFI image first.
+-# Keep Zenova's image and initial grub.cfg together under EFI/Zenova.
+-# The wrapper adds --uefi-secure-boot and protects unrelated EFI directories.
+-efiBootLoader: "grub"
+-grubInstall: "/usr/local/sbin/zenova-grub-install"
+-grubMkconfig: "grub-mkconfig"
+-grubCfg: "/boot/grub/grub.cfg"
+-grubProbe: "grub-probe"
+-efiBootloaderId: "Zenova"
+-# Never overwrite EFI/BOOT/BOOTX64.EFI (the removable-media fallback).
+-installEFIFallback: false
+-installHybridGRUB: false
+diff --git a/config/includes.chroot/etc/calamares/modules/mount.conf b/config/includes.chroot/etc/calamares/modules/mount.conf
+deleted file mode 100644
+index 4aa9d5b..0000000
+--- a/config/includes.chroot/etc/calamares/modules/mount.conf
++++ /dev/null
+@@ -1,35 +0,0 @@
+----
+-# Mount virtual filesystems in the target chroot for initramfs and GRUB setup.
+-extraMounts:
+-  - device: proc
+-    fs: proc
+-    mountPoint: /proc
+-  - device: sys
+-    fs: sysfs
+-    mountPoint: /sys
+-  - device: /dev
+-    mountPoint: /dev
+-    options: [bind]
+-  - device: /dev/pts
+-    mountPoint: /dev/pts
+-    options: [bind]
+-  - device: tmpfs
+-    fs: tmpfs
+-    mountPoint: /run
+-  - device: /run/udev
+-    mountPoint: /run/udev
+-    options: [bind]
+-  - device: efivarfs
+-    fs: efivarfs
+-    mountPoint: /sys/firmware/efi/efivars
+-    efi: true
+-
+-mountOptions:
+-  - filesystem: default
+-    options: [defaults]
+-  - filesystem: efi
+-    options: [defaults, umask=0077]
+-  - filesystem: btrfs
+-    options: [defaults, compress=zstd:1]
+-  - filesystem: btrfs_swap
+-    options: [defaults, noatime]
+diff --git a/config/includes.chroot/etc/calamares/modules/partition.conf b/config/includes.chroot/etc/calamares/modules/partition.conf
+deleted file mode 100644
+index 5b8c52c..0000000
+--- a/config/includes.chroot/etc/calamares/modules/partition.conf
++++ /dev/null
+@@ -1,16 +0,0 @@
+----
+-# Stock Calamares partitioner: install alongside, replace, erase or manual.
+-# Nothing is pre-selected, so nothing changes until the user chooses.
+-efi:
+-  mountPoint: /boot/efi
+-  recommendedSize: 512MiB
+-  minimumSize: 32MiB
+-  label: EFI
+-initialPartitioningChoice: none
+-initialSwapChoice: none
+-userSwapChoices: [none, file]
+-allowManualPartitioning: true
+-defaultFileSystemType: ext4
+-availableFileSystemTypes: [ext4, btrfs]
+-enableLuksAutomatedPartitioning: false
+-essentialMounts: ["live-*", control, ventoy]
+diff --git a/config/includes.chroot/etc/calamares/modules/shellprocess-cleanup.conf b/config/includes.chroot/etc/calamares/modules/shellprocess-cleanup.conf
+deleted file mode 100644
+index 37e1d89..0000000
+--- a/config/includes.chroot/etc/calamares/modules/shellprocess-cleanup.conf
++++ /dev/null
+@@ -1,6 +0,0 @@
+----
+-dontChroot: false
+-timeout: 30
+-script:
+-  - "-/usr/bin/sed -i '/^AutomaticLoginEnable=True$/d; /^AutomaticLogin=zenova$/d' /etc/gdm3/daemon.conf"
+-  - "-/usr/bin/rm -f /etc/xdg/autostart/zenova-installer.desktop /usr/share/applications/zenova-installer.desktop /usr/local/bin/zenova-install /usr/local/sbin/zenova-grub-install"
+diff --git a/config/includes.chroot/etc/calamares/modules/unpackfs.conf b/config/includes.chroot/etc/calamares/modules/unpackfs.conf
+deleted file mode 100644
+index 875f46f..0000000
+--- a/config/includes.chroot/etc/calamares/modules/unpackfs.conf
++++ /dev/null
+@@ -1,5 +0,0 @@
+----
+-unpack:
+-  - source: /run/live/medium/live/filesystem.squashfs
+-    sourcefs: squashfs
+-    destination: ""
+diff --git a/config/includes.chroot/etc/calamares/modules/users.conf b/config/includes.chroot/etc/calamares/modules/users.conf
+deleted file mode 100644
+index f7d1e10..0000000
+--- a/config/includes.chroot/etc/calamares/modules/users.conf
++++ /dev/null
+@@ -1,5 +0,0 @@
+----
+-defaultGroups: [sudo, audio, video, netdev, plugdev, bluetooth]
+-sudoersGroup: sudo
+-setRootPassword: false
+-doAutologin: false
+diff --git a/config/includes.chroot/etc/calamares/modules/welcome.conf b/config/includes.chroot/etc/calamares/modules/welcome.conf
+deleted file mode 100644
+index c3fbaaf..0000000
+--- a/config/includes.chroot/etc/calamares/modules/welcome.conf
++++ /dev/null
+@@ -1,6 +0,0 @@
+----
+-requirements:
+-  requiredStorage: 20
+-  requiredRam: 2.0
+-  check: [storage, ram, power, root]
+-  required: [storage, ram, root]
+diff --git a/config/includes.chroot/etc/calamares/settings.conf b/config/includes.chroot/etc/calamares/settings.conf
+deleted file mode 100644
+index 4cb3867..0000000
+--- a/config/includes.chroot/etc/calamares/settings.conf
++++ /dev/null
+@@ -1,41 +0,0 @@
+----
+-modules-search: [ local ]
+-
+-instances:
+-  - id: cleanup
+-    module: shellprocess
+-    config: shellprocess-cleanup.conf
+-sequence:
+-  - show:
+-      - welcome
+-      - locale
+-      - keyboard
+-      - partition
+-      - users
+-      - summary
+-  - exec:
+-      - partition
+-      - mount
+-      - unpackfs
+-      - machineid
+-      - fstab
+-      - locale
+-      - keyboard
+-      - localecfg
+-      - initramfs
+-      - users
+-      - networkcfg
+-      - hwclock
+-      - bootloader
+-      - shellprocess@cleanup
+-      - umount
+-  - show:
+-      - finished
+-branding: zenova
+-prompt-install: true
+-dont-chroot: false
+-oem-setup: false
+-disable-cancel: false
+-disable-cancel-during-exec: true
+-hide-back-and-next-during-exec: true
+-quit-at-end: false
+diff --git a/config/includes.chroot/usr/lib/zenova/installer/engine.py b/config/includes.chroot/usr/lib/zenova/installer/engine.py
+new file mode 100644
+index 0000000..8af5273
+--- /dev/null
++++ b/config/includes.chroot/usr/lib/zenova/installer/engine.py
+@@ -0,0 +1,772 @@
++#!/usr/bin/env python3
++"""Zenova installer engine (runs as root; the wizard calls it through sudo).
++
++  engine.py inventory                       JSON list of drives, partitions and unallocated space
++  engine.py install --partition /dev/sda3 ...   format that partition and install Zenova on it
++  engine.py install --free /dev/sda:START:SECTORS ...   create a partition in unallocated space
++  engine.py rollback DISK --confirm "DELETE INCOMPLETE DISK"
++
++Rules the engine enforces (not just the interface):
++  * only the chosen partition is formatted; every other partition is left exactly as it was
++  * the EFI System Partition is never formatted; Zenova only adds EFI/Zenova to it
++  * refuses the USB/ISO it booted from, mounted partitions, EFI/reserved partitions, tiny partitions
++  * the exact confirmation phrase must be passed
++  * afterwards it checks that every other partition entry and every pre-existing EFI file is unchanged
++"""
++from __future__ import annotations
++
++import argparse
++import dataclasses
++import hashlib
++import json
++import os
++import re
++import shutil
++import subprocess
++import sys
++import tempfile
++import time
++from pathlib import Path
++
++ESP_GUID = "C12A7328-F81F-11D2-BA4B-00A0C93EC93B"
++MSR_GUID = "E3C9E316-0B5C-4DB8-817D-F92DF00215AE"
++BASIC_GUID = "EBD0A0A2-B9E5-4433-87C0-68B6B72699C7"
++RECOVERY_GUID = "DE94BBA4-06D1-4D40-A16A-BFD50179D6AC"
++LINUX_GUID = "0FC63DAF-8483-4772-8E79-3D69D8477DE4"
++SWAP_GUID = "0657FD6D-A4AB-43C4-84E5-0933C84B4F4F"
++INCOMPLETE = "ZENOVA-INCOMPLETE"
++MIN_GIB = 20
++MIN_ESP_FREE = 32 * 1024 * 1024
++GROUPS = ("sudo", "audio", "video", "netdev", "plugdev", "bluetooth")
++SQUASHFS = ("/run/live/medium/live/filesystem.squashfs", "/lib/live/mount/medium/live/filesystem.squashfs",
++            "/usr/lib/live/mount/medium/live/filesystem.squashfs")
++LOG_PATH = "/var/log/zenova-install.log"
++PROGRESS = False
++
++
++class InstallError(Exception):
++    pass
++
++
++def step(pct: int, text: str) -> None:
++    if PROGRESS:
++        print(f"@@PROGRESS {pct} {text}", flush=True)
++
++
++_log_fh = None
++
++
++def log(msg: str) -> None:
++    line = f"[{time.strftime('%H:%M:%S')}] {msg}"
++    print(line, flush=True)
++    global _log_fh
++    try:
++        if _log_fh is None:
++            _log_fh = open(LOG_PATH, "a", encoding="utf-8")
++        _log_fh.write(line + "\n")
++        _log_fh.flush()
++    except OSError:
++        pass
++
++
++def run(cmd, *, input=None, check=True, quiet=False, timeout=None) -> subprocess.CompletedProcess:
++    if not quiet:
++        log("$ " + " ".join(map(str, cmd)))
++    data = input.encode() if isinstance(input, str) else input
++    try:
++        p = subprocess.run(list(map(str, cmd)), input=data, capture_output=True, timeout=timeout)
++    except subprocess.TimeoutExpired:
++        raise InstallError(f"command timed out: {' '.join(map(str, cmd))}")
++    out, err = p.stdout.decode(errors="replace"), p.stderr.decode(errors="replace")
++    if not quiet and (out.strip() or err.strip()):
++        for ln in (out + err).strip().splitlines()[-8:]:
++            log("  " + ln)
++    if check and p.returncode != 0:
++        raise InstallError(f"command failed ({p.returncode}): {' '.join(map(str, cmd))}\n{err.strip()[-400:]}")
++    p.out = out  # type: ignore[attr-defined]
++    return p
++
++
++# ------------------------------------------------------------------ partition tables
++@dataclasses.dataclass(frozen=True)
++class Part:
++    node: str
++    start: int
++    size: int
++    type: str
++    name: str = ""
++    uuid: str = ""
++
++    @property
++    def end(self) -> int:
++        return self.start + self.size
++
++    @property
++    def number(self) -> int:
++        m = re.search(r"(\d+)$", self.node)
++        return int(m.group(1)) if m else 0
++
++
++@dataclasses.dataclass(frozen=True)
++class Table:
++    device: str
++    label: str
++    sector: int
++    first: int
++    last: int
++    parts: tuple
++
++    @property
++    def align(self) -> int:
++        return (1 << 20) // self.sector
++
++
++def parse_table(text: str, disk_sectors: int | None = None) -> Table:
++    t = json.loads(text)["partitiontable"]
++    last = int(t["lastlba"]) if "lastlba" in t else (disk_sectors or 0) - 1
++    parts = tuple(Part(p["node"], int(p["start"]), int(p["size"]), str(p.get("type", "")).upper(),
++                       p.get("name", ""), str(p.get("uuid", "")).upper()) for p in t.get("partitions", []))
++    return Table(t["device"], t["label"], int(t.get("sectorsize", 512)), int(t.get("firstlba", 2048)), last, parts)
++
++
++def free_regions(table: Table, min_sectors: int = 1) -> list[tuple[int, int]]:
++    a = table.align
++    up = lambda v: -(-v // a) * a    # noqa: E731
++    down = lambda v: v // a * a      # noqa: E731
++    cursor, out = up(table.first), []
++    for p in sorted(table.parts, key=lambda p: p.start):
++        if down(p.start) - cursor >= min_sectors:
++            out.append((cursor, down(p.start) - cursor))
++        cursor = max(cursor, up(p.end))
++    end = down(table.last + 1)
++    if end - cursor >= min_sectors:
++        out.append((cursor, end - cursor))
++    return out
++
++
++def part_role(p: Part, fstype: str) -> str:
++    t = p.type.upper()
++    if t in (ESP_GUID, "EF"):
++        return "esp"
++    if t == MSR_GUID:
++        return "reserved"
++    if t == RECOVERY_GUID:
++        return "recovery"
++    if t in (SWAP_GUID, "82") or fstype == "swap":
++        return "swap"
++    if t in ("5", "F", "85"):
++        return "container"
++    return "data"
++
++
++# ------------------------------------------------------------------ eligibility (pure, unit-tested)
++def partition_eligibility(*, role: str, size_bytes: int, mounted_other: bool, on_live_disk: bool,
++                          uefi: bool, esp_ok: bool, esp_reason: str, table_label: str, fstype: str) -> tuple[bool, str]:
++    if on_live_disk:
++        return False, "This is the USB drive Zenova started from."
++    if role == "esp":
++        return False, "EFI system partition. Zenova adds its boot files here, but you can't install on it."
++    if role == "reserved":
++        return False, "Reserved by the system."
++    if role == "swap":
++        return False, "Swap space. Pick a different partition."
++    if role == "container":
++        return False, "Extended partition container."
++    if size_bytes < MIN_GIB * 1024**3:
++        return False, f"Too small. Zenova needs at least {MIN_GIB} GB."
++    if fstype in ("crypto_LUKS", "BitLocker"):
++        pass  # allowed: the user may knowingly replace an encrypted volume
++    if uefi and not esp_ok:
++        return False, esp_reason
++    if not uefi and table_label == "gpt":
++        return False, "Legacy (BIOS) boot needs a BIOS boot partition on this GPT disk."
++    return True, ""
++
++
++def free_eligibility(*, size_bytes: int, uefi: bool, esp_ok: bool, esp_reason: str, table_label: str,
++                     primaries: int) -> tuple[bool, str]:
++    if size_bytes < MIN_GIB * 1024**3:
++        return False, f"Not enough space. Zenova needs at least {MIN_GIB} GB."
++    if uefi and not esp_ok:
++        return False, esp_reason
++    if table_label == "gpt" and not uefi:
++        return False, "Legacy (BIOS) boot needs a BIOS boot partition on this GPT disk."
++    if table_label == "dos" and uefi:
++        return False, "This disk uses the old MBR layout, which can't boot in UEFI mode."
++    if table_label == "dos" and primaries >= 4:
++        return False, "This disk already has four primary partitions."
++    return True, ""
++
++
++# ------------------------------------------------------------------ system probing
++def lsblk() -> list[dict]:
++    out = run(["lsblk", "-J", "-b", "-p", "-o", "NAME,TYPE,SIZE,RM,MODEL,PKNAME,MOUNTPOINTS,FSTYPE,LABEL"],
++              quiet=True).out
++    return json.loads(out)["blockdevices"]
++
++
++def disk_sectors(dev: str) -> int:
++    return int(run(["blockdev", "--getsz", dev], quiet=True).out.strip())
++
++
++def read_table(dev: str) -> Table | None:
++    p = run(["sfdisk", "-J", dev], check=False, quiet=True)
++    if p.returncode != 0 or not p.out.strip():
++        return None
++    return parse_table(p.out, disk_sectors(dev))
++
++
++def live_medium_disk() -> str | None:
++    src = run(["findmnt", "-n", "-o", "SOURCE", "/run/live/medium"], check=False, quiet=True).out.strip()
++    if not src:
++        return None
++    pk = run(["lsblk", "-no", "PKNAME", src], check=False, quiet=True).out.strip().splitlines()
++    return "/dev/" + pk[0] if pk and pk[0] else src
++
++
++def mountpoints(d: dict) -> list[str]:
++    return [m for m in (d.get("mountpoints") or []) if m]
++
++
++def usage_of(node: str, fstype: str, mps: list[str]) -> dict | None:
++    """Total/free bytes and 'windows' flag for a partition, without leaving it mounted."""
++    def stat(path):
++        s = os.statvfs(path)
++        return {"total": s.f_blocks * s.f_frsize, "free": s.f_bavail * s.f_frsize,
++                "windows": os.path.isdir(os.path.join(path, "Windows", "System32"))}
++    if mps:
++        try:
++            return stat(mps[0])
++        except OSError:
++            return None
++    kind = {"ntfs": "ntfs-3g", "vfat": "vfat", "exfat": "exfat", "ext4": "ext4", "ext3": "ext3", "ext2": "ext2",
++            "btrfs": "btrfs", "xfs": "xfs"}.get(fstype)
++    if not kind:
++        return None
++    mp = tempfile.mkdtemp(prefix="zenova-probe-")
++    try:
++        opts = "ro,noexec,nosuid,nodev" + (",norecovery" if kind == "xfs" else "")
++        if run(["mount", "-t", kind, "-o", opts, node, mp], check=False, quiet=True, timeout=20).returncode != 0:
++            return None
++        try:
++            return stat(mp)
++        finally:
++            run(["umount", mp], check=False, quiet=True, timeout=20)
++    except InstallError:
++        return None
++    finally:
++        try:
++            os.rmdir(mp)
++        except OSError:
++            pass
++
++
++def esp_info(node: str, mps: list[str]) -> tuple[bool, str]:
++    u = usage_of(node, "vfat", mps)
++    if u is not None and u["free"] < MIN_ESP_FREE:
++        return False, "The EFI partition is almost full (needs 32 MB free for Zenova's boot files)."
++    return True, ""
++
++
++def inventory(uefi: bool | None = None) -> dict:
++    uefi = Path("/sys/firmware/efi").exists() if uefi is None else uefi
++    live = live_medium_disk()
++    devs = [d for d in lsblk() if d["type"] == "disk" and not re.match(r"/dev/(zram|loop|sr|ram|fd)", d["name"])]
++    infos = []
++    for d in devs:
++        table = read_table(d["name"])
++        infos.append((d, table))
++    # ESP candidates across all drives
++    esps: dict[str, tuple[str, bool, str]] = {}
++    for d, table in infos:
++        if table is None:
++            continue
++        kids = {c["name"]: c for c in d.get("children") or []}
++        for p in table.parts:
++            if part_role(p, (kids.get(p.node) or {}).get("fstype") or "") == "esp" and d["name"] != live:
++                ok, why = esp_info(p.node, mountpoints(kids.get(p.node) or {}))
++                esps.setdefault(d["name"], (p.node, ok, why))
++    drives = []
++    for idx, (d, table) in enumerate(infos):
++        path = d["name"]
++        on_live = path == live
++        kids = {c["name"]: c for c in d.get("children") or []}
++        sector = table.sector if table else 512
++        items = []
++        esp_node, esp_ok, esp_why = esps.get(path) or (next(iter(esps.values())) if esps else (None, False, ""))
++        esp_reason = esp_why if esp_node else "No EFI partition was found. Zenova needs one to start your computer."
++        if table is None:
++            items.append({"kind": "free", "disk": path, "start": 2048, "sectors": disk_sectors(path) - 4096,
++                          "size": int(d["size"]), "eligible": False, "sector": sector,
++                          "reason": "This drive has no partition table. Use a disk tool to initialise it first."})
++        else:
++            seq = []
++            for p in table.parts:
++                c = kids.get(p.node) or {}
++                seq.append((p.start, "part", p, c))
++            for start, size in free_regions(table, (1 << 30) // sector):
++                seq.append((start, "free", (start, size), None))
++            for _, kind, obj, c in sorted(seq, key=lambda x: x[0]):
++                if kind == "part":
++                    p, fs, mps = obj, (c.get("fstype") or ""), mountpoints(c)
++                    role = part_role(p, fs)
++                    u = usage_of(p.node, fs, mps) if role not in ("reserved", "container", "swap") and fs not in ("crypto_LUKS", "BitLocker") else None
++                    ok, why = partition_eligibility(
++                        role=role, size_bytes=p.size * sector, mounted_other=bool(mps), on_live_disk=on_live,
++                        uefi=uefi, esp_ok=bool(esp_node) and esp_ok, esp_reason=esp_reason,
++                        table_label=table.label, fstype=fs)
++                    items.append({"kind": "partition", "node": p.node, "number": p.number, "role": role,
++                                  "size": p.size * sector, "fstype": fs, "label": c.get("label") or p.name or "",
++                                  "total": (u or {}).get("total"), "free": (u or {}).get("free"),
++                                  "windows": bool((u or {}).get("windows")), "mounted": mps,
++                                  "eligible": ok, "reason": why, "start": p.start, "sector": sector})
++                else:
++                    start, size = obj
++                    primaries = sum(1 for p in table.parts if part_role(p, "") != "container" and p.number <= 4)
++                    ok, why = free_eligibility(size_bytes=size * sector, uefi=uefi, esp_ok=bool(esp_node) and esp_ok,
++                                               esp_reason=esp_reason, table_label=table.label, primaries=primaries)
++                    if on_live:
++                        ok, why = False, "This is the USB drive Zenova started from."
++                    items.append({"kind": "free", "disk": path, "start": start, "sectors": size, "size": size * sector,
++                                  "eligible": ok, "reason": why, "sector": sector})
++        drives.append({"index": idx, "path": path, "model": (d.get("model") or "Drive").strip(),
++                       "size": int(d["size"]), "table": table.label if table else "none",
++                       "removable": bool(d.get("rm")), "live_usb": on_live, "items": items})
++    ram = 0
++    try:
++        ram = int(re.search(r"MemTotal:\s+(\d+)", Path("/proc/meminfo").read_text()).group(1)) * 1024
++    except (OSError, AttributeError):
++        pass
++    return {"uefi": uefi, "ram": ram, "drives": drives}
++
++
++def find_item(inv: dict, *, partition: str | None = None, free: str | None = None) -> tuple[dict, dict]:
++    for d in inv["drives"]:
++        for it in d["items"]:
++            if partition and it["kind"] == "partition" and it["node"] == partition:
++                return d, it
++            if free and it["kind"] == "free":
++                disk, start, sectors = free.split(":")
++                if it["disk"] == disk and it["start"] == int(start) and it["sectors"] == int(sectors):
++                    return d, it
++    raise InstallError("The chosen partition or free space no longer exists. Refresh the list and choose again.")
++
++
++def choose_esp(inv: dict, drive: dict, override: str | None) -> str | None:
++    if not inv["uefi"]:
++        return None
++    if override:
++        return override
++    cands = []
++    for d in inv["drives"]:
++        if d["live_usb"]:
++            continue
++        for it in d["items"]:
++            if it["kind"] == "partition" and it["role"] == "esp":
++                cands.append((d["path"] != drive["path"], it["node"]))
++    return sorted(cands)[0][1] if cands else None
++
++
++def phrase_for(kind: str, ident: str) -> str:
++    return f"FORMAT {ident}" if kind == "partition" else f"CREATE ON {ident}"
++
++
++# ------------------------------------------------------------------ helpers for the install
++def sha256_file(path: str) -> str:
++    h = hashlib.sha256()
++    with open(path, "rb") as f:
++        for b in iter(lambda: f.read(4 << 20), b""):
++            h.update(b)
++    return h.hexdigest()
++
++
++def snapshot_tree(root: str) -> dict[str, str]:
++    snap = {}
++    for dp, _d, files in os.walk(root):
++        for fn in files:
++            p = os.path.join(dp, fn)
++            if not os.path.islink(p):
++                snap[os.path.relpath(p, root)] = sha256_file(p)
++    return snap
++
++
++class Mount:
++    def __init__(self, src, dst, *opts):
++        self.src, self.dst, self.opts = src, dst, opts
++
++    def __enter__(self):
++        Path(self.dst).mkdir(parents=True, exist_ok=True)
++        run(["mount", *self.opts, self.src, self.dst], quiet=True)
++        return self
++
++    def __exit__(self, *exc):
++        run(["umount", "-R", self.dst], check=False, quiet=True)
++
++
++def rsync_with_progress(cmd: list) -> None:
++    log("$ " + " ".join(map(str, cmd)))
++    p = subprocess.Popen(list(map(str, cmd)), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
++    last, tail = -1, b""
++    assert p.stdout is not None
++    while True:
++        chunk = p.stdout.read(512)
++        if not chunk:
++            break
++        tail = (tail + chunk)[-2000:]
++        m = re.findall(rb"(\d{1,3})%", chunk)
++        if m:
++            pct = min(int(m[-1]), 100)
++            if pct > last:
++                last = pct
++                step(18 + int(pct * 0.62), "Copying Zenova to your disk")
++    if p.wait() != 0:
++        raise InstallError("copying the system failed: " + tail.decode(errors="replace")[-300:])
++
++
++def efi_state() -> tuple[str, list[str]] | None:
++    if not Path("/sys/firmware/efi").exists() or not shutil.which("efibootmgr"):
++        return None
++    p = run(["efibootmgr"], check=False, quiet=True)
++    if p.returncode != 0:
++        return None
++    order = re.search(r"BootOrder:\s*(\S+)", p.out)
++    return (order.group(1) if order else "",
++            [f"{n} {lbl.strip()}" for n, lbl in re.findall(r"^Boot([0-9A-Fa-f]{4})\*?\s+(.*)$", p.out, re.M)])
++
++
++def release_automounts(disk: str) -> None:
++    p = run(["lsblk", "-nrpo", "PATH,MOUNTPOINT", disk], check=False, quiet=True)
++    for line in p.out.splitlines():
++        parts = line.split(None, 1)
++        if len(parts) == 2:
++            run(["umount", parts[0]], check=False, quiet=True)
++            if mountpoints_of(parts[0]):
++                raise InstallError(f"{parts[0]} is in use ({parts[1]}). Close anything using it and try again.")
++
++
++def mountpoints_of(node: str) -> list[str]:
++    return [m for m in run(["findmnt", "-rn", "-o", "TARGET", "-S", node], check=False, quiet=True).out.split() if m]
++
++
++# ------------------------------------------------------------------ the installer
++class Installer:
++    def __init__(self, a, inv, drive, item):
++        self.a, self.inv, self.drive, self.item = a, inv, drive, item
++        self.target = Path("/target")
++        self.uefi = inv["uefi"]
++        self.disk = drive["path"]
++        self.esp = choose_esp(inv, drive, a.esp)
++        self.node = item.get("node")
++        self.created = False
++        self.efi_before = efi_state()
++        self.report: dict = {"disk": self.disk}
++        self.pre: dict = {}
++
++    # --- before touching anything
++    def preflight(self):
++        it = self.item
++        if not it["eligible"]:
++            raise InstallError(it["reason"] or "That location can't be used.")
++        if self.uefi and not self.esp:
++            raise InstallError("No EFI partition was found. Zenova needs one to start your computer.")
++        if self.drive["live_usb"]:
++            raise InstallError("That is the USB drive Zenova started from.")
++        release_automounts(self.disk)
++        if it["kind"] == "partition":
++            for mp in mountpoints_of(self.node):
++                raise InstallError(f"{self.node} is in use ({mp}).")
++        # remember what must not change
++        table = read_table(self.disk)
++        self.pre["table"] = {p.node: (p.start, p.size, p.type, p.uuid) for p in (table.parts if table else ())
++                             if p.node != self.node}
++        if self.esp:
++            with Mount(self.esp, "/mnt/zenova-esp", "-o", "ro"):
++                self.pre["esp"] = snapshot_tree("/mnt/zenova-esp")
++
++    # --- disk work
++    def make_partition(self):
++        it, disk = self.item, self.disk
++        before = {p.node for p in read_table(disk).parts}
++        t = read_table(disk)
++        ptype = LINUX_GUID if t.label == "gpt" else "83"
++        line = f'start={it["start"]}, size={it["sectors"]}, type={ptype}' + (f', name="{INCOMPLETE}-root"' if t.label == "gpt" else "")
++        run(["sfdisk", "--append", "--wipe", "always", "--wipe-partitions", "always", disk], input=line + "\n")
++        run(["udevadm", "settle"], check=False, quiet=True)
++        run(["partprobe", disk], check=False, quiet=True)
++        run(["udevadm", "settle"], check=False, quiet=True)
++        new = [p for p in read_table(disk).parts if p.node not in before]
++        if len(new) != 1:
++            raise InstallError("could not create the new partition")
++        self.node, self.created = new[0].node, True
++        for _ in range(50):
++            if os.path.exists(self.node):
++                break
++            time.sleep(0.2)
++
++    def format_target(self):
++        node, disk = self.node, self.disk
++        t = read_table(disk)
++        num = re.search(r"(\d+)$", node).group(1)
++        run(["wipefs", "-a", node])
++        run(["mkfs.ext4", "-F", "-L", "Zenova", node])
++        # mark it as a Linux partition (only this one entry changes)
++        run(["sfdisk", "--part-type", disk, num, LINUX_GUID if t.label == "gpt" else "83"], check=False, quiet=True)
++        if t.label == "gpt":
++            run(["sfdisk", "--part-label", disk, num, INCOMPLETE + "-root"], check=False, quiet=True)
++        run(["udevadm", "settle"], check=False, quiet=True)
++
++    def uuid(self, dev):
++        return run(["blkid", "-s", "UUID", "-o", "value", dev], quiet=True).out.strip()
++
++    def mount_target(self):
++        t = self.target
++        t.mkdir(parents=True, exist_ok=True)
++        run(["mount", self.node, t])
++        if self.uefi:
++            (t / "boot/efi").mkdir(parents=True, exist_ok=True)
++            run(["mount", self.esp, t / "boot/efi"])
++
++    def copy_system(self):
++        src = self.a.source or next((p for p in SQUASHFS if os.path.exists(p)), None)
++        if not src:
++            raise InstallError("live filesystem.squashfs not found (start from the Zenova USB).")
++        with Mount(src, "/mnt/zenova-src", "-t", "squashfs", "-o", "ro,loop"):
++            rsync_with_progress(["rsync", "-aHAXx", "--numeric-ids", "--no-inc-recursive", "--info=progress2",
++                                 "/mnt/zenova-src/", f"{self.target}/"])
++
++    def chroot(self, *cmd, input=None, check=True):
++        return run(["chroot", self.target, *cmd], input=input, check=check)
++
++    def bind(self):
++        for src, dst in (("/dev", "dev"), ("/proc", "proc"), ("/sys", "sys"), ("/run", "run")):
++            run(["mount", "--rbind", src, self.target / dst], quiet=True)
++            run(["mount", "--make-rslave", self.target / dst], quiet=True)
++
++    def unbind(self):
++        for d in ("run", "sys", "proc", "dev"):
++            run(["umount", "-R", "-l", self.target / d], check=False, quiet=True)
++
++    def configure(self):
++        t, a = self.target, self.a
++        fstab = ["# /etc/fstab: generated by the Zenova installer",
++                 f"UUID={self.uuid(self.node)} / ext4 defaults,noatime 0 1"]
++        if self.uefi:
++            fstab.append(f"UUID={self.uuid(self.esp)} /boot/efi vfat umask=0077 0 2")
++        (t / "etc/fstab").write_text("\n".join(fstab) + "\n")
++        (t / "etc/hostname").write_text(a.hostname + "\n")
++        (t / "etc/hosts").write_text(f"127.0.0.1 localhost\n127.0.1.1 {a.hostname}\n::1 localhost ip6-localhost\n")
++        zone = t / "usr/share/zoneinfo" / a.timezone
++        if zone.exists():
++            lt = t / "etc/localtime"
++            lt.unlink(missing_ok=True)
++            lt.symlink_to(f"/usr/share/zoneinfo/{a.timezone}")
++            (t / "etc/timezone").write_text(a.timezone + "\n")
++        (t / "etc/default/locale").write_text("LANG=en_US.UTF-8\n")
++        (t / "etc/machine-id").write_text("")
++        dm = t / "var/lib/dbus/machine-id"
++        dm.parent.mkdir(parents=True, exist_ok=True)
++        dm.unlink(missing_ok=True)
++        dm.symlink_to("/etc/machine-id")
++        groups = [g for g in GROUPS if self.chroot("getent", "group", g, check=False).returncode == 0]
++        self.chroot("useradd", "-m", "-s", "/bin/bash", "-G", ",".join(groups), a.user)
++        self.chroot("chpasswd", input=f"{a.user}:{a.password}\n")
++        self.chroot("passwd", "-l", "root", check=False)
++        if a.kernel_args:
++            gd = t / "etc/default/grub.d"
++            gd.mkdir(parents=True, exist_ok=True)
++            (gd / "20-zenova-install.cfg").write_text(f'GRUB_CMDLINE_LINUX_DEFAULT="quiet splash {a.kernel_args}"\n')
++
++    def bootloader(self):
++        t = self.target
++        self.chroot("update-initramfs", "-u", "-k", "all")
++        if self.uefi:
++            owner = t / "boot/efi/EFI/Zenova/.zenova-owner"
++            if (t / "boot/efi/EFI/Zenova").exists() and owner.exists():
++                shutil.rmtree(t / "boot/efi/EFI/Zenova")  # a previous Zenova install of ours
++            self.chroot("/usr/local/sbin/zenova-grub-install", "--target=x86_64-efi", "--efi-directory=/boot/efi",
++                        "--bootloader-id=Zenova", "--recheck")
++            owner.parent.mkdir(parents=True, exist_ok=True)
++            owner.write_text("zenova\n")
++        else:
++            self.chroot("grub-install", "--target=i386-pc", "--recheck", self.disk)
++        self.chroot("update-grub")
++        if not (t / "boot/grub/grub.cfg").exists():
++            raise InstallError("grub.cfg was not generated")
++
++    def cleanup_target(self):
++        """Same clean-up the old installer did, plus removing the installer itself."""
++        t = self.target
++        gdm = t / "etc/gdm3/daemon.conf"
++        if gdm.exists():
++            txt = "\n".join(l for l in gdm.read_text().splitlines()
++                            if l.strip() not in ("AutomaticLoginEnable=True", "AutomaticLogin=zenova"))
++            gdm.write_text(txt + "\n")
++        for rel in ("etc/xdg/autostart/zenova-installer.desktop", "usr/share/applications/zenova-installer.desktop",
++                    "usr/local/bin/zenova-install", "usr/local/sbin/zenova-grub-install"):
++            (t / rel).unlink(missing_ok=True)
++        shutil.rmtree(t / "usr/lib/zenova/installer", ignore_errors=True)
++
++    def finish_labels(self):
++        t = read_table(self.disk)
++        if t and t.label == "gpt":
++            num = re.search(r"(\d+)$", self.node).group(1)
++            run(["sfdisk", "--part-label", self.disk, num, "Zenova"], check=False, quiet=True)
++
++    def cleanup_mounts(self):
++        self.unbind()
++        run(["umount", "-R", "-l", self.target], check=False, quiet=True)
++
++    def restore_efi(self):
++        if self.efi_before is None:
++            return
++        now = efi_state()
++        if now is None:
++            return
++        before_ids = {e.split()[0] for e in self.efi_before[1]}
++        for e in now[1]:
++            if e.split()[0] not in before_ids and "Zenova" in e:
++                run(["efibootmgr", "-b", e.split()[0], "-B"], check=False)
++        if self.efi_before[0]:
++            run(["efibootmgr", "-o", self.efi_before[0]], check=False)
++
++    def rollback_partial(self):
++        log("install failed: restoring the boot order and removing what this run added")
++        self.cleanup_mounts()
++        self.restore_efi()
++        if self.esp:
++            with Mount(self.esp, "/mnt/zenova-esp"):
++                owner = Path("/mnt/zenova-esp/EFI/Zenova/.zenova-owner")
++                if owner.exists() or self.created:
++                    shutil.rmtree("/mnt/zenova-esp/EFI/Zenova", ignore_errors=True)
++        if self.created and self.node:
++            run(["sfdisk", "--delete", self.disk, re.search(r"(\d+)$", self.node).group(1)], check=False)
++
++    def verify(self):
++        t = read_table(self.disk)
++        now = {p.node: (p.start, p.size, p.type, p.uuid) for p in (t.parts if t else ())}
++        res = {"other_partitions_unchanged": all(now.get(n) == v for n, v in self.pre["table"].items())}
++        if self.esp and "esp" in self.pre:
++            with Mount(self.esp, "/mnt/zenova-esp", "-o", "ro"):
++                after = snapshot_tree("/mnt/zenova-esp")
++            res["efi_files_preserved"] = all(after.get(k) == v for k, v in self.pre["esp"].items())
++            res["zenova_loader_present"] = any(k.startswith("EFI/Zenova/") for k in after)
++        res["ok"] = all(v for v in res.values())
++        self.report["checks"] = res
++        if not res["ok"]:
++            raise InstallError("verification FAILED: " + json.dumps(res))
++
++    def run(self):
++        step(2, "Checking your drives")
++        self.preflight()
++        step(6, "Preparing the partition")
++        if self.item["kind"] == "free":
++            self.make_partition()
++        self.format_target()
++        step(14, "Creating the file system")
++        self.mount_target()
++        step(18, "Copying Zenova to your disk")
++        self.copy_system()
++        self.bind()
++        try:
++            step(82, "Setting up your account")
++            self.configure()
++            step(88, "Installing the bootloader")
++            self.bootloader()
++            self.cleanup_target()
++        finally:
++            self.unbind()
++        step(96, "Finishing up")
++        self.finish_labels()
++        self.cleanup_mounts()
++        self.verify()
++        step(100, "Done")
++
++
++# ------------------------------------------------------------------ commands
++def cmd_inventory(a) -> int:
++    print(json.dumps(inventory(), indent=None if a.compact else 2))
++    return 0
++
++
++def cmd_install(a) -> int:
++    global PROGRESS
++    PROGRESS = a.progress
++    if not a.partition and not a.free:
++        raise InstallError("choose --partition or --free")
++    pw = Path(a.password_file).read_text().rstrip("\n") if a.password_file else ""
++    if len(pw) < 8:
++        raise InstallError("password must be at least 8 characters")
++    a.password = pw
++    if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", a.user or "") or a.user == "root":
++        raise InstallError("invalid username")
++    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", a.hostname):
++        raise InstallError("invalid computer name")
++    inv = inventory()
++    drive, item = find_item(inv, partition=a.partition, free=a.free)
++    ident = item["node"] if item["kind"] == "partition" else item["disk"]
++    want = phrase_for(item["kind"], ident)
++    if a.confirm != want:
++        raise InstallError("confirmation phrase did not match; nothing was changed")
++    inst = Installer(a, inv, drive, item)
++    try:
++        inst.run()
++    except Exception:
++        if not a.keep_on_failure:
++            inst.rollback_partial()
++        raise
++    inst.report["result"] = "installed"
++    if a.report:
++        Path(a.report).write_text(json.dumps(inst.report, indent=2))
++    log("Installation complete.")
++    return 0
++
++
++def cmd_rollback(a) -> int:
++    t = read_table(a.disk)
++    stale = [p for p in (t.parts if t else ()) if p.name.startswith(INCOMPLETE)]
++    if not stale:
++        print("No incomplete Zenova install found on", a.disk)
++        return 0
++    if a.confirm != f"DELETE INCOMPLETE {a.disk}":
++        raise InstallError("confirmation phrase did not match; nothing was changed")
++    for p in reversed(stale):
++        run(["sfdisk", "--delete", a.disk, str(p.number)])
++    print("Removed the unfinished Zenova partitions.")
++    return 0
++
++
++def main(argv=None) -> int:
++    ap = argparse.ArgumentParser(prog="zenova-installer-engine")
++    sub = ap.add_subparsers(dest="cmd", required=True)
++    i = sub.add_parser("inventory")
++    i.add_argument("--compact", action="store_true")
++    n = sub.add_parser("install")
++    n.add_argument("--partition")
++    n.add_argument("--free", help="DISK:START_SECTOR:SECTORS")
++    n.add_argument("--esp")
++    n.add_argument("--user")
++    n.add_argument("--password-file")
++    n.add_argument("--hostname", default="zenova")
++    n.add_argument("--timezone", default="UTC")
++    n.add_argument("--source")
++    n.add_argument("--confirm", default="")
++    n.add_argument("--progress", action="store_true")
++    n.add_argument("--report")
++    n.add_argument("--kernel-args", default="")
++    n.add_argument("--keep-on-failure", action="store_true")
++    r = sub.add_parser("rollback")
++    r.add_argument("disk")
++    r.add_argument("--confirm", default="")
++    a = ap.parse_args(argv)
++    if os.geteuid() != 0:
++        print("The installer engine must run as root.", file=sys.stderr)
++        return 2
++    try:
++        return {"inventory": cmd_inventory, "install": cmd_install, "rollback": cmd_rollback}[a.cmd](a)
++    except InstallError as e:
++        log(f"ERROR: {e}")
++        return 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/config/includes.chroot/usr/lib/zenova/installer/logic.py b/config/includes.chroot/usr/lib/zenova/installer/logic.py
+new file mode 100644
+index 0000000..f602754
+--- /dev/null
++++ b/config/includes.chroot/usr/lib/zenova/installer/logic.py
+@@ -0,0 +1,120 @@
++"""Interface-independent pieces of the Zenova installer (unit-tested, no GTK)."""
++from __future__ import annotations
++
++import re
++from pathlib import Path
++
++RESERVED = {"root", "daemon", "bin", "sys", "sync", "games", "man", "lp", "mail", "news", "uucp", "proxy",
++            "www-data", "backup", "list", "irc", "nobody", "sudo", "admin", "zenova", "gdm"}
++USERNAME_RE = re.compile(r"[a-z_][a-z0-9_-]{0,31}")
++FRIENDLY = (
++    ("is in use", "A partition on this drive is in use. Close any open files from it and try again."),
++    ("started from", "That is the USB drive Zenova started from. Choose a drive in your computer."),
++    ("no efi partition", "No EFI partition was found, so Zenova can't make your computer start into it."),
++    ("no longer exists", "The list changed while you were choosing. Go back and pick again."),
++    ("copying the system failed", "Copying files failed. The USB drive may be damaged or the disk may be failing."),
++    ("squashfs not found", "The installer could not find the Zenova files on the USB. Restart from the USB and try again."),
++    ("grub", "Zenova was copied, but the startup loader could not be installed."),
++    ("password must", "That password is too short."),
++)
++
++
++def validate_username(name: str) -> str | None:
++    if not name:
++        return "Enter a username."
++    if not USERNAME_RE.fullmatch(name):
++        return "Use lowercase letters, numbers, - and _. Start with a letter."
++    if name in RESERVED:
++        return "That name is reserved. Choose another."
++    return None
++
++
++def validate_password(pw: str) -> str | None:
++    if len(pw) < 8:
++        return "Use at least 8 characters."
++    if pw.lower() in {"password", "12345678", "qwertyui", "zenova123"}:
++        return "That password is too easy to guess."
++    return None
++
++
++def hostname_for(user: str) -> str:
++    base = re.sub(r"[^a-z0-9-]", "-", user.lower()).strip("-")
++    return (f"{base}-zenova" if base else "zenova")[:63].strip("-") or "zenova"
++
++
++def default_timezone() -> str:
++    try:
++        tz = Path("/etc/timezone").read_text().strip()
++        if tz and Path("/usr/share/zoneinfo", tz).exists():
++            return tz
++    except OSError:
++        pass
++    return "UTC"
++
++
++def parse_progress(line: str) -> tuple[int, str] | None:
++    m = re.match(r"@@PROGRESS (\d{1,3}) (.*)", line.strip())
++    return (min(int(m.group(1)), 100), m.group(2)) if m else None
++
++
++def friendly_error(log_text: str) -> str:
++    low = log_text.lower()
++    for needle, msg in FRIENDLY:
++        if needle in low:
++            return msg
++    return "The installation could not be completed."
++
++
++def human(n: int | None) -> str:
++    if n is None:
++        return "—"
++    for unit, div in (("TB", 1000**4), ("GB", 1000**3), ("MB", 1000**2)):
++        if n >= div:
++            v = n / div
++            return f"{v:.1f} {unit}" if v < 100 else f"{v:.0f} {unit}"
++    return f"{n // 1000} KB"
++
++
++ROLE_TEXT = {"esp": "System (EFI)", "reserved": "Reserved", "recovery": "Recovery", "swap": "Swap",
++             "container": "Extended"}
++FS_TEXT = {"ntfs": "NTFS", "vfat": "FAT32", "exfat": "exFAT", "ext4": "Linux (ext4)", "ext3": "Linux (ext3)",
++           "ext2": "Linux (ext2)", "btrfs": "Linux (btrfs)", "xfs": "Linux (xfs)", "crypto_LUKS": "Encrypted (LUKS)",
++           "BitLocker": "Encrypted (BitLocker)", "swap": "Swap"}
++
++
++def drive_title(drive: dict) -> str:
++    extra = "  ·  USB drive Zenova started from" if drive["live_usb"] else ("  ·  Removable" if drive["removable"] else "")
++    return f"Drive {drive['index']}  —  {drive['model']}  ({human(drive['size'])}){extra}"
++
++
++def item_columns(item: dict) -> tuple[str, str, str, str]:
++    """(name, total size, free space, type) exactly as the list shows them."""
++    if item["kind"] == "free":
++        return ("Unallocated space", human(item["size"]), human(item["size"]), "Unallocated")
++    name = f"Partition {item['number']}"
++    label = item.get("label") or ""
++    if item.get("windows"):
++        label = label or "Windows"
++    if label:
++        name += f": {label}"
++    kind = ROLE_TEXT.get(item["role"]) or FS_TEXT.get(item["fstype"]) or (item["fstype"].upper() if item["fstype"] else "Unknown")
++    if item.get("windows") and item["fstype"] == "ntfs":
++        kind = "NTFS · Windows"
++    return (name, human(item["size"]), human(item.get("free")), kind)
++
++
++def selection_summary(drive: dict, item: dict) -> str:
++    name = item_columns(item)[0]
++    where = f"Drive {drive['index']}"
++    if item["kind"] == "free":
++        return f"Zenova will be installed in the unallocated space on {where}. Nothing else is changed."
++    return (f"Zenova will be installed on {where} {name.split(':')[0]}. This partition will be formatted: "
++            "everything on it will be deleted. Your other partitions are not touched.")
++
++
++def engine_args(item: dict, user: str, password_file: str, phrase: str, timezone: str, report: str | None = None) -> list[str]:
++    where = ["--partition", item["node"]] if item["kind"] == "partition" else \
++        ["--free", f"{item['disk']}:{item['start']}:{item['sectors']}"]
++    args = ["install", *where, "--user", user, "--password-file", password_file, "--hostname", hostname_for(user),
++            "--timezone", timezone, "--confirm", phrase, "--progress"]
++    return args + (["--report", report] if report else [])
+diff --git a/config/includes.chroot/usr/lib/zenova/installer/wizard.py b/config/includes.chroot/usr/lib/zenova/installer/wizard.py
+new file mode 100644
+index 0000000..1f0c3e9
+--- /dev/null
++++ b/config/includes.chroot/usr/lib/zenova/installer/wizard.py
+@@ -0,0 +1,415 @@
++#!/usr/bin/python3
++"""Zenova Setup: a Windows-style installer.
++
++Install now > pick the partition (full ones included) > username and password > install.
++Runs as the normal live user; privileged work is done by engine.py through `sudo -n`.
++"""
++from __future__ import annotations
++
++import json
++import os
++import subprocess
++import sys
++import tempfile
++import threading
++from pathlib import Path
++
++import gi
++
++gi.require_version("Gtk", "4.0")
++gi.require_version("Gdk", "4.0")
++gi.require_version("Pango", "1.0")
++from gi.repository import Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
++
++sys.path.insert(0, str(Path(__file__).parent))
++import engine  # noqa: E402
++import logic  # noqa: E402
++
++ENGINE = str(Path(__file__).with_name("engine.py"))
++COLS = (330, 110, 110, 190)
++
++CSS = """
++window { background: #0b1020; color: #e8edff; }
++.title { font-size: 28px; font-weight: 700; color: #ffffff; }
++.hero { font-size: 44px; font-weight: 800; color: #ffffff; }
++.subtitle { color: #aab6d5; font-size: 15px; }
++.muted { color: #8c99bb; }
++.error { color: #ff8d8d; }
++.warn { color: #ffd479; }
++.colhead { color: #8c99bb; font-weight: 600; font-size: 12px; padding: 6px 10px; }
++.drive { background: #16213d; color: #ffffff; font-weight: 700; padding: 8px 10px; }
++.cell { padding: 9px 10px; }
++.dim { color: #6f7b9d; }
++list { background: #101830; border: 1px solid #293653; border-radius: 10px; }
++row:selected { background: #3b4fb0; }
++row.nopick:selected { background: #5a2f3a; }
++button.primary { background: #5b4bd6; color: #ffffff; border-radius: 9px; padding: 10px 24px; font-weight: 600; }
++button.primary:disabled { background: #2b3358; color: #7f8bb0; }
++button.danger { background: #b3382c; color: #ffffff; border-radius: 9px; padding: 10px 24px; font-weight: 600; }
++button.danger:disabled { background: #3a2b33; color: #8a7b84; }
++button.plain { background: #1c2745; color: #dce4ff; border-radius: 9px; padding: 10px 18px; }
++entry, passwordentry { background: #0f172b; color: #ffffff; border: 1px solid #34436a; border-radius: 8px; padding: 9px; }
++progressbar trough { background: #1c2745; min-height: 10px; border-radius: 6px; }
++progressbar progress { background: #7b6cf6; min-height: 10px; border-radius: 6px; }
++textview, textview text { background: #0f172b; color: #cbd5f5; font-family: monospace; font-size: 12px; }
++"""
++
++
++def lbl(text="", css="", wrap=True, xalign=0.0):
++    w = Gtk.Label(label=text)
++    w.set_wrap(wrap)
++    w.set_xalign(xalign)
++    for c in css.split():
++        w.add_css_class(c)
++    return w
++
++
++def btn(text, css="plain", cb=None):
++    b = Gtk.Button(label=text)
++    for c in css.split():
++        b.add_css_class(c)
++    if cb:
++        b.connect("clicked", cb)
++    return b
++
++
++class Setup(Gtk.Application):
++    def __init__(self):
++        super().__init__(application_id="name.zenova.Setup", flags=Gio.ApplicationFlags.NON_UNIQUE)
++        self.inv = None
++        self.sel = None          # (drive, item)
++        self.installing = False
++        self.log_lines: list[str] = []
++
++    # ------------------------------------------------------------ plumbing
++    def do_activate(self):
++        prov = Gtk.CssProvider()
++        try:
++            prov.load_from_string(CSS)
++        except AttributeError:
++            prov.load_from_data(CSS.encode())
++        disp = Gdk.Display.get_default()
++        if disp:
++            Gtk.StyleContext.add_provider_for_display(disp, prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
++        s = Gtk.Settings.get_default()
++        if s:
++            s.set_property("gtk-application-prefer-dark-theme", True)
++        self.win = Gtk.ApplicationWindow(application=self, title="Zenova Setup")
++        self.win.set_default_size(1000, 680)
++        self.win.set_size_request(860, 600)
++        self.win.connect("close-request", lambda *_: self.installing)
++        self.stack = Gtk.Stack()
++        self.win.set_child(self.stack)
++        for name, build in (("start", self.page_start), ("where", self.page_where), ("account", self.page_account),
++                            ("confirm", self.page_confirm), ("progress", self.page_progress),
++                            ("done", self.page_done), ("failed", self.page_failed)):
++            self.stack.add_named(build(), name)
++        self.stack.set_visible_child_name("start")
++        self.win.present()
++
++    def page(self, title, subtitle=None, hero=False):
++        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
++        outer.set_halign(Gtk.Align.CENTER)
++        outer.set_valign(Gtk.Align.CENTER)
++        outer.set_margin_top(24)
++        outer.set_margin_bottom(24)
++        outer.set_margin_start(24)
++        outer.set_margin_end(24)
++        outer.append(lbl(title, "hero" if hero else "title"))
++        if subtitle:
++            sub = lbl(subtitle, "subtitle")
++            sub.set_margin_top(8)
++            outer.append(sub)
++        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
++        body.set_margin_top(20)
++        outer.append(body)
++        bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
++        bar.set_margin_top(22)
++        bar.set_halign(Gtk.Align.END)
++        outer.append(bar)
++        return outer, body, bar
++
++    def go(self, name):
++        self.stack.set_visible_child_name(name)
++
++    def sudo_engine(self, *args):
++        return ["sudo", "-n", sys.executable, ENGINE, *args]
++
++    # ------------------------------------------------------------ pages
++    def page_start(self):
++        o, body, bar = self.page("Zenova", "Setup")
++        body.set_halign(Gtk.Align.CENTER)
++        b = btn("Install now", "primary", lambda *_: self.open_where())
++        b.set_margin_top(30)
++        b.set_halign(Gtk.Align.CENTER)
++        body.append(b)
++        self.start_note = lbl("", "warn", xalign=0.5)
++        body.append(self.start_note)
++        return o
++
++    def page_where(self):
++        o, body, bar = self.page("Where do you want to install Zenova?")
++        head = Gtk.Box(spacing=0)
++        for text, w in zip(("Name", "Total size", "Free space", "Type"), COLS):
++            h = lbl(text, "colhead")
++            h.set_size_request(w, -1)
++            head.append(h)
++        body.append(head)
++        self.listbox = Gtk.ListBox()
++        self.listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
++        self.listbox.connect("row-selected", self.on_row)
++        sw = Gtk.ScrolledWindow()
++        sw.set_min_content_height(300)
++        sw.set_min_content_width(760)
++        sw.set_child(self.listbox)
++        body.append(sw)
++        self.where_info = lbl("", "muted")
++        self.where_info.set_size_request(760, 52)
++        body.append(self.where_info)
++        self.reading = lbl("", "muted")
++        body.append(self.reading)
++        bar.append(btn("Refresh", "plain", lambda *_: self.refresh()))
++        bar.append(btn("Back", "plain", lambda *_: self.go("start")))
++        self.where_next = btn("Next", "primary", lambda *_: self.go("account"))
++        self.where_next.set_sensitive(False)
++        bar.append(self.where_next)
++        return o
++
++    def page_account(self):
++        o, body, bar = self.page("Create your account", "This is how you will sign in to Zenova.")
++        body.set_size_request(460, -1)
++        self.user_entry = Gtk.Entry()
++        self.user_entry.set_max_length(32)
++        self.pass_entry = Gtk.PasswordEntry()
++        self.pass_entry.set_show_peek_icon(True)
++        body.append(lbl("Username", "muted"))
++        body.append(self.user_entry)
++        body.append(lbl("Password", "muted"))
++        body.append(self.pass_entry)
++        self.acc_err = lbl("", "error")
++        body.append(self.acc_err)
++        for e in (self.user_entry, self.pass_entry):
++            e.connect("changed", lambda *_: self.check_account())
++        bar.append(btn("Back", "plain", lambda *_: self.go("where")))
++        self.acc_next = btn("Next", "primary", lambda *_: self.open_confirm())
++        self.acc_next.set_sensitive(False)
++        bar.append(self.acc_next)
++        return o
++
++    def page_confirm(self):
++        o, body, bar = self.page("Ready to install")
++        body.set_size_request(620, -1)
++        self.confirm_text = lbl("", "subtitle")
++        body.append(self.confirm_text)
++        self.confirm_check = Gtk.CheckButton()
++        self.confirm_check.connect("toggled", lambda *_: self.go_btn.set_sensitive(self.confirm_check.get_active()))
++        body.append(self.confirm_check)
++        bar.append(btn("Back", "plain", lambda *_: self.go("account")))
++        self.go_btn = btn("Install", "primary", lambda *_: self.begin_install())
++        bar.append(self.go_btn)
++        return o
++
++    def page_progress(self):
++        o, body, bar = self.page("Installing Zenova", "Keep this computer plugged in. Do not remove the USB drive.")
++        body.set_size_request(620, -1)
++        self.bar = Gtk.ProgressBar()
++        body.append(self.bar)
++        self.step_lbl = lbl("Starting…", "muted")
++        body.append(self.step_lbl)
++        exp = Gtk.Expander(label="Details")
++        sw = Gtk.ScrolledWindow()
++        sw.set_min_content_height(160)
++        self.log_view = Gtk.TextView()
++        self.log_view.set_editable(False)
++        sw.set_child(self.log_view)
++        exp.set_child(sw)
++        body.append(exp)
++        return o
++
++    def page_done(self):
++        o, body, bar = self.page("Zenova is installed", "Remove the USB drive, then restart.")
++        bar.append(btn("Restart now", "primary", lambda *_: subprocess.Popen(["sudo", "-n", "systemctl", "reboot"])))
++        return o
++
++    def page_failed(self):
++        o, body, bar = self.page("Installation did not finish")
++        body.set_size_request(620, -1)
++        self.fail_lbl = lbl("", "error")
++        body.append(self.fail_lbl)
++        body.append(lbl("The partition you chose may already have been formatted. Nothing else was changed.", "muted"))
++        exp = Gtk.Expander(label="Details")
++        sw = Gtk.ScrolledWindow()
++        sw.set_min_content_height(150)
++        self.fail_log = Gtk.TextView()
++        self.fail_log.set_editable(False)
++        sw.set_child(self.fail_log)
++        exp.set_child(sw)
++        body.append(exp)
++        bar.append(btn("Try again", "plain", lambda *_: self.open_where()))
++        bar.append(btn("Quit", "plain", lambda *_: self.quit()))
++        return o
++
++    # ------------------------------------------------------------ choose partition
++    def open_where(self):
++        self.go("where")
++        self.refresh()
++
++    def refresh(self):
++        self.reading.set_text("Reading your drives…")
++        self.where_next.set_sensitive(False)
++        self.sel = None
++        threading.Thread(target=self._read_inventory, daemon=True).start()
++
++    def _read_inventory(self):
++        try:
++            p = subprocess.run(self.sudo_engine("inventory", "--compact"), capture_output=True, text=True, timeout=180)
++            if p.returncode != 0:
++                raise RuntimeError((p.stderr or p.stdout).strip()[-300:] or "could not read the drives")
++            inv = json.loads(p.stdout)
++            GLib.idle_add(self.fill_list, inv, None)
++        except Exception as e:  # noqa: BLE001
++            GLib.idle_add(self.fill_list, None, str(e))
++
++    def clear_list(self):
++        try:
++            self.listbox.remove_all()
++        except AttributeError:
++            while (r := self.listbox.get_row_at_index(0)) is not None:
++                self.listbox.remove(r)
++
++    def fill_list(self, inv, err):
++        self.clear_list()
++        if err:
++            self.reading.set_text("Could not read the drives: " + err)
++            return False
++        self.inv = inv
++        self.reading.set_text("" if inv["drives"] else "No drives were found.")
++        if inv["ram"] and inv["ram"] < 2 * 1024**3:
++            self.reading.set_text("This computer has less than 2 GB of memory. Zenova may run slowly.")
++        for d in inv["drives"]:
++            row = Gtk.ListBoxRow()
++            row.set_selectable(False)
++            row.set_activatable(False)
++            row.set_child(lbl(logic.drive_title(d), "drive"))
++            self.listbox.append(row)
++            for it in d["items"]:
++                row = Gtk.ListBoxRow()
++                row.zdata = (d, it)
++                box = Gtk.Box(spacing=0)
++                for text, w in zip(logic.item_columns(it), COLS):
++                    c = lbl(text, "cell" + ("" if it["eligible"] else " dim"), wrap=False)
++                    c.set_size_request(w, -1)
++                    c.set_ellipsize(Pango.EllipsizeMode.END)
++                    box.append(c)
++                row.set_child(box)
++                if not it["eligible"]:
++                    row.add_css_class("nopick")
++                self.listbox.append(row)
++        self.where_info.set_text("Select the partition to install on. Partitions that are full are listed too.")
++        return False
++
++    def on_row(self, _lb, row):
++        if row is None or not hasattr(row, "zdata"):
++            self.sel = None
++            self.where_next.set_sensitive(False)
++            return
++        d, it = row.zdata
++        self.sel = (d, it)
++        if it["eligible"]:
++            self.where_info.set_text(logic.selection_summary(d, it))
++        else:
++            self.where_info.set_text("Can't install here: " + it["reason"])
++        self.where_next.set_sensitive(bool(it["eligible"]))
++
++    # ------------------------------------------------------------ account / confirm
++    def check_account(self):
++        u, p = self.user_entry.get_text(), self.pass_entry.get_text()
++        err = (logic.validate_username(u) if u else None) or (logic.validate_password(p) if p else None)
++        self.acc_err.set_text(err or "")
++        self.acc_next.set_sensitive(bool(u and p) and err is None)
++
++    def open_confirm(self):
++        d, it = self.sel
++        self.confirm_text.set_text(logic.selection_summary(d, it))
++        destructive = it["kind"] == "partition"
++        self.confirm_check.set_visible(destructive)
++        self.confirm_check.set_active(False)
++        if destructive:
++            self.confirm_check.set_label("I understand that everything on this partition will be deleted.")
++        self.go_btn.set_label("Format and install" if destructive else "Install")
++        for c in ("danger", "primary"):
++            self.go_btn.remove_css_class(c)
++        self.go_btn.add_css_class("danger" if destructive else "primary")
++        self.go_btn.set_sensitive(not destructive)
++        self.go("confirm")
++
++    # ------------------------------------------------------------ install
++    def begin_install(self):
++        d, it = self.sel
++        ident = it["node"] if it["kind"] == "partition" else it["disk"]
++        phrase = engine.phrase_for(it["kind"], ident)
++        runtime = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
++        fd, pf = tempfile.mkstemp(prefix="zenova-pw-", dir=runtime)
++        os.write(fd, (self.pass_entry.get_text() + "\n").encode())
++        os.close(fd)
++        os.chmod(pf, 0o600)
++        args = logic.engine_args(it, self.user_entry.get_text(), pf, phrase, logic.default_timezone())
++        self.installing = True
++        self.log_lines = []
++        self.bar.set_fraction(0)
++        self.go("progress")
++        threading.Thread(target=self.worker, args=(self.sudo_engine(*args), pf), daemon=True).start()
++
++    def worker(self, cmd, pf):
++        rc = 1
++        try:
++            p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
++            for line in p.stdout:
++                prog = logic.parse_progress(line)
++                if prog:
++                    GLib.idle_add(self.on_progress, *prog)
++                else:
++                    self.log_lines.append(line.rstrip())
++                    GLib.idle_add(self.on_log, line)
++            rc = p.wait()
++        except Exception as e:  # noqa: BLE001
++            self.log_lines.append(f"could not start the installer: {e}")
++        finally:
++            try:
++                os.unlink(pf)
++            except OSError:
++                pass
++        GLib.idle_add(self.on_done, rc)
++
++    def on_progress(self, pct, text):
++        self.bar.set_fraction(pct / 100)
++        self.step_lbl.set_text(text)
++        return False
++
++    def on_log(self, line):
++        buf = self.log_view.get_buffer()
++        buf.insert(buf.get_end_iter(), line)
++        return False
++
++    def on_done(self, rc):
++        self.installing = False
++        if rc == 0:
++            self.go("done")
++        else:
++            text = "\n".join(self.log_lines)
++            self.fail_lbl.set_text(logic.friendly_error(text))
++            self.fail_log.get_buffer().set_text(text[-6000:])
++            self.go("failed")
++        return False
++
++
++def main():
++    if os.geteuid() == 0:
++        print("Run Zenova Setup as the normal user; it asks for administrator access itself.", file=sys.stderr)
++    if subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode != 0:
++        print("Administrator access is not available in this session.", file=sys.stderr)
++    return Setup().run(None)
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/config/includes.chroot/usr/local/bin/zenova-install b/config/includes.chroot/usr/local/bin/zenova-install
+index 5fa4fe1..c124ddf 100755
+--- a/config/includes.chroot/usr/local/bin/zenova-install
++++ b/config/includes.chroot/usr/local/bin/zenova-install
+@@ -1,8 +1,3 @@
+ #!/bin/sh
+-# Start the installer as root inside the live desktop session.
+-# xhost lets root open the window ("no authorization protocol" error), and the
+-# session bus address is passed through ("Session DBus not running" error).
+-xhost +si:localuser:root >/dev/null 2>&1
+-exec sudo -n env DISPLAY="${DISPLAY:-:0}" XAUTHORITY="$XAUTHORITY" \
+-  XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+-  QT_QPA_PLATFORM=xcb calamares -d
++# Zenova Setup (Windows-style installer). Runs as the live user; the engine gets root through `sudo -n`.
++exec python3 /usr/lib/zenova/installer/wizard.py "$@"
+diff --git a/config/includes.chroot/usr/local/sbin/zenova-grub-install b/config/includes.chroot/usr/local/sbin/zenova-grub-install
+index 7d3209c..6f95f9c 100755
+--- a/config/includes.chroot/usr/local/sbin/zenova-grub-install
++++ b/config/includes.chroot/usr/local/sbin/zenova-grub-install
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env bash
+ # Install signed Debian GRUB into Debian's required vendor directory and brand only the
+-# newly-created firmware entry as Zenova. Used by Calamares inside the target.
++# newly-created firmware entry as Zenova. Used by the Zenova installer engine inside the target.
+ set -Eeuo pipefail
+ 
+ real_grub="${ZENOVA_GRUB_INSTALL_BIN:-/usr/sbin/grub-install}"
+diff --git a/config/package-lists/zenova-desktop.list.chroot b/config/package-lists/zenova-desktop.list.chroot
+index 375d1c9..72f0a62 100644
+--- a/config/package-lists/zenova-desktop.list.chroot
++++ b/config/package-lists/zenova-desktop.list.chroot
+@@ -36,7 +36,6 @@ git
+ unzip
+ dconf-cli
+ libglib2.0-bin
+-calamares
+ rsync
+ squashfs-tools
+ parted
+diff --git a/docs/ARCHITECTURE.md b/docs/ARCHITECTURE.md
+index 22d3897..563e225 100644
+--- a/docs/ARCHITECTURE.md
++++ b/docs/ARCHITECTURE.md
+@@ -54,7 +54,7 @@ GNOME does not provide a universal macOS-style global application menu for every
+ ## Base platform
+ 
+ - Debian 13 (Trixie), amd64.
+-- systemd, live-build, Calamares and GRUB.
++- systemd, live-build and GRUB.
+ - Wayland session on GNOME/Mutter; XWayland for legacy applications.
+ - APT and Flatpak for applications; fwupd for supported firmware.
+ - Btrfs is the intended installed root filesystem for snapshot-backed updates; installer and rollback support remain release blockers until tested.
+@@ -70,20 +70,7 @@ GNOME does not provide a universal macOS-style global application menu for every
+ 
+ ## Installer safety boundary
+ 
+-Calamares is the installed-system deployment engine. The normal live-session
+-path is the Zenova guided disk picker, privileged partition helper and custom
+-Calamares job. The helper is **not read-only**: after explicit confirmation it
+-revalidates the selected GPT disk, free extent, EFI partition and existing
+-partition metadata; creates one new partition wholly inside the selected free
+-extent; formats only that new partition as ext4; and writes a plan consumed by
+-Calamares. The existing FAT EFI System Partition is reused at `/boot/efi`
+-without formatting. Automatic Windows resizing is not implemented.
+-
+-The **Advanced partitioning** action opens a separate Calamares configuration
+-that exposes the manual partition editor. The guided helper and its tests are
+-present in source, but the first ISO and QEMU install flow have not yet been
+-accepted. No physical-disk installation is permitted until that acceptance
+-passes.
++Zenova Setup (`usr/lib/zenova/installer/`) is the installer. `wizard.py` (GTK4, runs as the live user) shows the drives; `engine.py` (runs as root through `sudo -n`) does the work. The engine formats **only** the chosen partition as ext4 (or creates one in unallocated space), copies the live filesystem, creates the account, installs signed GRUB through `zenova-grub-install` into `EFI/Zenova` of the existing EFI partition (never formatted, never the removable fallback), then verifies that every other partition entry and every pre-existing EFI file is unchanged. Automatic Windows resizing is not implemented. No physical-disk installation is permitted until QEMU acceptance passes.
+ 
+ ## Current known gaps
+ 
+diff --git a/docs/INSTALLER_SPEC.md b/docs/INSTALLER_SPEC.md
+index 1f227ba..f8d3473 100644
+--- a/docs/INSTALLER_SPEC.md
++++ b/docs/INSTALLER_SPEC.md
+@@ -2,23 +2,7 @@
+ 
+ ## Current branch implementation
+ 
+-The normal live-session installer is the Zenova guided disk picker. It lists
+-disks, displays existing partitions as read-only segments and exposes
+-unallocated extents as selectable **Free space** areas. The guided automatic
+-path is restricted to a GPT disk with exactly one existing FAT EFI System
+-Partition, no mounted partitions, and a selected free extent of at least
+-20 GiB.
+-
+-After explicit confirmation, the privileged helper re-discovers and
+-revalidates the disk, partition table, selected free extent, existing
+-partition metadata and EFI capacity. It creates one new Linux partition
+-entirely inside the selected free extent, formats only that new partition as
+-ext4, preserves the existing EFI partition, and writes a plan for the custom
+-Calamares job.
+-
+-The **Advanced partitioning** button launches a separate Calamares
+-configuration with the manual partition editor. Manual partitioning is not
+-the normal guided flow.
++The live-session installer is Zenova Setup, a Windows-style wizard. It lists every drive with its partitions and unallocated space, including partitions with no free space left. A partition can be chosen when it is at least 20 GB, is not the EFI/reserved/swap partition, is not on the USB Zenova started from, and the computer has an EFI partition to hold the boot files. Choosing a partition formats it as ext4 after an explicit confirmation; choosing unallocated space creates a new partition there. The account page asks only for a username and a password.
+ 
+ **Evidence:** the guided picker, storage helper, Calamares custom job and
+ configuration are **IN SOURCE**. GitLab CI reported 74 static installer
+diff --git a/docs/ZENOVA-SETUP-INSTALLER.md b/docs/ZENOVA-SETUP-INSTALLER.md
+new file mode 100644
+index 0000000..8abe140
+--- /dev/null
++++ b/docs/ZENOVA-SETUP-INSTALLER.md
+@@ -0,0 +1,24 @@
++# Zenova Setup (installer)
++
++Replaces Calamares. Windows-style flow:
++
++1. **Install now**
++2. **Where do you want to install Zenova?** — every drive, every partition (name, total size, free space, type), plus unallocated space. Full partitions are listed and selectable.
++3. **Create your account** — username and password only.
++4. **Ready to install** — states what will be formatted; tick the box to continue.
++5. **Installing** (progress) → **Restart**.
++
++## What it will and won't do
++- Formats only the partition you choose (ext4, label Zenova) and marks that one entry as a Linux partition.
++- Never formats the EFI partition; adds only `EFI/Zenova`; never writes `EFI/BOOT/BOOTX64.EFI`.
++- Refuses: the USB it booted from, EFI/reserved/swap partitions, partitions under 20 GB, mounted partitions.
++- After installing it checks that all other partition entries and all pre-existing EFI files are unchanged; otherwise it reports failure.
++- If it fails it restores the UEFI boot order and removes only what it added. A partition that was already formatted stays formatted.
++- Not implemented: resizing Windows, language/keyboard/time-zone pages (en_US, set the time zone on first start), disk encryption, BIOS install on GPT disks.
++
++## Layout
++`wizard.py` (GTK4, user) · `engine.py` (root, via `sudo -n`) · `logic.py` (shared, tested)
++
++## Testing (no disk is touched)
++`python3 -m unittest tests.test_zenova_installer` and `bash scripts/validate-installer.sh`.
++The real test is a QEMU run on a virtual disk with a Windows-like layout; the old QEMU acceptance fixtures in `tests/qemu-acceptance/` still drive Calamares and must be ported before they can run.
+diff --git a/scripts/validate-desktop.sh b/scripts/validate-desktop.sh
+index 34dce34..18eeea8 100644
+--- a/scripts/validate-desktop.sh
++++ b/scripts/validate-desktop.sh
+@@ -9,7 +9,7 @@ icon_installer="$root/config/includes.chroot/usr/local/bin/zenova-install-icon-t
+ hook="$root/config/hooks/normal/010-enable-gdm.hook.chroot"
+ 
+ [[ -s "$packages" && -s "$dconf" && -s "$profile" && -s "$wallpaper" && -s "$icon_installer" && -s "$hook" ]]
+-for package in gnome-shell gnome-session mutter gdm3 gnome-control-center nautilus gnome-software gnome-software-plugin-flatpak gnome-shell-extension-blur-my-shell gnome-shell-extension-appindicator fonts-inter adwaita-icon-theme calamares unzip dconf-cli libglib2.0-bin; do
++for package in gnome-shell gnome-session mutter gdm3 gnome-control-center nautilus gnome-software gnome-software-plugin-flatpak gnome-shell-extension-blur-my-shell gnome-shell-extension-appindicator fonts-inter adwaita-icon-theme python3-gi gir1.2-gtk-4.0 unzip dconf-cli libglib2.0-bin; do
+   grep -qx "$package" "$packages" || { echo "Missing GNOME desktop package: $package" >&2; exit 1; }
+ done
+ 
+@@ -70,12 +70,6 @@ python3 - "$root" <<'PY'
+ import pathlib, sys, xml.etree.ElementTree as ET, yaml
+ root = pathlib.Path(sys.argv[1])
+ for rel in (
+-    "config/includes.chroot/etc/calamares/settings.conf",
+-    "config/includes.chroot/etc/calamares/branding/zenova/branding.desc",
+-    "config/includes.chroot/etc/calamares/modules/bootloader.conf",
+-    "config/includes.chroot/etc/calamares/modules/mount.conf",
+-    "config/includes.chroot/etc/calamares/modules/partition.conf",
+-    "config/includes.chroot/etc/calamares/modules/unpackfs.conf",
+ ):
+     yaml.safe_load((root / rel).read_text())
+ for rel in (
+@@ -85,7 +79,7 @@ for rel in (
+     "config/includes.chroot/usr/share/backgrounds/zenova-night.svg",
+ ):
+     ET.parse(root / rel)
+-print("GNOME desktop foundation and Calamares configuration syntax: OK")
++print("GNOME desktop foundation configuration syntax: OK")
+ PY
+ 
+ if grep -RIlE 'labwc|waybar|wofi|thunar|tuigreet|swaybg|swaylock' "$root/config/includes.chroot/etc/skel" "$root/config/includes.chroot/usr/local/bin" 2>/dev/null | grep -q .; then
+diff --git a/scripts/validate-installer.sh b/scripts/validate-installer.sh
+old mode 100644
+new mode 100755
+index acb0a40..536964b
+--- a/scripts/validate-installer.sh
++++ b/scripts/validate-installer.sh
+@@ -1,19 +1,17 @@
+ #!/usr/bin/env bash
+-# The installer is stock Calamares; check the files it needs are present and valid.
++# Zenova Setup (own installer, no Calamares): files, syntax, unit tests of the partition rules.
+ set -Eeuo pipefail
+ cd "$(dirname "${BASH_SOURCE[0]}")/.."
+-python3 - <<'PY'
+-from pathlib import Path
+-import yaml
+-root = Path("config/includes.chroot")
+-cal = root / "etc/calamares"
+-for path in [*cal.rglob("*.conf"), cal / "branding/zenova/branding.desc"]:
+-    assert isinstance(yaml.safe_load(path.read_text()), dict), f"bad YAML: {path}"
+-brand = yaml.safe_load((cal / "branding/zenova/branding.desc").read_text())
+-for name in [*brand["images"].values(), *brand["slideshow"]]:
+-    assert (cal / "branding/zenova" / name).is_file(), f"missing branding file {name}"
+-steps = yaml.safe_load((cal / "settings.conf").read_text())["sequence"]
+-assert "partition" in steps[0]["show"] and "partition" in steps[1]["exec"]
+-assert (root / "usr/local/bin/zenova-install").stat().st_mode & 0o111
+-print("Installer checks passed.")
+-PY
++inst=config/includes.chroot/usr/lib/zenova/installer
++for f in engine.py logic.py wizard.py; do
++  [[ -s "$inst/$f" ]] || { echo "missing $inst/$f" >&2; exit 1; }
++  python3 -m py_compile "$inst/$f"
++done
++sh -n config/includes.chroot/usr/local/bin/zenova-install
++[[ -x config/includes.chroot/usr/local/bin/zenova-install ]] || { echo "zenova-install must be executable" >&2; exit 1; }
++[[ -x config/includes.chroot/usr/local/sbin/zenova-grub-install ]] || { echo "zenova-grub-install must be executable" >&2; exit 1; }
++! grep -qx calamares config/package-lists/*.chroot || { echo "calamares must not be in the package lists" >&2; exit 1; }
++[[ ! -e config/includes.chroot/etc/calamares ]] || { echo "stale Calamares configuration present" >&2; exit 1; }
++find "$inst" -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true
++python3 -m unittest tests.test_zenova_installer
++echo "Installer checks passed."
+diff --git a/tests/test_test2_install_update.py b/tests/test_test2_install_update.py
+index 17002f3..d99a4dd 100644
+--- a/tests/test_test2_install_update.py
++++ b/tests/test_test2_install_update.py
+@@ -37,26 +37,25 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
+ 
+     def test_live_image_contains_signed_uefi_boot_stack(self):
+         packages = self.read("config/package-lists/zenova-desktop.list.chroot")
+-        for package in ("calamares", "grub-efi-amd64", "grub-efi-amd64-bin",
++        for package in ("python3-gi", "gir1.2-gtk-4.0", "grub-efi-amd64", "grub-efi-amd64-bin",
+                         "grub-efi-amd64-signed", "shim-signed", "efibootmgr", "os-prober"):
+             with self.subTest(package=package):
+                 self.assertIn(f"\n{package}\n", f"\n{packages}\n")
+ 
+-    def test_calamares_mounts_target_virtual_filesystems_and_efivars(self):
+-        mount = self.read("config/includes.chroot/etc/calamares/modules/mount.conf")
+-        for mountpoint in ("/proc", "/sys", "/dev", "/dev/pts", "/run", "/run/udev",
+-                           "/sys/firmware/efi/efivars"):
+-            with self.subTest(mountpoint=mountpoint):
+-                self.assertIn(f"mountPoint: {mountpoint}", mount)
+-        self.assertEqual(mount.count("efi: true"), 1)
++    def test_installer_mounts_target_virtual_filesystems_and_efivars(self):
++        engine = self.read("config/includes.chroot/usr/lib/zenova/installer/engine.py")
++        for pair in ('("/dev", "dev")', '("/proc", "proc")', '("/sys", "sys")', '("/run", "run")'):
++            with self.subTest(pair=pair):
++                self.assertIn(pair, engine)
++        self.assertIn("--rbind", engine)  # recursive bind also brings /sys/firmware/efi/efivars
++        self.assertIn('t / "boot/efi"', engine)
+ 
+     def test_secure_boot_grub_uses_zenova_fw_path_before_debian_fallback(self):
+-        grub = self.read("config/includes.chroot/etc/calamares/modules/bootloader.conf")
++        engine = self.read("config/includes.chroot/usr/lib/zenova/installer/engine.py")
+         wrapper = self.read("config/includes.chroot/usr/local/sbin/zenova-grub-install")
+-        self.assertIn('efiBootLoader: "grub"', grub)
+-        self.assertIn('grubInstall: "/usr/local/sbin/zenova-grub-install"', grub)
+-        self.assertIn('efiBootloaderId: "Zenova"', grub)
+-        self.assertIn("installEFIFallback: false", grub)
++        self.assertIn("/usr/local/sbin/zenova-grub-install", engine)
++        self.assertIn("--bootloader-id=Zenova", engine)
++        self.assertNotIn("EFI/BOOT/BOOTX64.EFI", engine)  # never writes the removable fallback
+         self.assertIn("--uefi-secure-boot", wrapper)
+         self.assertIn("EFI/Zenova", wrapper)
+         self.assertIn("EFI/Zenova/grub.cfg", wrapper)
+diff --git a/tests/test_zenova_installer.py b/tests/test_zenova_installer.py
+new file mode 100644
+index 0000000..1f4450d
+--- /dev/null
++++ b/tests/test_zenova_installer.py
+@@ -0,0 +1,268 @@
++"""Tests for Zenova Setup (the installer that replaced Calamares). No disks are touched."""
++import importlib.util
++import json
++import sys
++import types
++import unittest
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++INST = ROOT / "config/includes.chroot/usr/lib/zenova/installer"
++
++
++def load(name):
++    spec = importlib.util.spec_from_file_location(name, INST / f"{name}.py")
++    mod = importlib.util.module_from_spec(spec)
++    sys.modules[name] = mod
++    spec.loader.exec_module(mod)
++    return mod
++
++
++engine = load("engine")
++logic = load("logic")
++GB = 1000**3
++SEC = 512
++
++
++def fake_laptop():
++    """One 256 GB disk, Windows layout, two big FULL partitions (the case from the spec)."""
++    def sect(gb):
++        return gb * GB // SEC
++    parts = [
++        {"node": "/dev/nvme0n1p1", "start": 2048, "size": sect(0.26), "type": engine.ESP_GUID},
++        {"node": "/dev/nvme0n1p2", "start": 2048 + sect(0.26) + 2048, "size": sect(0.016), "type": engine.MSR_GUID},
++        {"node": "/dev/nvme0n1p3", "start": 1050624, "size": sect(120), "type": engine.BASIC_GUID},
++    ]
++    parts.append({"node": "/dev/nvme0n1p4", "start": parts[2]["start"] + parts[2]["size"], "size": sect(100),
++                  "type": engine.BASIC_GUID})
++    total = sect(256)
++    table = engine.parse_table(json.dumps({"partitiontable": {
++        "label": "gpt", "device": "/dev/nvme0n1", "firstlba": 34, "lastlba": total - 34,
++        "sectorsize": SEC, "partitions": parts}}))
++    lsblk = [{"name": "/dev/nvme0n1", "type": "disk", "size": str(256 * GB), "rm": False, "model": "WD SN570",
++              "children": [
++                  {"name": "/dev/nvme0n1p1", "fstype": "vfat", "label": "SYSTEM", "mountpoints": [None]},
++                  {"name": "/dev/nvme0n1p2", "fstype": None, "label": None, "mountpoints": [None]},
++                  {"name": "/dev/nvme0n1p3", "fstype": "ntfs", "label": "Windows", "mountpoints": [None]},
++                  {"name": "/dev/nvme0n1p4", "fstype": "ntfs", "label": "Data", "mountpoints": [None]}]}]
++    return table, lsblk
++
++
++def usage(node, fstype, mps):
++    return {"/dev/nvme0n1p1": {"total": 260 * 10**6, "free": 180 * 10**6, "windows": False},
++            "/dev/nvme0n1p3": {"total": 120 * GB, "free": 0, "windows": True},      # completely full
++            "/dev/nvme0n1p4": {"total": 100 * GB, "free": 0, "windows": False}}.get(node)
++
++
++class InventoryTests(unittest.TestCase):
++    def setUp(self):
++        self.saved = {k: getattr(engine, k) for k in ("lsblk", "read_table", "usage_of", "live_medium_disk", "disk_sectors")}
++        table, lsblk = fake_laptop()
++        engine.lsblk = lambda: lsblk
++        engine.read_table = lambda dev: table
++        engine.usage_of = usage
++        engine.live_medium_disk = lambda: None
++        engine.disk_sectors = lambda dev: 256 * GB // SEC
++        self.inv = engine.inventory(uefi=True)
++
++    def tearDown(self):
++        for k, v in self.saved.items():
++            setattr(engine, k, v)
++
++    def items(self):
++        return {i.get("node"): i for i in self.inv["drives"][0]["items"] if i["kind"] == "partition"}
++
++    def test_every_partition_is_listed_even_when_full(self):
++        items = self.items()
++        self.assertEqual(sorted(items), ["/dev/nvme0n1p1", "/dev/nvme0n1p2", "/dev/nvme0n1p3", "/dev/nvme0n1p4"])
++        self.assertEqual(items["/dev/nvme0n1p3"]["free"], 0)
++        self.assertEqual(items["/dev/nvme0n1p4"]["free"], 0)
++
++    def test_full_partitions_can_be_chosen(self):
++        items = self.items()
++        for node in ("/dev/nvme0n1p3", "/dev/nvme0n1p4"):
++            self.assertTrue(items[node]["eligible"], node)
++
++    def test_efi_and_reserved_partitions_cannot_be_chosen(self):
++        items = self.items()
++        self.assertFalse(items["/dev/nvme0n1p1"]["eligible"])
++        self.assertFalse(items["/dev/nvme0n1p2"]["eligible"])
++        self.assertIn("EFI", items["/dev/nvme0n1p1"]["reason"])
++
++    def test_windows_partition_is_recognised(self):
++        self.assertTrue(self.items()["/dev/nvme0n1p3"]["windows"])
++        self.assertFalse(self.items()["/dev/nvme0n1p4"]["windows"])
++
++    def test_tiny_gaps_are_not_listed_as_unallocated(self):
++        self.assertFalse([i for i in self.inv["drives"][0]["items"] if i["kind"] == "free" and i["size"] < 10**9])
++
++    def test_the_usb_zenova_started_from_is_never_selectable(self):
++        engine.live_medium_disk = lambda: "/dev/nvme0n1"
++        inv = engine.inventory(uefi=True)
++        self.assertTrue(inv["drives"][0]["live_usb"])
++        self.assertFalse(any(i["eligible"] for i in inv["drives"][0]["items"]))
++
++    def test_find_item_rejects_stale_choices(self):
++        with self.assertRaises(engine.InstallError):
++            engine.find_item(self.inv, partition="/dev/nvme0n1p9")
++        d, it = engine.find_item(self.inv, partition="/dev/nvme0n1p3")
++        self.assertEqual(engine.choose_esp(self.inv, d, None), "/dev/nvme0n1p1")
++
++
++class RuleTests(unittest.TestCase):
++    base = dict(role="data", size_bytes=120 * GB, mounted_other=False, on_live_disk=False, uefi=True,
++                esp_ok=True, esp_reason="", table_label="gpt", fstype="ntfs")
++
++    def elig(self, **kw):
++        return engine.partition_eligibility(**{**self.base, **kw})
++
++    def test_normal_partition_ok(self):
++        self.assertEqual(self.elig(), (True, ""))
++
++    def test_rejections(self):
++        for kw in ({"role": "esp"}, {"role": "reserved"}, {"role": "swap"}, {"size_bytes": 10 * GB},
++                   {"on_live_disk": True}, {"esp_ok": False, "esp_reason": "no efi"},
++                   {"uefi": False, "table_label": "gpt"}):
++            with self.subTest(kw=kw):
++                self.assertFalse(self.elig(**kw)[0])
++
++    def test_free_space_rules(self):
++        ok = dict(size_bytes=50 * GB, uefi=True, esp_ok=True, esp_reason="", table_label="gpt", primaries=3)
++        self.assertTrue(engine.free_eligibility(**ok)[0])
++        self.assertFalse(engine.free_eligibility(**{**ok, "size_bytes": 5 * GB})[0])
++        self.assertFalse(engine.free_eligibility(**{**ok, "table_label": "dos"})[0])
++        self.assertFalse(engine.free_eligibility(**{**ok, "uefi": False, "table_label": "dos", "primaries": 4})[0])
++
++    def test_confirmation_phrases(self):
++        self.assertEqual(engine.phrase_for("partition", "/dev/sda3"), "FORMAT /dev/sda3")
++        self.assertEqual(engine.phrase_for("free", "/dev/sda"), "CREATE ON /dev/sda")
++
++
++class SafetyTests(unittest.TestCase):
++    def test_wrong_phrase_stops_before_anything_is_touched(self):
++        table, lsblk = fake_laptop()
++        saved = {k: getattr(engine, k) for k in ("inventory", "Installer")}
++        engine.inventory = lambda: {"uefi": True, "ram": 0, "drives": [{"index": 0, "path": "/dev/nvme0n1", "live_usb": False,
++            "items": [{"kind": "partition", "node": "/dev/nvme0n1p3", "eligible": True, "reason": "", "role": "data"}]}]}
++        engine.Installer = lambda *a, **k: (_ for _ in ()).throw(AssertionError("must not start"))
++        pw = Path("/tmp/zenova-test-pw")
++        pw.write_text("correct-horse-9\n")
++        try:
++            args = types.SimpleNamespace(partition="/dev/nvme0n1p3", free=None, user="tife", password_file=str(pw),
++                                         hostname="tife-zenova", confirm="yes", progress=False, esp=None, source=None,
++                                         timezone="UTC", report=None, kernel_args="", keep_on_failure=False)
++            with self.assertRaisesRegex(engine.InstallError, "confirmation"):
++                engine.cmd_install(args)
++        finally:
++            for k, v in saved.items():
++                setattr(engine, k, v)
++            pw.unlink(missing_ok=True)
++
++    def test_installer_never_formats_the_efi_partition(self):
++        src = (INST / "engine.py").read_text()
++        self.assertNotIn("mkfs.fat", src)
++        self.assertNotIn("mkfs.vfat", src)
++        self.assertEqual(src.count('"mkfs.ext4"'), 1)
++        self.assertIn('run(["wipefs", "-a", node])', src)
++
++    def test_preflight_refuses_ineligible_target(self):
++        a = types.SimpleNamespace(esp=None, source=None)
++        inv = {"uefi": True, "drives": []}
++        drive = {"path": "/dev/sda", "live_usb": False}
++        item = {"kind": "partition", "node": "/dev/sda1", "eligible": False, "reason": "EFI system partition."}
++        inst = engine.Installer.__new__(engine.Installer)
++        inst.a, inst.inv, inst.drive, inst.item = a, inv, drive, item
++        inst.uefi, inst.disk, inst.esp, inst.node, inst.pre = True, "/dev/sda", "/dev/sda1", "/dev/sda1", {}
++        with self.assertRaisesRegex(engine.InstallError, "EFI system partition"):
++            inst.preflight()
++
++    def test_target_is_cleaned_like_the_old_installer(self):
++        src = (INST / "engine.py").read_text()
++        for needle in ("AutomaticLoginEnable=True", "AutomaticLogin=zenova", "zenova-installer.desktop",
++                       "usr/local/bin/zenova-install", "usr/lib/zenova/installer"):
++            self.assertIn(needle, src)
++
++
++class LogicTests(unittest.TestCase):
++    def test_account_rules(self):
++        self.assertIsNone(logic.validate_username("tife"))
++        for bad in ("", "Tife", "1a", "root", "zenova", "a b"):
++            self.assertIsNotNone(logic.validate_username(bad), bad)
++        self.assertIsNone(logic.validate_password("correct-horse-9"))
++        self.assertIsNotNone(logic.validate_password("short"))
++        self.assertEqual(logic.hostname_for("tife"), "tife-zenova")
++
++    def test_list_columns_match_the_windows_layout(self):
++        table, lsblk = fake_laptop()
++        saved = {k: getattr(engine, k) for k in ("lsblk", "read_table", "usage_of", "live_medium_disk", "disk_sectors")}
++        engine.lsblk, engine.read_table, engine.usage_of = (lambda: lsblk), (lambda d: table), usage
++        engine.live_medium_disk, engine.disk_sectors = (lambda: None), (lambda d: 256 * GB // SEC)
++        try:
++            inv = engine.inventory(uefi=True)
++        finally:
++            for k, v in saved.items():
++                setattr(engine, k, v)
++        rows = {i.get("node"): logic.item_columns(i) for i in inv["drives"][0]["items"] if i["kind"] == "partition"}
++        self.assertEqual(rows["/dev/nvme0n1p3"], ("Partition 3: Windows", "120 GB", "0 KB", "NTFS · Windows"))
++        self.assertEqual(rows["/dev/nvme0n1p1"][3], "System (EFI)")
++        self.assertIn("formatted", logic.selection_summary(inv["drives"][0], [i for i in inv["drives"][0]["items"] if i.get("node") == "/dev/nvme0n1p4"][0]))
++
++    def test_engine_args_keep_the_password_off_the_command_line(self):
++        item = {"kind": "partition", "node": "/dev/sda3"}
++        args = logic.engine_args(item, "tife", "/run/pw", "FORMAT /dev/sda3", "UTC")
++        self.assertEqual(args[:3], ["install", "--partition", "/dev/sda3"])
++        self.assertIn("--password-file", args)
++        self.assertEqual(args[args.index("--confirm") + 1], "FORMAT /dev/sda3")
++        free = logic.engine_args({"kind": "free", "disk": "/dev/sda", "start": 2048, "sectors": 4096}, "tife", "/run/pw", "x", "UTC")
++        self.assertEqual(free[1:3], ["--free", "/dev/sda:2048:4096"])
++
++    def test_progress_and_errors(self):
++        self.assertEqual(logic.parse_progress("@@PROGRESS 42 Copying"), (42, "Copying"))
++        self.assertIsNone(logic.parse_progress("[01:02] $ mkfs.ext4"))
++        self.assertIn("in use", logic.friendly_error("ERROR: /dev/sda3 is in use (/media/x)"))
++
++    def test_every_engine_flag_the_wizard_sends_exists(self):
++        src = (INST / "engine.py").read_text()
++        for flag in ("--partition", "--free", "--user", "--password-file", "--hostname", "--timezone", "--confirm",
++                     "--progress", "--report"):
++            self.assertIn(f'"{flag}"', src)
++
++
++class WiringTests(unittest.TestCase):
++    def read(self, rel):
++        return (ROOT / rel).read_text(encoding="utf-8")
++
++    def test_wizard_asks_only_for_username_and_password(self):
++        w = self.read("config/includes.chroot/usr/lib/zenova/installer/wizard.py")
++        self.assertIn('lbl("Username"', w)
++        self.assertIn('lbl("Password"', w)
++        for forbidden in ("Computer name", "Full name", "Timezone"):
++            self.assertNotIn(forbidden, w)
++
++    def test_wizard_lists_partitions_like_windows_setup(self):
++        w = self.read("config/includes.chroot/usr/lib/zenova/installer/wizard.py")
++        for text in ("Install now", "Where do you want to install Zenova?", '"Total size"', '"Free space"',
++                     "Format and install", "Refresh"):
++            self.assertIn(text, w)
++        self.assertIn("full are listed too", w)
++
++    def test_wizard_uses_sudo_not_a_root_window_and_blocks_closing(self):
++        w = self.read("config/includes.chroot/usr/lib/zenova/installer/wizard.py")
++        self.assertIn('"sudo", "-n"', w)
++        self.assertIn("close-request", w)
++
++    def test_launcher_and_packages(self):
++        self.assertIn("installer/wizard.py", self.read("config/includes.chroot/usr/local/bin/zenova-install"))
++        pk = "\n".join(p.read_text() for p in (ROOT / "config/package-lists").glob("*.chroot"))
++        self.assertNotIn("\ncalamares\n", "\n" + pk)
++        for need in ("python3-gi", "gir1.2-gtk-4.0", "rsync", "squashfs-tools", "os-prober", "efibootmgr", "ntfs-3g"):
++            self.assertIn(f"\n{need}\n", "\n" + pk)
++        self.assertFalse((ROOT / "config/includes.chroot/etc/calamares").exists())
++
++    def test_desktop_entry_points_at_the_launcher(self):
++        d = self.read("config/includes.chroot/usr/share/applications/zenova-installer.desktop")
++        self.assertIn("Exec=/usr/local/bin/zenova-install", d)
++
++
++if __name__ == "__main__":
++    unittest.main()

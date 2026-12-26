@@ -9,7 +9,7 @@ icon_installer="$root/config/includes.chroot/usr/local/bin/zenova-install-icon-t
 hook="$root/config/hooks/normal/010-enable-gdm.hook.chroot"
 
 [[ -s "$packages" && -s "$dconf" && -s "$profile" && -s "$wallpaper" && -s "$icon_installer" && -s "$hook" ]]
-for package in gnome-shell gnome-session mutter gdm3 gnome-control-center nautilus gnome-software gnome-software-plugin-flatpak gnome-shell-extension-blur-my-shell gnome-shell-extension-appindicator fonts-inter adwaita-icon-theme calamares unzip dconf-cli libglib2.0-bin; do
+for package in gnome-shell gnome-session mutter gdm3 gnome-control-center nautilus gnome-software gnome-software-plugin-flatpak gnome-shell-extension-blur-my-shell gnome-shell-extension-appindicator fonts-inter adwaita-icon-theme python3-gi gir1.2-gtk-4.0 unzip dconf-cli libglib2.0-bin; do
   grep -qx "$package" "$packages" || { echo "Missing GNOME desktop package: $package" >&2; exit 1; }
 done
 
@@ -70,12 +70,6 @@ python3 - "$root" <<'PY'
 import pathlib, sys, xml.etree.ElementTree as ET, yaml
 root = pathlib.Path(sys.argv[1])
 for rel in (
-    "config/includes.chroot/etc/calamares/settings.conf",
-    "config/includes.chroot/etc/calamares/branding/zenova/branding.desc",
-    "config/includes.chroot/etc/calamares/modules/bootloader.conf",
-    "config/includes.chroot/etc/calamares/modules/mount.conf",
-    "config/includes.chroot/etc/calamares/modules/partition.conf",
-    "config/includes.chroot/etc/calamares/modules/unpackfs.conf",
 ):
     yaml.safe_load((root / rel).read_text())
 for rel in (
@@ -85,7 +79,7 @@ for rel in (
     "config/includes.chroot/usr/share/backgrounds/zenova-night.svg",
 ):
     ET.parse(root / rel)
-print("GNOME desktop foundation and Calamares configuration syntax: OK")
+print("GNOME desktop foundation configuration syntax: OK")
 PY
 
 if grep -RIlE 'labwc|waybar|wofi|thunar|tuigreet|swaybg|swaylock' "$root/config/includes.chroot/etc/skel" "$root/config/includes.chroot/usr/local/bin" 2>/dev/null | grep -q .; then

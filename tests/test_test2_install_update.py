@@ -37,26 +37,25 @@ class TestTest2InstallerAndUpdater(unittest.TestCase):
 
     def test_live_image_contains_signed_uefi_boot_stack(self):
         packages = self.read("config/package-lists/zenova-desktop.list.chroot")
-        for package in ("calamares", "grub-efi-amd64", "grub-efi-amd64-bin",
+        for package in ("python3-gi", "gir1.2-gtk-4.0", "grub-efi-amd64", "grub-efi-amd64-bin",
                         "grub-efi-amd64-signed", "shim-signed", "efibootmgr", "os-prober"):
             with self.subTest(package=package):
                 self.assertIn(f"\n{package}\n", f"\n{packages}\n")
 
-    def test_calamares_mounts_target_virtual_filesystems_and_efivars(self):
-        mount = self.read("config/includes.chroot/etc/calamares/modules/mount.conf")
-        for mountpoint in ("/proc", "/sys", "/dev", "/dev/pts", "/run", "/run/udev",
-                           "/sys/firmware/efi/efivars"):
-            with self.subTest(mountpoint=mountpoint):
-                self.assertIn(f"mountPoint: {mountpoint}", mount)
-        self.assertEqual(mount.count("efi: true"), 1)
+    def test_installer_mounts_target_virtual_filesystems_and_efivars(self):
+        engine = self.read("config/includes.chroot/usr/lib/zenova/installer/engine.py")
+        for pair in ('("/dev", "dev")', '("/proc", "proc")', '("/sys", "sys")', '("/run", "run")'):
+            with self.subTest(pair=pair):
+                self.assertIn(pair, engine)
+        self.assertIn("--rbind", engine)  # recursive bind also brings /sys/firmware/efi/efivars
+        self.assertIn('t / "boot/efi"', engine)
 
     def test_secure_boot_grub_uses_zenova_fw_path_before_debian_fallback(self):
-        grub = self.read("config/includes.chroot/etc/calamares/modules/bootloader.conf")
+        engine = self.read("config/includes.chroot/usr/lib/zenova/installer/engine.py")
         wrapper = self.read("config/includes.chroot/usr/local/sbin/zenova-grub-install")
-        self.assertIn('efiBootLoader: "grub"', grub)
-        self.assertIn('grubInstall: "/usr/local/sbin/zenova-grub-install"', grub)
-        self.assertIn('efiBootloaderId: "Zenova"', grub)
-        self.assertIn("installEFIFallback: false", grub)
+        self.assertIn("/usr/local/sbin/zenova-grub-install", engine)
+        self.assertIn("--bootloader-id=Zenova", engine)
+        self.assertNotIn("EFI/BOOT/BOOTX64.EFI", engine)  # never writes the removable fallback
         self.assertIn("--uefi-secure-boot", wrapper)
         self.assertIn("EFI/Zenova", wrapper)
         self.assertIn("EFI/Zenova/grub.cfg", wrapper)

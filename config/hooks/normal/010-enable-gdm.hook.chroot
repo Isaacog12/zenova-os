@@ -38,9 +38,8 @@ systemctl enable apparmor.service
 systemctl enable firewalld.service
 dconf update
 
-# The installer uses the stock Calamares partition module configured in
-# /etc/calamares/settings.conf. Do not install the retired custom partition
-# helpers here: they are not shipped in this image's chroot includes.
+# Zenova Setup (installer) lives in /usr/lib/zenova/installer and is started by /usr/local/bin/zenova-install.
+chmod 0755 /usr/local/bin/zenova-install /usr/local/sbin/zenova-grub-install
 
 GDM_CONF="/etc/gdm3/daemon.conf"
 install -d /etc/gdm3

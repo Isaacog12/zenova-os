@@ -36,7 +36,6 @@ git
 unzip
 dconf-cli
 libglib2.0-bin
-calamares
 rsync
 squashfs-tools
 parted

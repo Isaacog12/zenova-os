@@ -2,23 +2,7 @@
 
 ## Current branch implementation
 
-The normal live-session installer is the Zenova guided disk picker. It lists
-disks, displays existing partitions as read-only segments and exposes
-unallocated extents as selectable **Free space** areas. The guided automatic
-path is restricted to a GPT disk with exactly one existing FAT EFI System
-Partition, no mounted partitions, and a selected free extent of at least
-20 GiB.
-
-After explicit confirmation, the privileged helper re-discovers and
-revalidates the disk, partition table, selected free extent, existing
-partition metadata and EFI capacity. It creates one new Linux partition
-entirely inside the selected free extent, formats only that new partition as
-ext4, preserves the existing EFI partition, and writes a plan for the custom
-Calamares job.
-
-The **Advanced partitioning** button launches a separate Calamares
-configuration with the manual partition editor. Manual partitioning is not
-the normal guided flow.
+The live-session installer is Zenova Setup, a Windows-style wizard. It lists every drive with its partitions and unallocated space, including partitions with no free space left. A partition can be chosen when it is at least 20 GB, is not the EFI/reserved/swap partition, is not on the USB Zenova started from, and the computer has an EFI partition to hold the boot files. Choosing a partition formats it as ext4 after an explicit confirmation; choosing unallocated space creates a new partition there. The account page asks only for a username and a password.
 
 **Evidence:** the guided picker, storage helper, Calamares custom job and
 configuration are **IN SOURCE**. GitLab CI reported 74 static installer

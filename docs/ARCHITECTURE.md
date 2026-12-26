@@ -54,7 +54,7 @@ GNOME does not provide a universal macOS-style global application menu for every
 ## Base platform
 
 - Debian 13 (Trixie), amd64.
-- systemd, live-build, Calamares and GRUB.
+- systemd, live-build and GRUB.
 - Wayland session on GNOME/Mutter; XWayland for legacy applications.
 - APT and Flatpak for applications; fwupd for supported firmware.
 - Btrfs is the intended installed root filesystem for snapshot-backed updates; installer and rollback support remain release blockers until tested.
@@ -70,20 +70,7 @@ GNOME does not provide a universal macOS-style global application menu for every
 
 ## Installer safety boundary
 
-Calamares is the installed-system deployment engine. The normal live-session
-path is the Zenova guided disk picker, privileged partition helper and custom
-Calamares job. The helper is **not read-only**: after explicit confirmation it
-revalidates the selected GPT disk, free extent, EFI partition and existing
-partition metadata; creates one new partition wholly inside the selected free
-extent; formats only that new partition as ext4; and writes a plan consumed by
-Calamares. The existing FAT EFI System Partition is reused at `/boot/efi`
-without formatting. Automatic Windows resizing is not implemented.
-
-The **Advanced partitioning** action opens a separate Calamares configuration
-that exposes the manual partition editor. The guided helper and its tests are
-present in source, but the first ISO and QEMU install flow have not yet been
-accepted. No physical-disk installation is permitted until that acceptance
-passes.
+Zenova Setup (`usr/lib/zenova/installer/`) is the installer. `wizard.py` (GTK4, runs as the live user) shows the drives; `engine.py` (runs as root through `sudo -n`) does the work. The engine formats **only** the chosen partition as ext4 (or creates one in unallocated space), copies the live filesystem, creates the account, installs signed GRUB through `zenova-grub-install` into `EFI/Zenova` of the existing EFI partition (never formatted, never the removable fallback), then verifies that every other partition entry and every pre-existing EFI file is unchanged. Automatic Windows resizing is not implemented. No physical-disk installation is permitted until QEMU acceptance passes.
 
 ## Current known gaps
 

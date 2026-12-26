@@ -22,8 +22,7 @@ desktop direction.
 | Debian platform | Debian 13 Trixie, amd64 Live-build configuration | **PROVEN BY CI** — Live-build reported Trixie during configuration; ISO build has not completed |
 | Desktop | GNOME Shell, Mutter, GDM, Wayland, GNOME settings and core apps | **PROVEN BY CI** — static desktop configuration validation only |
 | Icon and cursor theme | Pinned WhiteSur theme/cursors, Zenova app artwork, WhiteSur GTK/GNOME defaults; Papirus removed | **PROVEN BY CI** — icon validator passed; not yet inspected in a built ISO |
-| Guided installer | Zenova disk picker selects an unallocated free-space extent, validates disk/ESP state, prepares one new ext4 root partition, then hands off to Calamares | **PROVEN BY CI** — 74 static installer checks and unit tests passed; no QEMU disk-write test yet |
-| Advanced installer | Separate Calamares configuration exposes manual partitioning | **PROVEN BY CI** — configuration checks only |
+| Installer (Zenova Setup) | Own Windows-style installer, no Calamares: lists every drive and partition (full ones too), formats the one you pick (or uses unallocated space), then installs Zenova with signed GRUB in `EFI/Zenova` | **IN SOURCE** — unit tests of the partition rules pass; no QEMU disk-write test yet |
 | Security baseline | AppArmor, firewalld, Debian security updates, signed APT verification and no automatic reboot | **PROVEN BY CI** — 17 static security checks passed |
 | Update Manager | GTK4 APT update preview and guarded upgrade flow | **PROVEN BY CI** — source/unit checks only; no installed-VM update test |
 | Zenova utilities | Control Centre, Launchpad, wallpaper service and update manager | **IN SOURCE** — runtime UI has not been tested from an ISO |
@@ -64,10 +63,7 @@ and free extent, and is designed to create only one new ext4 root partition
 inside the selected unallocated range. The existing EFI partition is reused
 at `/boot/efi` and must not be formatted.
 
-The **Advanced partitioning** action opens a separate Calamares configuration
-with the manual partition editor. The guided path does not resize Windows
-partitions. The complete installer has not yet passed QEMU runtime acceptance;
-do not use it on a physical disk.
+Zenova Setup is Zenova's own installer (`config/includes.chroot/usr/lib/zenova/installer/`). Pages: Install now, a Windows-style list of drives and partitions, username and password, confirmation, progress. You choose either a partition (it is **formatted**; everything on it is deleted) or unallocated space (a new partition is created). All other partitions are left as they are and the EFI partition is never formatted. It has not yet passed QEMU runtime acceptance; do not use it on a physical disk you care about.
 
 ## Application compatibility
 
@@ -101,9 +97,8 @@ physical-hardware installation.
 
 ## Repository map
 
-- `config/`: Live-build configuration, package profiles, Calamares settings,
+- `config/`: Live-build configuration, package profiles, installer,
   system defaults, hooks and branding
-- `installer/`: guided disk picker, storage validation and Calamares integration
 - `docs/`: architecture, feature evidence, desktop, security, hardware and installer requirements
 - `scripts/`: build validation, ISO audit and optional compatibility helpers
 - `tests/`: storage, installer and updater tests

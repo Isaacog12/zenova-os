@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install signed Debian GRUB into Debian's required vendor directory and brand only the
-# newly-created firmware entry as Zenova. Used by Calamares inside the target.
+# newly-created firmware entry as Zenova. Used by the Zenova installer engine inside the target.
 set -Eeuo pipefail
 
 real_grub="${ZENOVA_GRUB_INSTALL_BIN:-/usr/sbin/grub-install}"
